@@ -1,0 +1,148 @@
+"""Leitura local, validação dos passos e substituição de colunas."""
+
+import csv
+import re
+from pathlib import Path
+
+NOMES = {
+    "click": "Clicar no ponto",
+    "ocr": "Clicar em texto",
+    "fill": "Preencher campo",
+    "key": "Pressionar tecla",
+    "select": "Selecionar tudo",
+    "wait": "Aguardar",
+}
+TECLAS = [
+    "Tab",
+    "Enter",
+    "Shift+Tab",
+    "Espaço",
+    "Baixo",
+    "Cima",
+    "Esquerda",
+    "Direita",
+    "Home",
+    "End",
+    "Backspace",
+    "Delete",
+    "Ctrl+A",
+    "Ctrl+C",
+    "Ctrl+V",
+]
+VAR = re.compile(r"{{([^{}]+)}}")
+
+
+def novo(tipo):
+    return dict(
+        tipo=tipo,
+        texto="",
+        ponto=None,
+        area=None,
+        tecla="Tab",
+        modo=0,
+        substituir=True,
+        segundos=1,
+        dx=0,
+        dy=0,
+    )
+
+
+def validar(passos, completo=True):
+    if not isinstance(passos, list) or len(passos) > 500:
+        raise ValueError("Use uma lista com até 500 passos.")
+    if completo and not passos:
+        raise ValueError("Inclua pelo menos um passo.")
+    for i, p in enumerate(passos, 1):
+
+        def erro(msg):
+            raise ValueError(f"Passo {i} • {msg}")
+
+        if (
+            not isinstance(p, dict)
+            or p.get("tipo") not in NOMES
+            or set(p) != set(novo(""))
+        ):
+            erro("Formato inválido.")
+        if (
+            not isinstance(p["texto"], str)
+            or len(p["texto"]) > 4096
+            or p["tecla"] not in TECLAS
+            or type(p["substituir"]) != bool
+            or type(p["modo"]) != int
+            or not 0 <= p["modo"] <= 2
+            or any(type(p[k]) != int or abs(p[k]) > 4000 for k in ("dx", "dy"))
+            or type(p["segundos"]) not in (int, float)
+            or not 0.1 <= p["segundos"] <= 600
+        ):
+            erro("Configuração inválida.")
+        for k, n in [("ponto", 2), ("area", 4)]:
+            v = p[k]
+            if v is not None and (
+                not isinstance(v, list)
+                or len(v) != n
+                or any(type(x) != int or not 0 <= x < 100000 for x in v)
+                or (n == 4 and min(v[2:]) < 3)
+            ):
+                erro("Coordenadas inválidas.")
+        if completo:
+            if p["tipo"] == "click" and p["ponto"] is None:
+                erro("Marque um ponto na tela.")
+            if p["tipo"] in ("fill", "ocr") and not p["texto"].strip():
+                erro("Informe o texto.")
+
+
+def linhas(it):
+    cab = [str(x).strip() if x is not None else "" for x in next(it, ())]
+    if (
+        not cab
+        or any(not c or "{" in c or "}" in c for c in cab)
+        or len(set(cab)) != len(cab)
+    ):
+        raise ValueError(
+            "Use títulos únicos na primeira linha, sem chaves nem colunas vazias."
+        )
+    dados = []
+    for i, row in enumerate(it, 2):
+        if all(v is None or v == "" for v in row):
+            continue
+        if len(row) != len(cab):
+            raise ValueError(f"Linha {i} com número incorreto de colunas.")
+        dados.append(dict(zip(cab, ("" if v is None else str(v) for v in row))))
+    if not dados:
+        raise ValueError("A planilha não contém registros.")
+    return dados
+
+
+def ler(caminho):
+    path = Path(caminho)
+    if path.suffix.lower() == ".xlsx":
+        from openpyxl import load_workbook
+
+        wb = load_workbook(path, read_only=True, data_only=True, keep_links=False)
+        try:
+            return linhas(wb.worksheets[0].values)
+        finally:
+            wb.close()
+    if path.suffix.lower() != ".csv":
+        raise ValueError("Selecione um CSV ou XLSX.")
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        try:
+            sep = csv.Sniffer().sniff(f.read(8192), delimiters=",;\t").delimiter
+        except csv.Error:
+            f.seek(0)
+            sep = max(",;\t", key=f.readline().count)
+        f.seek(0)
+        return linhas(csv.reader(f, delimiter=sep))
+
+
+def expandir(p, row):
+    def valor(match):
+        col = match[1].strip()
+        if col not in row:
+            raise ValueError(f"Coluna ausente • {col}. Confira a planilha.")
+        return row[col]
+
+    texto = VAR.sub(valor, p["texto"])
+    if p["tipo"] == "ocr" and not texto.strip():
+        raise ValueError("O alvo de OCR está vazio.")
+    return texto
