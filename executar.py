@@ -6,8 +6,9 @@ from time import monotonic
 from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtWidgets import QApplication
 
+from aplicativo import abrir_programa
 from fluxo import NOMES, expandir, validar
-from tela import Entrada, captura, detectar
+from tela import Ausente, Entrada, captura, detectar
 
 OCR = ThreadPoolExecutor(max_workers=1)
 
@@ -18,6 +19,10 @@ class Execucao(QObject):
 
     def __init__(self, passos, dados, protecao=None):
         super().__init__()
+        if protecao and any(p["tipo"] == "app" for p in passos):
+            raise ValueError(
+                "O formulário de teste não permite abrir outros programas."
+            )
         validar(passos)
         for row in dados:
             for p in passos:
@@ -43,7 +48,8 @@ class Execucao(QObject):
             if self.entrada.parar():
                 self.finalizar(False, "Interrompido com Esc.")
             elif monotonic() >= self.quando:
-                self.quando = monotonic() + next(self.fluxo)
+                intervalo = next(self.fluxo)
+                self.quando = monotonic() + intervalo
         except StopIteration:
             self.finalizar(
                 True, f"Concluído • {len(self.dados)} registro(s) processado(s)."
@@ -64,6 +70,27 @@ class Execucao(QObject):
         if self.protecao:
             self.protecao(ponto)
 
+    def esperar_texto(self, alvo):
+        # Consulta a tela sem clicar. A espera é cancelável inclusive durante o OCR.
+        limite = monotonic() + 20
+        while monotonic() < limite:
+            futuro = OCR.submit(detectar, captura(), alvo)
+            while not futuro.done() and monotonic() < limite:
+                yield 0.05
+            if monotonic() >= limite:
+                futuro.cancel()
+                break
+            try:
+                _, conf = futuro.result()
+            except Ausente:
+                yield 0.45
+            else:
+                self.pos += f" • Texto encontrado (OCR {conf}%)"
+                return
+        raise TimeoutError(
+            f"O texto “{alvo}” não apareceu em 20 s. Verifique a janela e o rótulo."
+        )
+
     def rodar(self):
         for i, row in enumerate(self.dados, 1):
             for j, p in enumerate(self.passos, 1):
@@ -71,7 +98,17 @@ class Execucao(QObject):
                 self.pos = f"Registro {i} • Passo {j} • {NOMES[t]}"
                 self.progresso.emit(self.pos)
                 valor = expandir(p, row)
-                if t in ("click", "ocr"):
+                if t == "app":
+                    if i > 1 and p["uma_vez"]:
+                        self.historico.append(
+                            self.pos + " • Abertura apenas no primeiro registro"
+                        )
+                        continue
+                    self.pos += " • " + abrir_programa(valor)
+                    yield p["segundos"]
+                    if p["pronto"].strip():
+                        yield from self.esperar_texto(p["pronto"].strip())
+                elif t in ("click", "ocr"):
                     if t == "click":
                         x, y = p["ponto"]
                     else:

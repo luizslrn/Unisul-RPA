@@ -1,0 +1,16 @@
+{
+  "versao": 1,
+  "nome": "Abrir Bloco de Notas",
+  "passos": [
+    {
+      "tipo": "app",
+      "caminho": "C:\\Windows\\System32\\notepad.exe",
+      "segundos": 2.0,
+      "uma_vez": true,
+      "pronto": ""
+    }
+  ],
+  "teste": false,
+  "planilha": null,
+  "todos": false
+}

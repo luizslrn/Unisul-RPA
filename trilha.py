@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+from aplicativo import abrir_programa, executavel
 from estilo import CORES, CSS, botao, box, icone, label
 from executar import OCR, Execucao
 from fluxo import NOMES, TECLAS, expandir, ler, novo, validar
@@ -48,6 +49,15 @@ def curto(s, n=34):
 
 def resumo(p):
     t = p["tipo"]
+    if t == "app":
+        if not p["caminho"]:
+            return "Escolha um programa"
+        arquivo = Path(p["caminho"]).name
+        return (
+            curto(arquivo, 21)
+            + "   ·   "
+            + ("1 vez" if p["uma_vez"] else "Por registro")
+        )
     if t == "ocr":
         return (p["texto"] or "Defina um texto") + "   ·   OCR"
     if t == "click":
@@ -485,6 +495,118 @@ class Editor(QMainWindow):
         self.cards[self.i].detalhe.setText(self.detalhe(p))
         self.alterado()
 
+    def escolher_programa(self):
+        windows = sys.platform == "win32"
+        inicio = os.getenv("ProgramFiles", "") if windows else "/usr/bin"
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            "Escolher aplicativo",
+            inicio,
+            "Aplicativos (*.exe *.EXE)" if windows else "Todos os arquivos (*)",
+            options=QFileDialog.DontResolveSymlinks,
+        )
+        if path:
+            self.caminho.setText(str(Path(path)))
+
+    def testar_programa(self):
+        if self.demo.isChecked():
+            self.aviso("Desmarque Usar formulário de teste para abrir outro programa.")
+            return
+        try:
+            path = executavel(self.passos[self.i]["caminho"])
+            if not self.confirmar(
+                "Testar abertura",
+                f"Abrir este programa agora?\n\n{path}\n\nOs demais passos não serão executados.",
+            ):
+                return
+            nome = abrir_programa(str(path))
+            self.estado.setText("●   Abertura solicitada • " + nome)
+            self.estado.setStyleSheet("")
+        except (OSError, RuntimeError, ValueError) as exc:
+            self.aviso(exc)
+
+    def confirmar(self, titulo, texto):
+        m = QMessageBox(self)
+        m.setWindowTitle(titulo)
+        m.setTextFormat(Qt.PlainText)
+        m.setText(texto)
+        m.setStandardButtons(QMessageBox.Yes | QMessageBox.Cancel)
+        m.button(QMessageBox.Yes).setText("Continuar")
+        m.button(QMessageBox.Cancel).setText("Cancelar")
+        m.setDefaultButton(QMessageBox.Cancel)
+        return m.exec() == QMessageBox.Yes
+
+    def propriedades_app(self, l, p):
+        l.addWidget(label("Caminho do programa", "title"))
+        self.caminho = QLineEdit(p["caminho"])
+        self.caminho.setMaxLength(4096)
+        self.caminho.setPlaceholderText(
+            r"C:\Windows\System32\notepad.exe"
+            if sys.platform == "win32"
+            else "/usr/bin/mousepad"
+        )
+        self.caminho.setToolTip(p["caminho"])
+
+        def alterar_caminho(s):
+            self.atualizar_campo("caminho", s)
+            self.caminho.setToolTip(s)
+
+        self.caminho.textChanged.connect(alterar_caminho)
+        l.addWidget(self.caminho)
+        l.addWidget(
+            botao(" Escolher programa", "open", self.escolher_programa, "accent")
+        )
+        l.addWidget(label("Espera após abrir", "title"))
+        tempo = QDoubleSpinBox()
+        tempo.setDecimals(1)
+        tempo.setRange(0, 600)
+        tempo.setSingleStep(0.5)
+        tempo.setSuffix(" s")
+        tempo.setValue(p["segundos"])
+        tempo.valueChanged.connect(lambda v: self.atualizar_campo("segundos", v))
+        l.addWidget(tempo)
+        uma = QCheckBox("Abrir só no primeiro registro")
+        uma.setChecked(p["uma_vez"])
+        uma.clicked.connect(lambda b: self.atualizar_campo("uma_vez", b))
+        l.addWidget(uma)
+        l.addSpacing(4)
+        l.addWidget(label("Aguardar texto na tela", "title"))
+        alvo = QLineEdit(p["pronto"])
+        alvo.setMaxLength(200)
+        alvo.setPlaceholderText("Opcional • Ex. Novo cadastro")
+        alvo.textChanged.connect(lambda s: self.atualizar_campo("pronto", s))
+        l.addWidget(alvo)
+        l.addWidget(
+            label(
+                "Após a espera, o OCR procura o texto por até 20 s no monitor principal. Deixe em branco para pular a busca.",
+                "hint",
+                True,
+            )
+        )
+        teste = botao(" Testar abertura", "run", self.testar_programa)
+        teste.setEnabled(not self.demo.isChecked())
+        l.addWidget(teste)
+        info, il = box(False, 12, 4, "info")
+        if self.demo.isChecked():
+            il.addWidget(label("Modo de teste", "title"))
+            il.addWidget(
+                label(
+                    "Escolha Novo ou desmarque Usar formulário de teste para abrir outro programa.",
+                    "hint",
+                    True,
+                )
+            )
+        else:
+            il.addWidget(label("Antes de executar", "title"))
+            il.addWidget(
+                label(
+                    "Confira se o programa abre em primeiro plano. O teclado atua na janela em foco.",
+                    "hint",
+                    True,
+                )
+            )
+        l.addWidget(info)
+
     def propriedades(self):
         painel, l = box(False, (19, 23, 18, 20), 10, "right")
         l.addWidget(label("PROPRIEDADES", "section"))
@@ -517,6 +639,8 @@ class Editor(QMainWindow):
             w.currentIndexChanged.connect(fn)
             l.addWidget(w)
 
+        if t == "app":
+            self.propriedades_app(l, p)
         if t in ("ocr", "fill"):
             l.addWidget(
                 label(
@@ -798,6 +922,12 @@ class Editor(QMainWindow):
     def executar(self):
         dados = self.dados if self.todos else self.dados[:1]
         dados = dados or [{}]
+        apps = [(i, p) for i, p in enumerate(self.passos, 1) if p["tipo"] == "app"]
+        if apps and self.demo.isChecked():
+            self.aviso(
+                "O formulário de teste não abre outros programas. Crie um fluxo em Novo ou desmarque Usar formulário de teste."
+            )
+            return
         if not self.demo.isChecked():
             try:
                 validar(self.passos)
@@ -810,16 +940,12 @@ class Editor(QMainWindow):
                 "O fluxo controla o mouse e o teclado e pode substituir a área de transferência.\n\n"
                 "Segure Esc para interromper."
             )
-            if (
-                QMessageBox.question(
-                    self,
-                    "Executar na área de trabalho",
-                    msg,
-                    QMessageBox.Yes | QMessageBox.Cancel,
-                    QMessageBox.Cancel,
-                )
-                != QMessageBox.Yes
-            ):
+            if apps:
+                msg += "\n\nConfira os programas que serão iniciados.\n"
+                for indice, passo in apps:
+                    vezes = 1 if passo["uma_vez"] else len(dados)
+                    msg += f"\nPasso {indice} • {vezes}× • {passo['caminho']}\n"
+            if not self.confirmar("Executar na área de trabalho", msg):
                 return
 
         def iniciar(passos):

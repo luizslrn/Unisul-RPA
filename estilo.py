@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
 )
 
 CORES = {
+    "app": "#126ca0",
     "click": "#3263db",
     "ocr": "#7643ce",
     "fill": "#017b6d",
@@ -18,6 +19,7 @@ CORES = {
     "wait": "#566580",
 }
 PATHS = {
+    "app": "M3 4h18v16H3z M3 9h18 M6 6.5h.2 M9 6.5h.2 M10 12l5 2.5-5 2.5z",
     "logo": "M5 6H16a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6H19 M16 15l3 3-3 3 M3 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
     "click": "M4 3l16 8-7 2-2 7z M13 13l6 6",
     "ocr": "M3 8V4h5 M16 4h5v4 M21 16v4h-5 M8 20H3v-4 M8 9V8h8v1 M12 8v8 M10 16h4",

@@ -1,6 +1,25 @@
-# Trilha • Automação de desktop 0.1.1
+# Trilha • Automação de desktop 0.2
 
 Editor visual em português para Linux com X11. Tem um inicializador para Windows, ainda sem validação nesse sistema. O Trilha roda na máquina em que você abre o aplicativo. Para controlar janelas do Linux, instale-o dentro da VM Linux.
+
+## Atualizar e testar “Usar aplicativo”
+
+Extraia a versão 0.2 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
+
+**Para um teste rápido**, clique em **Abrir** e selecione `exemplos/abrir-windows.json` (Bloco de Notas) ou `exemplos/abrir-linux.json` (Mousepad). Os dois exemplos têm apenas o passo de abertura. Confira o caminho, clique em **Executar** e confirme. Se o programa não estiver instalado nesse local, escolha outro executável na sua máquina.
+
+**Para montar um fluxo novo**
+
+1. Clique em **Novo** e depois em **Usar aplicativo**, no topo da lista de ações. Deixe **Usar formulário de teste** desmarcado. A demonstração interna bloqueia a abertura de outros programas.
+2. Clique em **Escolher programa** e selecione um executável local. No Windows, escolha o arquivo `.exe`, como `C:\Windows\System32\notepad.exe`. No Linux, escolha um arquivo com permissão de execução, como `/usr/bin/mousepad`. Também é possível colar o caminho absoluto, sem aspas. São aceitos espaços e acentos. Atalhos .lnk e .desktop, argumentos e variáveis de planilha no caminho não são suportados.
+3. **Testar abertura** inicia o programa sozinho após confirmação. Feche a janela de teste antes de executar o fluxo para evitar uma segunda abertura.
+4. Ajuste **Espera após abrir** (padrão de 2 segundos). Opcionalmente, em **Aguardar texto na tela**, digite uma expressão que só apareça quando a tela estiver pronta. Depois da espera inicial, o OCR procura essa expressão no monitor principal por até 20 segundos, sem clicar. Se faltar o texto, houver ambiguidade ou a confiança for baixa, o fluxo para. Deixe o campo vazio para usar apenas a espera fixa.
+5. **Abrir só no primeiro registro** vem marcado. Ao repetir o fluxo para a planilha, o Trilha pula esse passo nas linhas seguintes. Desmarque se quiser solicitar uma abertura por registro. Cada acionamento de **Executar** inicia um novo ciclo, mesmo se já houver uma janela aberta. O próprio aplicativo pode reutilizar uma janela.
+6. Acrescente os próximos passos. Por exemplo, clique em um campo vazio e preencha com `{{Nome}}`. Salve o fluxo. Ao trocar de máquina ou sistema operacional, selecione o executável correspondente novamente.
+
+O Trilha apresenta os caminhos e a quantidade de aberturas antes de executar. Só confirme programas confiáveis. O OCR procura texto no monitor inteiro e pode encontrar palavras de outra janela. A versão 0.2 não verifica se a janela ativa pertence ao processo iniciado. Prefira um rótulo exclusivo e teste com dados fictícios. Segurar Esc interrompe o fluxo e deixa o programa aberto.
+
+![Configuração da ação Usar aplicativo](exemplos/usar-aplicativo.png)
 
 ## Primeiro teste na VM
 
@@ -54,8 +73,9 @@ Se a versão anterior falhou com a mensagem `No matching distribution found for 
 
 A versão foi exercitada em Debian 13, Xorg virtual com XTEST e Xfwm, Python 3.12 e 3.15, Tesseract 5.5 em português e escala de 100%. A demonstração preencheu três registros do CSV. O teste em outro processo usou a seleção por arraste, mudou a posição do botão e verificou o valor recebido e a interrupção com Esc. O teste unitário cria e lê um XLSX temporário.
 
-Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo`. O comando abaixo movimenta o mouse e envia teclas. Use-o apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
+Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo test_app`. Os comandos abaixo movimentam o mouse e enviam teclas. Use-os apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
 
 ```bash
 .venv/bin/python teste_tela.py --sessao-isolada
+.venv/bin/python teste_aplicativo.py --sessao-isolada
 ```

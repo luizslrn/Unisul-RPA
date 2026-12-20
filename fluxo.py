@@ -4,7 +4,10 @@ import csv
 import re
 from pathlib import Path
 
+from aplicativo import executavel
+
 NOMES = {
+    "app": "Usar aplicativo",
     "click": "Clicar no ponto",
     "ocr": "Clicar em texto",
     "fill": "Preencher campo",
@@ -33,6 +36,8 @@ VAR = re.compile(r"{{([^{}]+)}}")
 
 
 def novo(tipo):
+    if tipo == "app":
+        return dict(tipo="app", caminho="", segundos=2.0, uma_vez=True, pronto="")
     return dict(
         tipo=tipo,
         texto="",
@@ -59,10 +64,28 @@ def validar(passos, completo=True):
 
         if (
             not isinstance(p, dict)
+            or not isinstance(p.get("tipo"), str)
             or p.get("tipo") not in NOMES
-            or set(p) != set(novo(""))
+            or set(p) != set(novo(p["tipo"]))
         ):
             erro("Formato inválido.")
+        if p["tipo"] == "app":
+            if (
+                type(p["uma_vez"]) is not bool
+                or not isinstance(p["caminho"], str)
+                or len(p["caminho"]) > 4096
+                or not isinstance(p["pronto"], str)
+                or len(p["pronto"]) > 200
+                or type(p["segundos"]) not in (int, float)
+                or not 0 <= p["segundos"] <= 600
+            ):
+                erro("Configuração de aplicativo inválida.")
+            if completo:
+                try:
+                    executavel(p["caminho"])
+                except (ValueError, OSError) as exc:
+                    erro(str(exc))
+            continue
         if (
             not isinstance(p["texto"], str)
             or len(p["texto"]) > 4096
@@ -136,6 +159,9 @@ def ler(caminho):
 
 
 def expandir(p, row):
+    if p["tipo"] == "app":
+        return p["caminho"]
+
     def valor(match):
         col = match[1].strip()
         if col not in row:

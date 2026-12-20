@@ -1,0 +1,16 @@
+{
+  "versao": 1,
+  "nome": "Abrir Mousepad",
+  "passos": [
+    {
+      "tipo": "app",
+      "caminho": "/usr/bin/mousepad",
+      "segundos": 2.0,
+      "uma_vez": true,
+      "pronto": ""
+    }
+  ],
+  "teste": false,
+  "planilha": null,
+  "todos": false
+}
