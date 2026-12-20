@@ -10,6 +10,12 @@ from PySide6.QtWidgets import (
 )
 
 CORES = {
+    "until": "#0b7692",
+    "exists": "#6d44bc",
+    "set": "#047964",
+    "if": "#a44b12",
+    "each": "#7050c1",
+    "window": "#285bbc",
     "app": "#126ca0",
     "click": "#3263db",
     "ocr": "#7643ce",
@@ -19,6 +25,13 @@ CORES = {
     "wait": "#566580",
 }
 PATHS = {
+    "until": "M3 8V4h5 M16 4h5v4 M21 16v4h-5 M8 20H3v-4 M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0 M12 9v3l2 1",
+    "exists": "M3 8V4h5 M16 4h5v4 M21 16v4h-5 M8 20H3v-4 M7 12l3 3 7-7",
+    "set": "M8 3Q5 3 5 6v3q0 3-3 3 3 0 3 3v3q0 3 3 3 M16 3q3 0 3 3v3q0 3 3 3-3 0-3 3v3q0 3-3 3 M9 9l6 6 M15 9l-6 6",
+    "if": "M12 2l5 5-5 5-5-5z M7 7H4v11 M17 7h3v11 M1 16l3 3 3-3 M17 16l3 3 3-3",
+    "each": "M3 10V8a3 3 0 0 1 3-3h13 M16 2l3 3-3 3 M21 14v2a3 3 0 0 1-3 3H5 M8 16l-3 3 3 3",
+    "window": "M3 4h18v16H3z M3 9h18 M6 6.5h.2 M9 6.5h.2 M14 16l4-4 M14 12h4v4",
+    "move": "M3 6h8 M3 12h16 M3 18h8 M15 8l4 4-4 4",
     "app": "M3 4h18v16H3z M3 9h18 M6 6.5h.2 M9 6.5h.2 M10 12l5 2.5-5 2.5z",
     "logo": "M5 6H16a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6H19 M16 15l3 3-3 3 M3 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
     "click": "M4 3l16 8-7 2-2 7z M13 13l6 6",
@@ -108,7 +121,7 @@ QPushButton:disabled {color:#98a2b5}
 QPushButton#primary {background:#295cda;color:white;border:1px solid #295cda;padding:9px 17px}
 QPushButton#primary:hover {background:#194dc8}
 QPushButton#flat, QPushButton#item {border:none;background:transparent;padding:8px}
-QPushButton#item {text-align:left;padding:10px 7px;font-weight:500;font-size:14px}
+QPushButton#item {text-align:left;padding:5px 5px;font-weight:500;font-size:13px}
 QPushButton#flat:hover, QPushButton#item:hover {background:#eef3fc}
 QPushButton#accent {color:#2759d4;background:#f0f5ff;border:1px solid #c7d9ff}
 QPushButton#accent:hover {background:#e4eeff}

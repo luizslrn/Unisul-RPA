@@ -1,0 +1,145 @@
+"""Blocos, variáveis e condições. Não executa expressões Python."""
+
+import re
+from decimal import Decimal, InvalidOperation
+
+NOVOS = {
+    "until": "Aguardar elemento aparecer",
+    "exists": "Verificar elemento",
+    "set": "Definir variável",
+    "if": "Se / Senão",
+    "each": "Para cada",
+    "window": "Controlar janela",
+}
+RAMOS = {"if": ("entao", "senao"), "each": ("corpo",)}
+ROTULOS = {"entao": "Então", "senao": "Senão", "corpo": "Repetir"}
+OPERADORES = [
+    "Igual a",
+    "Diferente de",
+    "Contém",
+    "Não contém",
+    "Começa com",
+    "Termina com",
+    "Maior que",
+    "Menor que",
+    "Maior ou igual",
+    "Menor ou igual",
+    "Está vazio",
+    "Não está vazio",
+]
+JANELAS = ["Ativar", "Aguardar", "Maximizar", "Minimizar", "Restaurar", "Fechar"]
+VAR = re.compile(r"{{([^{}]+)}}")
+MAX_NIVEL = 8
+
+
+def criar(tipo):
+    return {
+        "until": dict(
+            tipo=tipo, texto="", area=None, segundos=20, nome="encontrado", parar=True
+        ),
+        "exists": dict(tipo=tipo, texto="", area=None, nome="existe"),
+        "set": dict(tipo=tipo, nome="minha_variavel", texto=""),
+        "if": dict(
+            tipo=tipo, texto="", operador=OPERADORES[0], valor="sim", entao=[], senao=[]
+        ),
+        "each": dict(tipo=tipo, fonte="planilha", nome="item", texto="", corpo=[]),
+        "window": dict(tipo=tipo, texto="", acao="Ativar", segundos=10, exato=False),
+    }[tipo]
+
+
+def iterar(passos):
+    for p in passos:
+        yield p
+        for k in RAMOS.get(p["tipo"], ()):
+            yield from iterar(p[k])
+
+
+def por_linha(passos):
+    return any(p["tipo"] == "each" and p["fonte"] == "planilha" for p in iterar(passos))
+
+
+def destino_valido(p, destino):
+    return not any(
+        x[k] is destino for x in iterar([p]) for k in RAMOS.get(x["tipo"], ())
+    )
+
+
+def altura(passos):
+    return max(
+        (1 + altura(p[k]) for p in passos for k in RAMOS.get(p["tipo"], ())), default=0
+    )
+
+
+def validar_novo(p, completo, erro):
+    t = p["tipo"]
+    for k, padrao in criar(t).items():
+        v = p[k]
+        if k == "area":
+            if v is not None and (
+                type(v) != list
+                or len(v) != 4
+                or any(type(x) != int or not 0 <= x < 100000 for x in v)
+                or min(v[2:]) < 3
+            ):
+                erro("Área inválida.")
+        elif k == "segundos":
+            if type(v) not in (int, float) or not 0.1 <= v <= 600:
+                erro("Limite de tempo inválido.")
+        elif type(v) != type(padrao) or (isinstance(v, str) and len(v) > 4096):
+            erro("Propriedade inválida.")
+    if t == "if" and p["operador"] not in OPERADORES:
+        erro("Comparação inválida.")
+    if t == "each" and p["fonte"] not in ("planilha", "lista"):
+        erro("Fonte inválida.")
+    if t == "window" and p["acao"] not in JANELAS:
+        erro("Ação de janela inválida.")
+    if not completo:
+        return
+    if "nome" in p and (t != "each" or p["fonte"] == "lista"):
+        if not p["nome"].isidentifier() or len(p["nome"]) > 64 or p["nome"] == "indice":
+            erro("Use um nome de variável sem espaços. O nome indice é reservado.")
+    if t in ("until", "exists", "window", "if") and not p["texto"].strip():
+        erro("Preencha o texto ou valor de referência.")
+    if t == "each" and not p["corpo"]:
+        erro("Adicione ações ao bloco Repetir.")
+    if t == "if" and not (p["entao"] or p["senao"]):
+        erro("Adicione ações em Então ou Senão.")
+    if t == "each" and p["fonte"] == "lista" and not p["texto"].strip():
+        erro("Informe os itens da lista.")
+
+
+def substituir_vars(texto, contexto):
+    def obter(match):
+        chave = match[1].strip()
+        if chave not in contexto:
+            raise ValueError(
+                f"Variável ou coluna ausente • {chave}. Confira a ordem dos passos e a planilha."
+            )
+        return str(contexto[chave])
+
+    return VAR.sub(obter, texto)
+
+
+def comparar(a, op, b):
+    i = OPERADORES.index(op)
+    if i in range(6, 10):
+        try:
+            x, y = (Decimal(v.strip().replace(",", ".")) for v in (a, b))
+            if not x.is_finite() or not y.is_finite():
+                raise InvalidOperation
+        except InvalidOperation as exc:
+            raise ValueError(
+                "A comparação exige dois números sem separador de milhar."
+            ) from exc
+        return (x > y, x < y, x >= y, x <= y)[i - 6]
+    a, b = a.strip().casefold(), b.strip().casefold()
+    return {
+        0: a == b,
+        1: a != b,
+        2: b in a,
+        3: b not in a,
+        4: a.startswith(b),
+        5: a.endswith(b),
+        10: not a,
+        11: bool(a),
+    }[i]

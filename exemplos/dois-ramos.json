@@ -1,0 +1,112 @@
+{
+  "versao": 2,
+  "nome": "Separar por cidade",
+  "teste": true,
+  "planilha": "contatos.csv",
+  "todos": false,
+  "passos": [
+    {
+      "tipo": "each",
+      "fonte": "planilha",
+      "nome": "item",
+      "texto": "",
+      "corpo": [
+        {
+          "tipo": "exists",
+          "texto": "Cadastrar",
+          "area": null,
+          "nome": "existe"
+        },
+        {
+          "tipo": "if",
+          "texto": "{{existe}}",
+          "operador": "Igual a",
+          "valor": "sim",
+          "entao": [
+            {
+              "tipo": "if",
+              "texto": "{{Cidade}}",
+              "operador": "Igual a",
+              "valor": "Belém",
+              "entao": [
+                {
+                  "tipo": "set",
+                  "nome": "grupo",
+                  "texto": "Norte"
+                }
+              ],
+              "senao": [
+                {
+                  "tipo": "set",
+                  "nome": "grupo",
+                  "texto": "Outras"
+                }
+              ]
+            },
+            {
+              "tipo": "click",
+              "texto": "",
+              "ponto": null,
+              "area": null,
+              "tecla": "Tab",
+              "modo": 0,
+              "substituir": true,
+              "segundos": 1,
+              "dx": 0,
+              "dy": 0
+            },
+            {
+              "tipo": "fill",
+              "texto": "{{Nome}} • {{grupo}}",
+              "ponto": null,
+              "area": null,
+              "tecla": "Tab",
+              "modo": 0,
+              "substituir": true,
+              "segundos": 1,
+              "dx": 0,
+              "dy": 0
+            },
+            {
+              "tipo": "key",
+              "texto": "",
+              "ponto": null,
+              "area": null,
+              "tecla": "Tab",
+              "modo": 0,
+              "substituir": true,
+              "segundos": 1,
+              "dx": 0,
+              "dy": 0
+            },
+            {
+              "tipo": "fill",
+              "texto": "{{Cidade}}",
+              "ponto": null,
+              "area": null,
+              "tecla": "Tab",
+              "modo": 0,
+              "substituir": true,
+              "segundos": 1,
+              "dx": 0,
+              "dy": 0
+            },
+            {
+              "tipo": "ocr",
+              "texto": "Cadastrar",
+              "ponto": null,
+              "area": null,
+              "tecla": "Tab",
+              "modo": 0,
+              "substituir": true,
+              "segundos": 1,
+              "dx": 0,
+              "dy": 0
+            }
+          ],
+          "senao": []
+        }
+      ]
+    }
+  ]
+}

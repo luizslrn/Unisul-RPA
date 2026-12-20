@@ -1,12 +1,13 @@
 """Leitura local, validação dos passos e substituição de colunas."""
 
 import csv
-import re
 from pathlib import Path
 
 from aplicativo import executavel
+from logica import MAX_NIVEL, NOVOS, RAMOS, criar, substituir_vars, validar_novo
 
 NOMES = {
+    **NOVOS,
     "app": "Usar aplicativo",
     "click": "Clicar no ponto",
     "ocr": "Clicar em texto",
@@ -32,10 +33,11 @@ TECLAS = [
     "Ctrl+C",
     "Ctrl+V",
 ]
-VAR = re.compile(r"{{([^{}]+)}}")
 
 
 def novo(tipo):
+    if tipo in NOVOS:
+        return criar(tipo)
     if tipo == "app":
         return dict(tipo="app", caminho="", segundos=2.0, uma_vez=True, pronto="")
     return dict(
@@ -53,14 +55,23 @@ def novo(tipo):
 
 
 def validar(passos, completo=True):
+    _validar(passos, completo, 0, "", [0])
+
+
+def _validar(passos, completo, nivel, prefixo, total):
+    if nivel > MAX_NIVEL:
+        raise ValueError(f"Use no máximo {MAX_NIVEL} níveis de blocos.")
     if not isinstance(passos, list) or len(passos) > 500:
         raise ValueError("Use uma lista com até 500 passos.")
-    if completo and not passos:
+    total[0] += len(passos)
+    if total[0] > 500:
+        raise ValueError("Use no máximo 500 ações, incluindo os blocos.")
+    if completo and not passos and nivel == 0:
         raise ValueError("Inclua pelo menos um passo.")
     for i, p in enumerate(passos, 1):
 
-        def erro(msg):
-            raise ValueError(f"Passo {i} • {msg}")
+        def erro(msg, i=i):
+            raise ValueError(f"Passo {prefixo}{i} • {msg}")
 
         if (
             not isinstance(p, dict)
@@ -69,6 +80,11 @@ def validar(passos, completo=True):
             or set(p) != set(novo(p["tipo"]))
         ):
             erro("Formato inválido.")
+        if p["tipo"] in NOVOS:
+            validar_novo(p, completo, erro)
+            for ramo in RAMOS.get(p["tipo"], ()):
+                _validar(p[ramo], completo, nivel + 1, f"{prefixo}{i}.{ramo}.", total)
+            continue
         if p["tipo"] == "app":
             if (
                 type(p["uma_vez"]) is not bool
@@ -162,13 +178,7 @@ def expandir(p, row):
     if p["tipo"] == "app":
         return p["caminho"]
 
-    def valor(match):
-        col = match[1].strip()
-        if col not in row:
-            raise ValueError(f"Coluna ausente • {col}. Confira a planilha.")
-        return row[col]
-
-    texto = VAR.sub(valor, p["texto"])
-    if p["tipo"] == "ocr" and not texto.strip():
-        raise ValueError("O alvo de OCR está vazio.")
+    texto = substituir_vars(p["texto"], row)
+    if p["tipo"] in ("ocr", "until", "exists", "window") and not texto.strip():
+        raise ValueError("O alvo está vazio.")
     return texto

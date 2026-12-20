@@ -1,10 +1,52 @@
-# Trilha • Automação de desktop 0.2
+# Trilha • Automação de desktop 0.3
 
 Editor visual em português para Linux com X11. Tem um inicializador para Windows, ainda sem validação nesse sistema. O Trilha roda na máquina em que você abre o aplicativo. Para controlar janelas do Linux, instale-o dentro da VM Linux.
 
-## Atualizar e testar “Usar aplicativo”
+## Comece pela demonstração
 
-Extraia a versão 0.2 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
+Extraia o ZIP em uma pasta nova. No Windows, abra **iniciar.bat**. No Linux, abra um terminal dentro da pasta Trilha e execute **bash iniciar.sh**. A instalação inicial exige internet. Para os pré-requisitos, veja as seções Windows e Primeiro teste na VM.
+
+O fluxo **Cadastro com verificação** vem aberto. Mantenha **Usar formulário de teste** marcado e clique em **Executar**. O Trilha procura “Cadastrar”, grava o resultado em `encontrado` e decide o que fazer. Se encontrou o texto, percorre a planilha e cadastra os três contatos fictícios. No fim, abra **Histórico** para ver os ramos executados e **Variáveis** para conferir os últimos valores em memória. Mantenha **Esc** pressionado para interromper.
+
+![Editor da versão 0.3 com uma espera e um bloco aninhado](exemplos/editor-03.png)
+
+**Experimente o caminho alternativo.** No primeiro passo, troque “Cadastrar” por um texto que não existe e reduza o limite para 2 segundos. Mantenha desmarcada a opção **Parar se o tempo esgotar**. Ao executar, nenhum cadastro será feito. Feche o aviso e confira em **Variáveis** os valores `encontrado = não` e `status = Botão ausente`. Use **Exemplo com decisão** para restaurar o original.
+
+**Veja as duas decisões na mesma execução.** Abra `exemplos/dois-ramos.json` e aceite carregar a planilha de exemplo. O fluxo verifica se “Cadastrar” está visível e compara a cidade de cada linha com Belém. Para o registro de Belém, acrescenta “Norte” ao nome. Para os demais, acrescenta “Outras”. O botão **Exemplo simples** mantém a demonstração linear da versão anterior.
+
+## Aguardar e verificar elementos
+
+- **Aguardar elemento aparecer** repete a leitura até detectar um texto visível. O limite inicial é 20 segundos, ajustável de 0,1 a 600 s. A ação funciona em qualquer ponto do fluxo e não clica. Com **Parar se o tempo esgotar** marcado, a ausência encerra a execução. Desmarque para poder tratar a ausência no Senão.
+- **Verificar elemento** faz uma única captura e devolve o resultado. Use quando quiser decidir imediatamente, sem esperar o carregamento.
+- No campo **Texto a localizar**, digite a expressão ou use **Indicar texto na tela** e arraste sobre ela. Use **Delimitar área** para buscar em uma região fixa. A busca padrão usa o monitor principal. Na demonstração, o botão Cadastrar é a região padrão. **Testar sem clicar** faz uma prévia com a primeira linha disponível e as últimas variáveis. A prévia não roda os passos anteriores.
+- O resultado é o texto `sim` ou `não`. Dê um nome distinto a cada resultado que quiser preservar. Para aguardar e depois clicar, adicione **Clicar em texto** no ramo Então com o mesmo alvo e a mesma área. O clique procura novamente o alvo para acompanhar mudanças de posição.
+- A busca usa OCR local e exige texto legível na mesma linha. Uma ocorrência ambígua, leitura de baixa confiança ou erro do Tesseract interrompe o fluxo. Ícones sem legenda e elementos invisíveis não são identificados. Prefira uma região pequena para tornar a leitura mais rápida e reduzir falsos positivos.
+
+## Montar decisões e repetições
+
+1. **Definir variável** guarda texto. Por exemplo, nome `cliente` e valor `{{Nome}} de {{Cidade}}`. Insira `{{cliente}}` em **Preencher campo**. Não use chaves no campo de nome. Use nomes sem espaços e diferentes das colunas, pois uma variável de mesmo nome tem prioridade. Para atualizar o valor, use uma nova atribuição com o mesmo nome.
+2. Em **Se / Senão**, preencha o valor a verificar com `{{encontrado}}`, escolha **Igual a** e compare com `sim`. Clique em **＋ Então** e escolha uma ação à esquerda. Faça o mesmo em **＋ Senão**. Um dos ramos pode ficar vazio. O fluxo continua depois do bloco. Comparações de texto ignoram maiúsculas e espaços nas pontas. Comparações numéricas aceitam vírgula ou ponto decimal, sem separador de milhar.
+3. Em **Para cada**, escolha **Linhas da planilha** ou **Lista de valores**. Na lista, separe os valores com `|`, por exemplo `Sul | Norte | Centro`. Use `{{item}}` ou o nome escolhido dentro do bloco. `{{indice}}` começa em 1 e acompanha o laço mais interno. As colunas de cada linha são acessíveis dentro do laço da planilha.
+4. Quando houver **Para cada** de planilha, o fluxo principal roda uma vez e cada bloco desse tipo percorre todas as linhas quando alcançado. A opção antiga **Repetir por registro** fica desativada para evitar repetição dupla. Variáveis definidas no corpo persistem entre iterações. No modo antigo, cada repetição do fluxo inteiro começa com variáveis vazias.
+5. Arraste uma ação ou bloco para a faixa **Então**, **Senão**, **Repetir** ou **Fluxo principal** para colocar no final. Solte sobre a metade superior ou inferior de um cartão para inserir antes ou depois. Também é possível selecionar uma faixa e clicar na ação, usar as setas ou escolher **Mover para outro bloco**. Há suporte para até oito níveis e 500 ações. Um bloco não pode entrar dentro de si mesmo.
+
+**Compatibilidade.** A versão 0.3 abre os fluxos JSON da 0.1 e 0.2. Os novos arquivos usam a versão 2 do formato. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
+
+## Controlar uma janela
+
+Use **Controlar janela → Escolher janela** ou informe parte do título. O controle procura entre janelas do sistema pelo título, sem distinguir maiúsculas. Use **Título exato** se houver nomes semelhantes. Duas janelas correspondentes interrompem a ação. O limite inclui a procura e a confirmação do estado solicitado.
+
+- **Aguardar** espera uma janela existir, inclusive minimizada. Para interagir com ela, use **Ativar** em seguida.
+- **Ativar**, **Maximizar** e **Restaurar** verificam se a janela ficou em primeiro plano. Se ela perder o foco antes de uma ação de teclado, clique ou espera por texto, o fluxo para. Essa proteção termina ao abrir outro aplicativo, minimizar, fechar ou selecionar outra janela para ativação.
+- **Minimizar** recolhe a janela. **Fechar** pede um fechamento normal, sem forçar o encerramento nem aceitar mensagens de salvamento. Se um diálogo aparecer, o programa pode continuar aberto.
+- O OCR continua pesquisando na área de tela escolhida. O controle de foco não limita as coordenadas dos cliques aos limites da janela. Em Linux, use um gerenciador X11 com EWMH, como Xfwm. No Windows, o sistema pode impedir que uma janela receba foco. O Trilha para se não conseguir confirmar a ativação.
+
+Exemplo de ordem para uma aplicação externa — **Usar aplicativo → Controlar janela (Ativar) → Aguardar elemento aparecer → Se / Senão**. Teste com uma janela descartável e dados fictícios antes de executar sobre registros reais.
+
+
+## Usar aplicativo
+
+Extraia a versão 0.3 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
 
 **Para um teste rápido**, clique em **Abrir** e selecione `exemplos/abrir-windows.json` (Bloco de Notas) ou `exemplos/abrir-linux.json` (Mousepad). Os dois exemplos têm apenas o passo de abertura. Confira o caminho, clique em **Executar** e confirme. Se o programa não estiver instalado nesse local, escolha outro executável na sua máquina.
 
@@ -17,7 +59,7 @@ Extraia a versão 0.2 em uma pasta nova para preservar seus fluxos. Abra `inicia
 5. **Abrir só no primeiro registro** vem marcado. Ao repetir o fluxo para a planilha, o Trilha pula esse passo nas linhas seguintes. Desmarque se quiser solicitar uma abertura por registro. Cada acionamento de **Executar** inicia um novo ciclo, mesmo se já houver uma janela aberta. O próprio aplicativo pode reutilizar uma janela.
 6. Acrescente os próximos passos. Por exemplo, clique em um campo vazio e preencha com `{{Nome}}`. Salve o fluxo. Ao trocar de máquina ou sistema operacional, selecione o executável correspondente novamente.
 
-O Trilha apresenta os caminhos e a quantidade de aberturas antes de executar. Só confirme programas confiáveis. O OCR procura texto no monitor inteiro e pode encontrar palavras de outra janela. A versão 0.2 não verifica se a janela ativa pertence ao processo iniciado. Prefira um rótulo exclusivo e teste com dados fictícios. Segurar Esc interrompe o fluxo e deixa o programa aberto.
+O Trilha apresenta os caminhos e a regra de abertura antes de executar. Só confirme programas confiáveis. O OCR procura texto no monitor inteiro e pode encontrar palavras de outra janela. Para verificar o foco, inclua Controlar janela e escolha Ativar com um título exclusivo. Prefira um rótulo exclusivo e teste com dados fictícios. Segurar Esc interrompe o fluxo e deixa o programa aberto.
 
 ![Configuração da ação Usar aplicativo](exemplos/usar-aplicativo.png)
 
@@ -33,7 +75,7 @@ bash iniciar.sh
 ```
 
 3. A primeira abertura baixa os pacotes Python para uma pasta local chamada `.venv`. Nas próximas vezes, rode apenas `bash iniciar.sh`. Use seu próprio usuário, sem sudo para abrir o editor.
-4. Mantenha **Usar formulário de teste** marcado. O fluxo **Cadastro de contatos** já vem aberto. Clique em **Testar sem clicar** no passo 5 para ver o retângulo azul em torno do texto e a mira vermelha. Feche a prévia e clique em **Executar**. Evite usar o mouse e o teclado até o fim.
+4. Mantenha **Usar formulário de teste** marcado. O fluxo **Cadastro com verificação** já vem aberto. Clique em **Testar sem clicar** no passo 1 para ver o retângulo azul em torno do texto e a mira vermelha. Feche a prévia e clique em **Executar**. Evite usar o mouse e o teclado até o fim.
 5. Confira os registros de Lúcia Reis, Caio Lima e Ana Sá. O formulário guarda os dados em memória e o resumo aparece ao final. O botão **Histórico** exibe os passos da última execução. Para interromper, mantenha **Esc** pressionado até o editor retornar. A janela de destino também pode receber essa tecla.
 
 ## Automatizar outra janela
@@ -52,7 +94,7 @@ Comece com uma janela de teste, sem envios ou alterações importantes. O Trilha
 
 Importe um **CSV em UTF-8** separado por vírgula, ponto e vírgula ou tabulação, ou a **primeira aba de um XLSX**. Use nomes únicos na primeira linha. Para preservar zeros iniciais, salve os códigos como texto no Excel. Fórmulas usam o último resultado calculado e salvo na planilha. O Trilha não recalcula nem altera o arquivo.
 
-Clique no nome da planilha para ver até 100 registros. Use **Inserir coluna** ou escreva, por exemplo, `{{Nome}} mora em {{Cidade}}`. Respeite os nomes das colunas. **Repetir por registro** executa a sequência inteira para cada linha não vazia. Desmarcado, usa somente a primeira. O editor lê os dados ao importar ou abrir o fluxo. Importe de novo se editar a planilha durante a sessão.
+Clique no nome da planilha para ver até 100 registros. Use **Inserir coluna** ou escreva, por exemplo, `{{Nome}} mora em {{Cidade}}`. Respeite os nomes das colunas. Sem um bloco Para cada de planilha, **Repetir por registro** executa a sequência inteira para cada linha não vazia. Desmarcado, usa somente a primeira. O editor lê os dados ao importar ou abrir o fluxo. Importe de novo se editar a planilha durante a sessão.
 
 ## Windows
 
@@ -71,11 +113,13 @@ Se a versão anterior falhou com a mensagem `No matching distribution found for 
 
 ## Verificação técnica
 
-A versão foi exercitada em Debian 13, Xorg virtual com XTEST e Xfwm, Python 3.12 e 3.15, Tesseract 5.5 em português e escala de 100%. A demonstração preencheu três registros do CSV. O teste em outro processo usou a seleção por arraste, mudou a posição do botão e verificou o valor recebido e a interrupção com Esc. O teste unitário cria e lê um XLSX temporário.
+A versão foi exercitada em Debian 13, Xorg virtual com XTEST e Xfwm, Python 3.12 e 3.15, Tesseract 5.5 em português e escala de 100%. A demonstração preencheu três registros do CSV. O teste em outro processo usou a seleção por arraste, mudou a posição do botão e verificou o valor recebido e a interrupção com Esc. Os testes também cobrem a espera por um rótulo que aparece com atraso, o tempo limite, as duas decisões, janelas, arraste de blocos e a leitura de um XLSX temporário.
 
-Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo test_app`. Os comandos abaixo movimentam o mouse e enviam teclas. Use-os apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
+Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo test_app test_logica`. Os comandos abaixo movimentam o mouse e enviam teclas. Use-os apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
 
 ```bash
 .venv/bin/python teste_tela.py --sessao-isolada
 .venv/bin/python teste_aplicativo.py --sessao-isolada
+.venv/bin/python teste_blocos.py --sessao-isolada
+.venv/bin/python teste_janelas.py --sessao-isolada
 ```

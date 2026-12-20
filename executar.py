@@ -7,7 +7,9 @@ from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtWidgets import QApplication
 
 from aplicativo import abrir_programa
+from controle import controle, localizar_janela
 from fluxo import NOMES, expandir, validar
+from logica import NOVOS, ROTULOS, comparar, iterar, por_linha, substituir_vars
 from tela import Ausente, Entrada, captura, detectar
 
 OCR = ThreadPoolExecutor(max_workers=1)
@@ -19,14 +21,25 @@ class Execucao(QObject):
 
     def __init__(self, passos, dados, protecao=None):
         super().__init__()
-        if protecao and any(p["tipo"] == "app" for p in passos):
-            raise ValueError(
-                "O formulário de teste não permite abrir outros programas."
-            )
         validar(passos)
-        for row in dados:
-            for p in passos:
-                expandir(p, row)
+        planos = list(iterar(passos))
+        if protecao and any(p["tipo"] in ("app", "window") for p in planos):
+            raise ValueError(
+                "O formulário de teste não permite controlar outros programas."
+            )
+        self.explicito = por_linha(passos)
+        if self.explicito and not any(dados):
+            raise ValueError("Importe uma planilha para usar Para cada registro.")
+        if not any(p["tipo"] in NOVOS for p in planos):
+            for row in dados:
+                for p in planos:
+                    expandir(p, row)
+        self.numeros = {id(p): i for i, p in enumerate(planos, 1)}
+        self.registros = 0
+        self.variaveis = {}
+        self.abertos = set()
+        self.janelas = None
+        self.foco = None
         self.passos, self.dados, self.protecao = passos, dados, protecao
         self.entrada = Entrada()
         self.timer = QTimer(self)
@@ -52,7 +65,10 @@ class Execucao(QObject):
                 self.quando = monotonic() + intervalo
         except StopIteration:
             self.finalizar(
-                True, f"Concluído • {len(self.dados)} registro(s) processado(s)."
+                True,
+                f"Concluído • {self.registros} registro(s) processado(s)."
+                if self.explicito or any(self.dados)
+                else "Fluxo concluído.",
             )
         except Exception as erro:
             self.finalizar(False, f"{self.pos} • {erro}")
@@ -67,86 +83,190 @@ class Execucao(QObject):
         self.fim.emit(sucesso, msg)
 
     def verificar(self, ponto=None):
+        self.verificar_foco()
         if self.protecao:
             self.protecao(ponto)
 
-    def esperar_texto(self, alvo):
-        # Consulta a tela sem clicar. A espera é cancelável inclusive durante o OCR.
-        limite = monotonic() + 20
-        while monotonic() < limite:
-            futuro = OCR.submit(detectar, captura(), alvo)
-            while not futuro.done() and monotonic() < limite:
+    def esperar_texto(self, alvo, segundos=20, area=None, parar=True):
+        # segundos=None faz uma única captura para Verificar elemento.
+        limite = monotonic() + segundos if segundos is not None else None
+        while limite is None or monotonic() < limite:
+            self.verificar_foco()
+            futuro = OCR.submit(detectar, captura(area) if area else captura(), alvo)
+            while not futuro.done() and (limite is None or monotonic() < limite):
                 yield 0.05
-            if monotonic() >= limite:
+            if limite is not None and monotonic() >= limite:
                 futuro.cancel()
                 break
             try:
                 _, conf = futuro.result()
             except Ausente:
-                yield 0.45
+                if limite is None:
+                    break
+                restante = limite - monotonic()
+                if restante <= 0:
+                    break
+                yield min(0.4, restante)
             else:
                 self.pos += f" • Texto encontrado (OCR {conf}%)"
-                return
-        raise TimeoutError(
-            f"O texto “{alvo}” não apareceu em 20 s. Verifique a janela e o rótulo."
-        )
+                return "sim"
+        if parar:
+            raise TimeoutError(f"O texto “{alvo}” não apareceu em {segundos:g} s.")
+        self.pos += " • Ausente" if limite is None else " • Tempo esgotado"
+        return "não"
+
+    def verificar_foco(self):
+        if self.foco is not None and not self.janelas.ativa(self.foco):
+            raise RuntimeError(
+                "A janela ativada perdeu o foco. O fluxo foi interrompido."
+            )
+
+    def janela(self, p, titulo):
+        if self.janelas is None:
+            self.janelas = controle(self.entrada)
+        acao = p["acao"]
+        limite = monotonic() + p["segundos"]
+        while True:
+            h = localizar_janela(self.janelas.listar(), titulo, p["exato"])
+            if h is not None:
+                break
+            if monotonic() >= limite:
+                raise TimeoutError(f"Janela não encontrada • {titulo}")
+            yield 0.15
+        self.pos += " • " + acao
+        if acao == "Aguardar":
+            return
+        self.foco = None
+        self.janelas.enviar(h, acao)
+        if acao == "Fechar":
+            self.pos += " • Fechamento solicitado"
+            return
+        while not self.janelas.pronto(h, acao):
+            if monotonic() >= limite:
+                raise TimeoutError(f"A janela não confirmou a ação {acao}.")
+            yield 0.1
+        if acao != "Minimizar":
+            self.foco = h
 
     def rodar(self):
-        for i, row in enumerate(self.dados, 1):
-            for j, p in enumerate(self.passos, 1):
-                t = p["tipo"]
-                self.pos = f"Registro {i} • Passo {j} • {NOMES[t]}"
-                self.progresso.emit(self.pos)
-                valor = expandir(p, row)
-                if t == "app":
-                    if i > 1 and p["uma_vez"]:
-                        self.historico.append(
-                            self.pos + " • Abertura apenas no primeiro registro"
-                        )
-                        continue
-                    self.pos += " • " + abrir_programa(valor)
-                    yield p["segundos"]
-                    if p["pronto"].strip():
-                        yield from self.esperar_texto(p["pronto"].strip())
-                elif t in ("click", "ocr"):
-                    if t == "click":
-                        x, y = p["ponto"]
-                    else:
-                        area = p["area"]
-                        future = OCR.submit(detectar, captura(area), valor)
-                        while not future.done():
-                            yield 0.03
-                        rect, conf = future.result()
-                        x = rect.center().x() + (area[0] if area else 0) + p["dx"]
-                        y = rect.center().y() + (area[1] if area else 0) + p["dy"]
-                        self.pos += f" • OCR {conf}% • ({x}, {y})"
-                    self.verificar((x, y))
-                    self.entrada.clicar(x, y, p["modo"])
-                elif t == "wait":
-                    yield p["segundos"]
-                elif t == "fill":
-                    self.verificar()
-                    if p["substituir"]:
-                        self.entrada.tecla("Ctrl+A")
-                        yield 0.11
-                    self.verificar()
-                    if valor:
-                        clip = QApplication.clipboard()
-                        if self.anterior is None:
-                            self.anterior = clip.text()
-                        self.colado = valor
-                        clip.setText(valor)
-                        yield 0.09
-                        self.verificar()
-                        if clip.text() != valor:
-                            raise RuntimeError(
-                                "O conteúdo da área de transferência mudou."
-                            )
-                        self.entrada.tecla("Ctrl+V")
-                    elif p["substituir"]:
-                        self.entrada.tecla("Backspace")
+        for i, row in enumerate(self.dados[:1] if self.explicito else self.dados, 1):
+            self.variaveis = {}
+            prefixo = "" if self.explicito else f"Registro {i} • "
+            yield from self.bloco(
+                self.passos, {} if self.explicito else row, {}, prefixo
+            )
+            if not self.explicito:
+                self.registros += 1
+
+    def bloco(self, passos, row, locais, prefixo):
+        for p in passos:
+            j = self.numeros[id(p)]
+            t = p["tipo"]
+            self.pos = f"{prefixo}Passo {j} • {NOMES[t]}"
+            self.progresso.emit(self.pos)
+            contexto = {**row, **self.variaveis, **locais}
+            if t == "each":
+                planilha = p["fonte"] == "planilha"
+                itens = (
+                    self.dados
+                    if planilha
+                    else [
+                        i.strip() for i in expandir(p, contexto).split("|") if i.strip()
+                    ]
+                )
+                self.historico.append(f"{self.pos} • {len(itens)} itens")
+                for indice, item in enumerate(itens, 1):
+                    sub = {**locais, "indice": str(indice)}
+                    if not planilha:
+                        sub[p["nome"]] = item
+                    yield 0
+                    yield from self.bloco(
+                        p["corpo"],
+                        item if planilha else row,
+                        sub,
+                        f"{prefixo}{j} • Item {indice} • ",
+                    )
+                    if planilha:
+                        self.registros += 1
+                continue
+            valor = expandir(p, contexto)
+            if t == "if":
+                direito = (
+                    ""
+                    if p["operador"] in ("Está vazio", "Não está vazio")
+                    else substituir_vars(p["valor"], contexto)
+                )
+                chave = "entao" if comparar(valor, p["operador"], direito) else "senao"
+                self.historico.append(self.pos + " • " + ROTULOS[chave])
+                yield 0
+                yield from self.bloco(
+                    p[chave], row, locais, f"{prefixo}{j} • {ROTULOS[chave]} • "
+                )
+                continue
+            if t in ("until", "exists", "set"):
+                if t != "set":
+                    valor = yield from self.esperar_texto(
+                        valor, p.get("segundos"), p["area"], p.get("parar", False)
+                    )
+                if p["nome"] in locais:
+                    raise ValueError("O nome já está em uso pelo laço atual.")
+                self.variaveis[p["nome"]] = valor
+                self.historico.append(
+                    self.pos + " • " + p["nome"] + (" = " + valor if t != "set" else "")
+                )
+                yield 0
+                continue
+            if t == "window":
+                yield from self.janela(p, valor)
+            elif t == "app":
+                if id(p) in self.abertos and p["uma_vez"]:
+                    self.historico.append(
+                        self.pos + " • Abertura apenas no primeiro registro"
+                    )
+                    continue
+                self.foco = None
+                self.pos += " • " + abrir_programa(valor)
+                self.abertos.add(id(p))
+                yield p["segundos"]
+                if p["pronto"].strip():
+                    yield from self.esperar_texto(p["pronto"].strip())
+            elif t in ("click", "ocr"):
+                if t == "click":
+                    x, y = p["ponto"]
                 else:
+                    area = p["area"]
+                    future = OCR.submit(detectar, captura(area), valor)
+                    while not future.done():
+                        yield 0.03
+                    rect, conf = future.result()
+                    x = rect.center().x() + (area[0] if area else 0) + p["dx"]
+                    y = rect.center().y() + (area[1] if area else 0) + p["dy"]
+                    self.pos += f" • OCR {conf}% • ({x}, {y})"
+                self.verificar((x, y))
+                self.entrada.clicar(x, y, p["modo"])
+            elif t == "wait":
+                yield p["segundos"]
+            elif t == "fill":
+                self.verificar()
+                if p["substituir"]:
+                    self.entrada.tecla("Ctrl+A")
+                    yield 0.11
+                self.verificar()
+                if valor:
+                    clip = QApplication.clipboard()
+                    if self.anterior is None:
+                        self.anterior = clip.text()
+                    self.colado = valor
+                    clip.setText(valor)
+                    yield 0.09
                     self.verificar()
-                    self.entrada.tecla("Ctrl+A" if t == "select" else p["tecla"])
-                self.historico.append(self.pos)
-                yield 0.28
+                    if clip.text() != valor:
+                        raise RuntimeError("O conteúdo da área de transferência mudou.")
+                    self.entrada.tecla("Ctrl+V")
+                elif p["substituir"]:
+                    self.entrada.tecla("Backspace")
+            else:
+                self.verificar()
+                self.entrada.tecla("Ctrl+A" if t == "select" else p["tecla"])
+            self.historico.append(self.pos)
+            yield 0.28

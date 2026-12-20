@@ -1,0 +1,105 @@
+{
+  "versao": 2,
+  "nome": "Cadastro com verificação",
+  "teste": true,
+  "planilha": "contatos.csv",
+  "todos": false,
+  "passos": [
+    {
+      "tipo": "until",
+      "texto": "Cadastrar",
+      "area": null,
+      "segundos": 8,
+      "nome": "encontrado",
+      "parar": false
+    },
+    {
+      "tipo": "if",
+      "texto": "{{encontrado}}",
+      "operador": "Igual a",
+      "valor": "sim",
+      "entao": [
+        {
+          "tipo": "each",
+          "fonte": "planilha",
+          "nome": "item",
+          "texto": "",
+          "corpo": [
+            {
+              "tipo": "set",
+              "nome": "cliente",
+              "texto": "{{Nome}}"
+            },
+            {
+              "tipo": "click",
+              "texto": "",
+              "ponto": null,
+              "area": null,
+              "tecla": "Tab",
+              "modo": 0,
+              "substituir": true,
+              "segundos": 1,
+              "dx": 0,
+              "dy": 0
+            },
+            {
+              "tipo": "fill",
+              "texto": "{{cliente}}",
+              "ponto": null,
+              "area": null,
+              "tecla": "Tab",
+              "modo": 0,
+              "substituir": true,
+              "segundos": 1,
+              "dx": 0,
+              "dy": 0
+            },
+            {
+              "tipo": "key",
+              "texto": "",
+              "ponto": null,
+              "area": null,
+              "tecla": "Tab",
+              "modo": 0,
+              "substituir": true,
+              "segundos": 1,
+              "dx": 0,
+              "dy": 0
+            },
+            {
+              "tipo": "fill",
+              "texto": "{{Cidade}}",
+              "ponto": null,
+              "area": null,
+              "tecla": "Tab",
+              "modo": 0,
+              "substituir": true,
+              "segundos": 1,
+              "dx": 0,
+              "dy": 0
+            },
+            {
+              "tipo": "ocr",
+              "texto": "Cadastrar",
+              "ponto": null,
+              "area": null,
+              "tecla": "Tab",
+              "modo": 0,
+              "substituir": true,
+              "segundos": 1,
+              "dx": 0,
+              "dy": 0
+            }
+          ]
+        }
+      ],
+      "senao": [
+        {
+          "tipo": "set",
+          "nome": "status",
+          "texto": "Botão ausente"
+        }
+      ]
+    }
+  ]
+}

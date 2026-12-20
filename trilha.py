@@ -25,10 +25,13 @@ from PySide6.QtWidgets import (
 )
 
 from aplicativo import abrir_programa, executavel
+from blocos import Acao, Arvore, Destino, Origem
 from estilo import CORES, CSS, botao, box, icone, label
 from executar import OCR, Execucao
 from fluxo import NOMES, TECLAS, expandir, ler, novo, validar
 from janelas import Formulario, Seletor, tabela
+from logica import NOVOS, iterar, por_linha
+from propriedades import Propriedades, detalhe_novo
 from tela import captura, detectar, reconhecer
 
 EXEMPLO = Path(__file__).resolve().parent / "exemplos" / "contatos.csv"
@@ -49,6 +52,8 @@ def curto(s, n=34):
 
 def resumo(p):
     t = p["tipo"]
+    if t in NOVOS:
+        return detalhe_novo(p)
     if t == "app":
         if not p["caminho"]:
             return "Escolha um programa"
@@ -84,12 +89,12 @@ def substituir(scroll, painel):
     scroll.setWidget(painel)
 
 
-class Cartao(QFrame):
+class Cartao(Origem, Destino, QFrame):
     def __init__(self, p, indice, atual, clicar):
         super().__init__()
         self.clicar = clicar
         self.setCursor(Qt.PointingHandCursor)
-        self.setFixedHeight(70)
+        self.setFixedHeight(60)
         self.setObjectName("card")
         self.setStyleSheet(
             "QFrame#card{border:1px solid "
@@ -121,21 +126,27 @@ class Cartao(QFrame):
         )
 
     def mouseReleaseEvent(self, e):
-        if e.button() == Qt.LeftButton:
+        if e.button() == Qt.LeftButton and not getattr(self, "arrastando", False):
             self.clicar()
 
 
-class Editor(QMainWindow):
+class Editor(Arvore, Propriedades, QMainWindow):
+    tipo_cartao = Cartao
+
+    def substituir_lista(self, area):
+        substituir(self.lista, area)
+
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Trilha[*]  •  Estúdio de automação")
+        self.setWindowTitle("Trilha 0.3[*]  •  Estúdio de automação")
         self.setWindowIcon(icone("logo", "#285deb", 44))
         geo = QApplication.primaryScreen().availableGeometry()
-        self.resize(min(geo.width() - 16, 1160), min(geo.height() - 44, 790))
+        self.resize(min(geo.width() - 16, 1230), min(geo.height() - 44, 845))
         self.setMinimumSize(920, 590)
         self.ocupado = self.sujo = False
         self.arquivo = None
         self.logs = []
+        self.resultados = {}
         self.form = None
         raiz, layout = box(gap=0)
         self.setCentralWidget(raiz)
@@ -161,7 +172,7 @@ class Editor(QMainWindow):
         corpo, main = box(True, gap=0)
         layout.addWidget(corpo, 1)
         self.esquerda = rolagem()
-        self.esquerda.setFixedWidth(224)
+        self.esquerda.setFixedWidth(257)
         main.addWidget(self.esquerda)
         centro, self.meio = box(False, (22, 17, 22, 0), 8, "central")
         main.addWidget(centro, 1)
@@ -182,16 +193,17 @@ class Editor(QMainWindow):
         self.lista = rolagem()
         self.meio.addWidget(self.lista, 1)
         self.direita = rolagem()
-        self.direita.setFixedWidth(302)
+        self.direita.setFixedWidth(316)
         main.addWidget(self.direita)
         base, rodape = box(True, (19, 4, 15, 4), 12, "foot")
         self.estado = label("●   Pronto", "green")
         self.estado.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         rodape.addWidget(self.estado, 1)
         rodape.addWidget(label("Segure Esc para parar", "sub"))
+        rodape.addWidget(botao(" Variáveis", "set", self.ver_variaveis, "flat"))
         rodape.addWidget(botao(" Histórico", "log", self.historico, "flat"))
         layout.addWidget(base)
-        self.exemplo()
+        self.exemplo_logica()
 
     def aviso(self, texto):
         m = QMessageBox(self)
@@ -225,10 +237,13 @@ class Editor(QMainWindow):
 
     def definir(self, nome, passos, demo=False, arquivo=None, todos=True):
         dados = ler(arquivo) if arquivo else []
+        self.resultados = {}
+        self.logs = []
         self.nome.setText(nome)
         self.passos, self.arquivo, self.dados = passos, arquivo, dados
         self.todos = todos
         self.demo.setChecked(demo)
+        self.bloco = passos
         self.i = len(passos) - 1
         self.sujo = False
         self.setWindowModified(False)
@@ -273,7 +288,7 @@ class Editor(QMainWindow):
                 except ValueError:
                     arq = str(self.arquivo)
             data = dict(
-                versao=1,
+                versao=2,
                 nome=self.nome.text(),
                 passos=self.passos,
                 teste=self.demo.isChecked(),
@@ -298,7 +313,7 @@ class Editor(QMainWindow):
         try:
             d = json.loads(Path(path).read_text(encoding="utf-8"))
             if (
-                d["versao"] != 1
+                d["versao"] not in (1, 2)
                 or type(d["teste"]) != bool
                 or type(d["todos"]) != bool
                 or not isinstance(d["nome"], str)
@@ -346,12 +361,16 @@ class Editor(QMainWindow):
         self.propriedades()
 
     def lateral(self):
-        painel, l = box(False, (16, 23, 15, 16), 4, "side")
-        l.addWidget(label("AÇÕES", "section"))
-        l.addSpacing(5)
-        for k, t in NOMES.items():
-            l.addWidget(botao("  " + t, k, lambda k=k: self.adicionar(k), "item"))
-        l.addSpacing(18)
+        painel, l = box(False, (14, 17, 13, 13), 2, "side")
+        for titulo, grupo in [
+            ("TELA E JANELAS", ("app", "window", "until", "exists", "ocr", "click")),
+            ("LÓGICA", ("if", "each", "set")),
+            ("ENTRADA E TEMPO", ("fill", "key", "select", "wait")),
+        ]:
+            l.addWidget(label(titulo, "section"))
+            for k in grupo:
+                l.addWidget(Acao(self, k))
+            l.addSpacing(8)
         l.addWidget(label("DADOS", "section"))
         l.addSpacing(7)
         if self.arquivo:
@@ -371,7 +390,8 @@ class Editor(QMainWindow):
                 )
             )
             c = QCheckBox("Repetir por registro")
-            c.setChecked(self.todos)
+            self.repetir = c
+            self.modo_repeticao()
 
             def repetir(ativo):
                 self.todos = ativo
@@ -389,8 +409,9 @@ class Editor(QMainWindow):
             )
         )
         l.addStretch()
-        l.addSpacing(16)
-        l.addWidget(botao(" Carregar exemplo", "demo", self.exemplo, "accent"))
+        l.addSpacing(8)
+        l.addWidget(botao(" Exemplo com decisão", "if", self.exemplo_logica, "accent"))
+        l.addWidget(botao(" Exemplo simples", "demo", self.exemplo, "flat"))
         substituir(self.esquerda, painel)
 
     def amostra(self):
@@ -408,35 +429,29 @@ class Editor(QMainWindow):
         l.addWidget(botao("Fechar", None, d.accept), 0, Qt.AlignRight)
         d.exec()
 
+    def ver_variaveis(self):
+        if not self.resultados:
+            self.aviso("Nenhuma variável foi definida na última execução deste fluxo.")
+            return
+        self.dialogo(
+            "Variáveis da última execução",
+            tabela(
+                [{"Variável": k, "Valor": str(v)} for k, v in self.resultados.items()]
+            ),
+        )
+
     def historico(self):
         w = QPlainTextEdit()
         w.setReadOnly(True)
         w.setPlainText("\n".join(self.logs) or "Nenhuma execução nesta sessão.")
         self.dialogo("Histórico da última execução", w)
 
-    def adicionar(self, t):
-        self.i += 1
-        self.passos.insert(self.i, novo(t))
-        self.alterado()
-        self.atualizar()
-
-    def mover(self, delta):
-        j = self.i + delta
-        if 0 <= j < len(self.passos):
-            self.passos.insert(j, self.passos.pop(self.i))
-            self.i = j
-            self.alterado()
-            self.atualizar()
-
-    def excluir(self):
-        self.passos.pop(self.i)
-        self.i = min(self.i, len(self.passos) - 1)
-        self.alterado()
-        self.atualizar()
-
-    def escolher(self, i):
-        self.i = i
-        self.atualizar()
+    def exemplo_logica(self):
+        if not self.continuar():
+            return
+        d = json.loads((EXEMPLO.parent / "decisao.json").read_text(encoding="utf-8"))
+        self.definir(d["nome"], d["passos"], True, EXEMPLO, False)
+        self.escolher(0)
 
     def detalhe(self, p):
         if self.demo.isChecked():
@@ -445,55 +460,6 @@ class Editor(QMainWindow):
             if p["tipo"] == "ocr" and not p["area"]:
                 return curto(p["texto"], 22) + "   ·   OCR local"
         return curto(resumo(p))
-
-    def atualizar(self):
-        barra = self.lista.verticalScrollBar()
-        anterior = barra.value()
-        self.contagem.setText(
-            "1 passo" if len(self.passos) == 1 else f"{len(self.passos)} passos"
-        )
-        area, l = box(False, (4, 10, 4, 15), 0, "central")
-        self.cards = []
-        for i, p in enumerate(self.passos):
-            if i:
-                link = label("")
-                link.setFixedSize(2, 15)
-                link.setStyleSheet("background:#b9c9e1;margin:0")
-                l.addWidget(link, 0, Qt.AlignHCenter)
-            card = Cartao(p, i, i == self.i, lambda i=i: self.escolher(i))
-            card.detalhe.setText(self.detalhe(p))
-            self.cards.append(card)
-            l.addWidget(card)
-        if not self.passos:
-            l.addStretch()
-            l.addWidget(label("Comece com uma ação", "heading"), 0, Qt.AlignCenter)
-            l.addSpacing(10)
-            l.addWidget(
-                label("Escolha um item no menu à esquerda.", "hint"), 0, Qt.AlignCenter
-            )
-        else:
-            l.addSpacing(18)
-            l.addWidget(
-                label("As ações entram após o passo selecionado.", "sub"),
-                0,
-                Qt.AlignCenter,
-            )
-        l.addStretch()
-        substituir(self.lista, area)
-
-        def ajustar():
-            barra.setValue(anterior)
-            if self.cards:
-                self.lista.ensureWidgetVisible(self.cards[self.i], 0, 8)
-
-        QTimer.singleShot(0, ajustar)
-        self.propriedades()
-
-    def atualizar_campo(self, k, valor):
-        p = self.passos[self.i]
-        p[k] = valor
-        self.cards[self.i].detalhe.setText(self.detalhe(p))
-        self.alterado()
 
     def escolher_programa(self):
         windows = sys.platform == "win32"
@@ -513,7 +479,7 @@ class Editor(QMainWindow):
             self.aviso("Desmarque Usar formulário de teste para abrir outro programa.")
             return
         try:
-            path = executavel(self.passos[self.i]["caminho"])
+            path = executavel(self.bloco[self.i]["caminho"])
             if not self.confirmar(
                 "Testar abertura",
                 f"Abrir este programa agora?\n\n{path}\n\nOs demais passos não serão executados.",
@@ -612,19 +578,27 @@ class Editor(QMainWindow):
         l.addWidget(label("PROPRIEDADES", "section"))
         l.addSpacing(3)
         if self.i < 0:
-            l.addWidget(label("Selecione um passo para configurar.", "hint", True))
+            l.addWidget(label(self.titulos[id(self.bloco)], "heading", True))
+            l.addWidget(
+                label(
+                    "Escolha uma ação à esquerda para incluí-la aqui. Você também pode arrastar uma ação ou um bloco inteiro para a faixa desejada.",
+                    "hint",
+                    True,
+                )
+            )
             l.addStretch()
             substituir(self.direita, painel)
             return
-        p = self.passos[self.i]
+        p = self.bloco[self.i]
         t = p["tipo"]
-        l.addWidget(label(NOMES[t], "heading"))
+        l.addWidget(label(NOMES[t], "heading", True))
         a, r = box(True, gap=1)
-        r.addWidget(label(f"Passo {self.i + 1:02}", "sub"))
+        r.addWidget(label(f"Passo {self.posicoes[id(p)] + 1:02}", "sub"))
         r.addStretch()
         for nome, fn, dica in [
             ("up", lambda: self.mover(-1), "Mover para cima"),
             ("down", lambda: self.mover(1), "Mover para baixo"),
+            ("move", self.mudar_bloco, "Mover para outro bloco"),
             ("remove", self.excluir, "Excluir passo"),
         ]:
             b = botao("", nome, fn, "flat", dica)
@@ -641,35 +615,23 @@ class Editor(QMainWindow):
 
         if t == "app":
             self.propriedades_app(l, p)
-        if t in ("ocr", "fill"):
+        if t in ("ocr", "fill", "until", "exists"):
             l.addWidget(
                 label(
-                    "Texto a localizar" if t == "ocr" else "Conteúdo do campo", "title"
+                    "Texto a localizar" if t != "fill" else "Conteúdo do campo", "title"
                 )
             )
             self.valor = QLineEdit(p["texto"])
             self.valor.setMaxLength(4096)
             self.valor.setPlaceholderText(
-                "Ex. Salvar" if t == "ocr" else "Texto ou {{Coluna}}"
+                "Ex. Salvar" if t != "fill" else "Texto ou {{Coluna}}"
             )
             self.valor.textChanged.connect(lambda s: self.atualizar_campo("texto", s))
             l.addWidget(self.valor)
-            if self.dados:
-                cols = list(self.dados[0])
-
-                def inserir(i):
-                    if i:
-                        self.valor.insert("{{" + cols[i - 1] + "}}")
-                        coluna.setCurrentIndex(0)
-                        self.valor.setFocus()
-
-                coluna = QComboBox()
-                coluna.setMinimumWidth(0)
-                coluna.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
-                coluna.addItems(["Inserir coluna…"] + cols)
-                coluna.activated.connect(inserir)
-                l.addWidget(coluna)
-        if t == "ocr":
+            self.inserir_variavel(l, self.valor)
+        if t in NOVOS:
+            self.novas_propriedades(l, p, combo)
+        if t in ("ocr", "until", "exists"):
             l.addWidget(
                 botao(
                     " Indicar texto na tela",
@@ -704,16 +666,17 @@ class Editor(QMainWindow):
                     )
                 )
             l.addWidget(a)
-            l.addWidget(label("Ajuste do clique em pixels", "title"))
-            a, r = box(True)
-            for k in ["dx", "dy"]:
-                w = QSpinBox()
-                w.setRange(-4000, 4000)
-                w.setValue(p[k])
-                w.setPrefix(k[-1].upper() + "   ")
-                w.valueChanged.connect(lambda v, k=k: self.atualizar_campo(k, v))
-                r.addWidget(w)
-            l.addWidget(a)
+            if t == "ocr":
+                l.addWidget(label("Ajuste do clique em pixels", "title"))
+                a, r = box(True)
+                for k in ["dx", "dy"]:
+                    w = QSpinBox()
+                    w.setRange(-4000, 4000)
+                    w.setValue(p[k])
+                    w.setPrefix(k[-1].upper() + "   ")
+                    w.valueChanged.connect(lambda v, k=k: self.atualizar_campo(k, v))
+                    r.addWidget(w)
+                l.addWidget(a)
             l.addWidget(botao(" Testar sem clicar", "target", self.testar))
             info, il = box(False, 12, 5, "info")
             il.addWidget(label("OCR local", "title"))
@@ -867,11 +830,14 @@ class Editor(QMainWindow):
             try:
                 passos = copy.deepcopy(self.passos)
                 if self.form:
-                    for p in passos:
+                    for p in iterar(passos):
                         if p["tipo"] == "click" and p["ponto"] is None:
                             x, y, w, h = self.form.local(self.form.campos[0])
                             p["ponto"] = [x + w // 2, y + h // 2]
-                        if p["tipo"] == "ocr" and p["area"] is None:
+                        if (
+                            p["tipo"] in ("ocr", "until", "exists")
+                            and p["area"] is None
+                        ):
                             x, y, w, h = self.form.local(self.form.btn)
                             p["area"] = [x + 8, y + 6, w - 16, h - 12]
                 fn(passos)
@@ -886,13 +852,15 @@ class Editor(QMainWindow):
 
     def testar(self):
         def iniciar(passos):
-            p = passos[self.i]
-            alvo = expandir(p, self.dados[0] if self.dados else {})
+            p = list(iterar(passos))[self.posicoes[id(self.bloco[self.i])]]
+            alvo = expandir(
+                p, {**(self.dados[0] if self.dados else {}), **self.resultados}
+            )
             img = captura(p["area"])
 
             def mostrar(resultado):
                 ret, conf = resultado
-                pos = ret.center() + QPoint(p["dx"], p["dy"])
+                pos = ret.center() + QPoint(p.get("dx", 0), p.get("dy", 0))
                 origem = QPoint(*p["area"][:2]) if p["area"] else QPoint(0, 0)
                 centro = origem + pos
                 if not captura().rect().contains(centro):
@@ -920,12 +888,18 @@ class Editor(QMainWindow):
         self.preparar(iniciar)
 
     def executar(self):
-        dados = self.dados if self.todos else self.dados[:1]
+        dados = self.dados if self.todos or por_linha(self.passos) else self.dados[:1]
         dados = dados or [{}]
-        apps = [(i, p) for i, p in enumerate(self.passos, 1) if p["tipo"] == "app"]
+        plano = list(iterar(self.passos))
+        apps = [
+            (i, p) for i, p in enumerate(plano, 1) if p["tipo"] in ("app", "window")
+        ]
+        if por_linha(self.passos) and not self.dados:
+            self.aviso("Importe a planilha usada por Para cada.")
+            return
         if apps and self.demo.isChecked():
             self.aviso(
-                "O formulário de teste não abre outros programas. Crie um fluxo em Novo ou desmarque Usar formulário de teste."
+                "O formulário de teste não controla janelas externas. Crie um fluxo em Novo ou desmarque Usar formulário de teste."
             )
             return
         if not self.demo.isChecked():
@@ -935,16 +909,21 @@ class Editor(QMainWindow):
                 self.aviso(exc)
                 return
             msg = (
-                f"Executar {len(self.passos)} passo(s) para {len(dados)} registro(s)?\n\n"
+                f"Executar {len(plano)} passo(s) para {len(dados)} registro(s)?\n\n"
                 "O editor vai se ocultar. Você terá 3 segundos para focar a janela de destino. "
                 "O fluxo controla o mouse e o teclado e pode substituir a área de transferência.\n\n"
                 "Segure Esc para interromper."
             )
             if apps:
-                msg += "\n\nConfira os programas que serão iniciados.\n"
+                msg += "\n\nConfira os programas e as ações de janela possíveis.\n"
                 for indice, passo in apps:
-                    vezes = 1 if passo["uma_vez"] else len(dados)
-                    msg += f"\nPasso {indice} • {vezes}× • {passo['caminho']}\n"
+                    if passo["tipo"] == "window":
+                        msg += (
+                            f"\nPasso {indice} • {passo['acao']} • {passo['texto']}\n"
+                        )
+                    else:
+                        vezes = "1×" if passo["uma_vez"] else "a cada passagem"
+                        msg += f"\nPasso {indice} • {vezes} • {passo['caminho']}\n"
             if not self.confirmar("Executar na área de trabalho", msg):
                 return
 
@@ -964,6 +943,7 @@ class Editor(QMainWindow):
             self.form.close()
             self.form = None
         self.logs = self.job.historico + [msg]
+        self.resultados = dict(self.job.variaveis)
         self.voltar()
         self.estado.setText(("●   " if ok else "⚠   ") + msg)
         self.estado.setStyleSheet("color:" + ("#007565" if ok else "#b43c2b"))
