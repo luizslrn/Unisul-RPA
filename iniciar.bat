@@ -1,26 +1,62 @@
 @echo off
 setlocal
-cd /d "%~dp0"
-if exist ".venv\Scripts\python.exe" goto deps
+cd /d "%~dp0" || exit /b 1
+set "VENV=.venv"
+set "CHECK=import sys,sysconfig; sys.exit(0 if sys.implementation.name=='cpython' and (3,10) <= sys.version_info[:2] <= (3,15) and sys.maxsize > 2**32 and not sysconfig.get_config_var('Py_GIL_DISABLED') else 1)"
+
+if not exist ".venv\Scripts\python.exe" goto escolher
+".venv\Scripts\python.exe" -c "%CHECK%" >nul 2>&1
+if not errorlevel 1 goto deps
+echo O ambiente anterior sera preservado.
+set "VENV=.venv-trilha"
+if not exist ".venv-trilha\Scripts\python.exe" goto escolher
+".venv-trilha\Scripts\python.exe" -c "%CHECK%" >nul 2>&1
+if not errorlevel 1 goto deps
+echo Extraia o pacote em uma pasta nova para criar um ambiente compativel.
+goto erro
+
+:escolher
 where py >nul 2>nul
 if errorlevel 1 goto usarpython
-py -3 -m venv .venv
+py -3 -c "%CHECK%" >nul 2>&1
+if errorlevel 1 goto outras
+py -3 -m venv "%VENV%"
 if errorlevel 1 goto erro
 goto deps
+
+:outras
+for %%V in (3.12 3.13 3.15 3.14 3.11 3.10) do (
+    py -%%V -c "%CHECK%" >nul 2>&1
+    if not errorlevel 1 (
+        py -%%V -m venv "%VENV%"
+        if errorlevel 1 goto erro
+        goto deps
+    )
+)
 :usarpython
-python -m venv .venv
+python -c "%CHECK%" >nul 2>&1
+if errorlevel 1 goto versao
+python -m venv "%VENV%"
 if errorlevel 1 goto erro
+
 :deps
-fc /b requirements.txt .venv\instalado.txt >nul 2>nul
+set "PY=%VENV%\Scripts\python.exe"
+"%PY%" -V
+fc /b requirements.txt "%VENV%\instalado.txt" >nul 2>nul
 if not errorlevel 1 goto abrir
-.venv\Scripts\python.exe -m pip install -r requirements.txt
+echo O pip ignora normalmente os pacotes destinados a outro sistema ou versao.
+"%PY%" -m pip install -r requirements.txt
 if errorlevel 1 goto erro
-copy /y requirements.txt .venv\instalado.txt >nul
+copy /y requirements.txt "%VENV%\instalado.txt" >nul
+
 :abrir
-.venv\Scripts\python.exe trilha.py
+"%PY%" trilha.py
 if errorlevel 1 goto erro
 exit /b 0
+:versao
+echo Instale o Python padrao de 64 bits, versao 3.10 a 3.15.
+echo Exemplo: winget install --id Python.Python.3.12 --exact
 :erro
-echo Confira o Python, o Tesseract e as instrucoes do README.md.
+echo Confira a mensagem acima e o guia README.md.
 pause
 exit /b 1

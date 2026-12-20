@@ -1,4 +1,4 @@
-# Trilha • Automação de desktop 0.1
+# Trilha • Automação de desktop 0.1.1
 
 Editor visual em português para Linux com X11. Tem um inicializador para Windows, ainda sem validação nesse sistema. O Trilha roda na máquina em que você abre o aplicativo. Para controlar janelas do Linux, instale-o dentro da VM Linux.
 
@@ -37,7 +37,11 @@ Clique no nome da planilha para ver até 100 registros. Use **Inserir coluna** o
 
 ## Windows
 
-Use Python 3.11 ou 3.12 de 64 bits com o inicializador `py` e Tesseract 5 com o idioma português. O projeto [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html) lista opções de instalação para Windows. Inclua a pasta do programa no PATH ou use `C:\Program Files\Tesseract-OCR`. Confirme com `tesseract --list-langs` se estiver no PATH. Extraia o pacote e abra **iniciar.bat**. Não compartilhe a pasta .venv entre Windows e Linux. A primeira instalação requer internet.
+Use CPython padrão de 64 bits, da versão 3.10 até a 3.15, com o inicializador `py` e Tesseract 5 com o idioma português. O projeto [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html) lista opções de instalação para Windows. Inclua a pasta do programa no PATH ou use `C:\Program Files\Tesseract-OCR`. Confirme com `tesseract --list-langs` se estiver no PATH. Extraia o pacote e abra **iniciar.bat**. Não compartilhe a pasta .venv entre Windows e Linux. A primeira instalação requer internet.
+
+### Correção da instalação no Windows
+
+Se a versão anterior falhou com a mensagem `No matching distribution found for PySide6-Essentials==6.9.3`, extraia esta versão em outra pasta e abra `iniciar.bat`. Pode manter o Python já instalado. O instalador seleciona o PySide6 6.12.1 para Python 3.14 e 3.15 e mantém o 6.9.3 para versões anteriores. O pip pode exibir `Ignoring` para o pacote do outro grupo de versões e para `python-xlib`, exclusivo do Linux. Isso é esperado.
 
 ## Limites e cuidados
 
@@ -48,7 +52,7 @@ Use Python 3.11 ou 3.12 de 64 bits com o inicializador `py` e Tesseract 5 com o 
 
 ## Verificação técnica
 
-A versão foi exercitada em Debian 13, Xorg virtual com XTEST e Xfwm, Python 3.12, Tesseract 5.5 em português e escala de 100%. A demonstração preencheu três registros do CSV. O teste em outro processo usou a seleção por arraste, mudou a posição do botão e verificou o valor recebido e a interrupção com Esc. O teste unitário cria e lê um XLSX temporário.
+A versão foi exercitada em Debian 13, Xorg virtual com XTEST e Xfwm, Python 3.12 e 3.15, Tesseract 5.5 em português e escala de 100%. A demonstração preencheu três registros do CSV. O teste em outro processo usou a seleção por arraste, mudou a posição do botão e verificou o valor recebido e a interrupção com Esc. O teste unitário cria e lê um XLSX temporário.
 
 Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo`. O comando abaixo movimenta o mouse e envia teclas. Use-o apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
 
