@@ -128,6 +128,21 @@ def localizar(grupos, alvo):
     return rect, round(conf)
 
 
+def confirmar_nota(img, alvo):
+    """Só aceita uma mensagem completa na região exclusiva de retorno do ERP."""
+    for adaptativo in (False, True):
+        grupos = reconhecer(img, True, adaptativo)
+        palavras = [normal(p) for grupo in grupos for p, _, _ in grupo]
+        if palavras == normal(alvo).split():
+            ret, conf = localizar(grupos, alvo)
+            if conf < 80:
+                raise ValueError(
+                    "Baixa confiança na confirmação da nota. Confira o ID no ERP."
+                )
+            return ret, conf
+    raise Ausente("A mensagem completa de confirmação não foi localizada.")
+
+
 def detectar(img, alvo):
     linha = img.height() < 90 and img.width() < 900
     try:

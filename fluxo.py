@@ -56,6 +56,35 @@ def novo(tipo):
 
 def validar(passos, completo=True):
     _validar(passos, completo, 0, "", [0])
+    if completo:
+        from logica import iterar
+
+        notas = [p for p in iterar(passos) if p["tipo"] == "nfe"]
+        if notas:
+            if (
+                len(notas) != 1
+                or notas[0] not in passos
+                or any(
+                    p["tipo"] == "each" and p["fonte"] == "planilha"
+                    for p in iterar(passos)
+                )
+            ):
+                raise ValueError(
+                    "Use um único Para cada NF-e no fluxo principal, sem outro laço de planilha."
+                )
+            for p in iterar(passos):
+                if p.get("nome") in (
+                    "ID",
+                    "NumNota",
+                    "DataValidade",
+                    "Total",
+                    "Registro",
+                    "Valor01",
+                    "Valor02",
+                ):
+                    raise ValueError(
+                        "Use um nome de variável diferente das colunas de NF-e."
+                    )
 
 
 def _validar(passos, completo, nivel, prefixo, total):

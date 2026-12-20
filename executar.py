@@ -10,7 +10,7 @@ from aplicativo import abrir_programa
 from controle import controle, localizar_janela
 from fluxo import NOMES, expandir, validar
 from logica import NOVOS, ROTULOS, comparar, iterar, por_linha, substituir_vars
-from tela import Ausente, Entrada, captura, detectar
+from tela import Ausente, Entrada, captura, confirmar_nota, detectar
 
 OCR = ThreadPoolExecutor(max_workers=1)
 
@@ -19,7 +19,7 @@ class Execucao(QObject):
     fim = Signal(bool, str)
     progresso = Signal(str)
 
-    def __init__(self, passos, dados, protecao=None):
+    def __init__(self, passos, dados, protecao=None, lote=None):
         super().__init__()
         validar(passos)
         planos = list(iterar(passos))
@@ -27,6 +27,14 @@ class Execucao(QObject):
             raise ValueError(
                 "O formulário de teste não permite controlar outros programas."
             )
+        self.lote = lote
+        if any(p["tipo"] == "nfe" for p in planos):
+            if protecao or not lote:
+                raise ValueError(
+                    "Para cada NF-e exige uma planilha XLSX fora do formulário de teste."
+                )
+            dados = lote.dados
+            lote.conferir()
         self.explicito = por_linha(passos)
         if self.explicito and not any(dados):
             raise ValueError("Importe uma planilha para usar Para cada registro.")
@@ -64,6 +72,12 @@ class Execucao(QObject):
                 intervalo = next(self.fluxo)
                 self.quando = monotonic() + intervalo
         except StopIteration:
+            if self.lote:
+                self.finalizar(
+                    True,
+                    f"Concluído • {self.registros} nota(s) marcada(s), {len(self.dados) - self.registros} linha(s) ignorada(s).",
+                )
+                return
             self.finalizar(
                 True,
                 f"Concluído • {self.registros} registro(s) processado(s)."
@@ -75,6 +89,8 @@ class Execucao(QObject):
 
     def finalizar(self, sucesso, msg):
         self.timer.stop()
+        if self.lote and self.lote.atual is not None:
+            msg += f"\nConfira o ID {self.lote.atual['ID']} no ERP antes de retomar. Veja {self.lote.aviso.name}."
         self.fluxo.close()
         self.entrada.fechar()
         clip = QApplication.clipboard()
@@ -87,12 +103,12 @@ class Execucao(QObject):
         if self.protecao:
             self.protecao(ponto)
 
-    def esperar_texto(self, alvo, segundos=20, area=None, parar=True):
+    def esperar_texto(self, alvo, segundos=20, area=None, parar=True, leitor=detectar):
         # segundos=None faz uma única captura para Verificar elemento.
         limite = monotonic() + segundos if segundos is not None else None
         while limite is None or monotonic() < limite:
             self.verificar_foco()
-            futuro = OCR.submit(detectar, captura(area) if area else captura(), alvo)
+            futuro = OCR.submit(leitor, captura(area) if area else captura(), alvo)
             while not futuro.done() and (limite is None or monotonic() < limite):
                 yield 0.05
             if limite is not None and monotonic() >= limite:
@@ -148,7 +164,48 @@ class Execucao(QObject):
         if acao != "Minimizar":
             self.foco = h
 
+    def notas(self, p):
+        lote = self.lote
+        for i, row in enumerate(list(lote.pendentes), 1):
+            chave = row["ID"]
+            self.pos = f"ID {chave} • Preparação"
+            alvo = substituir_vars(p["texto"], row).strip()
+            if not alvo:
+                raise ValueError("Mensagem de confirmação vazia.")
+            lote.iniciar(row)
+            if i == 1:
+                self.historico.append(f"Cópia anterior • {lote.backup.name}")
+            locais = {"indice": str(i)}
+            prefixo = f"ID {chave} • "
+            yield from self.bloco(p["corpo"][:-1], row, locais, prefixo)
+            self.pos = prefixo + "Verificando a área de confirmação"
+            if (
+                yield from self.esperar_texto(
+                    alvo, None, p["area"], False, confirmar_nota
+                )
+            ) == "sim":
+                raise ValueError(
+                    "A mensagem de sucesso já estava visível antes da confirmação."
+                )
+            lote.conferir()
+            yield from self.bloco(p["corpo"][-1:], row, locais, prefixo)
+            self.pos = prefixo + "Aguardando confirmação"
+            resultado = yield from self.esperar_texto(
+                alvo, p["segundos"], p["area"], True, confirmar_nota
+            )
+            if resultado != "sim":
+                raise ValueError("Confirmação ausente.")
+            self.pos = prefixo + "Gravando Registro"
+            lote.concluir(row, p["marca"])
+            self.registros += 1
+            self.historico.append(prefixo + "Registro = " + p["marca"])
+            yield 0
+
     def rodar(self):
+        if self.lote:
+            self.lote.conferir()
+            if not self.lote.pendentes:
+                return
         for i, row in enumerate(self.dados[:1] if self.explicito else self.dados, 1):
             self.variaveis = {}
             prefixo = "" if self.explicito else f"Registro {i} • "
@@ -165,6 +222,9 @@ class Execucao(QObject):
             self.pos = f"{prefixo}Passo {j} • {NOMES[t]}"
             self.progresso.emit(self.pos)
             contexto = {**row, **self.variaveis, **locais}
+            if t == "nfe":
+                yield from self.notas(p)
+                continue
             if t == "each":
                 planilha = p["fonte"] == "planilha"
                 itens = (

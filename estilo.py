@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
 )
 
 CORES = {
+    "nfe": "#007661",
     "until": "#0b7692",
     "exists": "#6d44bc",
     "set": "#047964",
@@ -25,6 +26,7 @@ CORES = {
     "wait": "#566580",
 }
 PATHS = {
+    "nfe": "M4 3h11l5 5v5 M14 3v6h6 M4 3v18h7 M8 12h5 M8 16h2 M13 18l3 3 6-7",
     "until": "M3 8V4h5 M16 4h5v4 M21 16v4h-5 M8 20H3v-4 M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0 M12 9v3l2 1",
     "exists": "M3 8V4h5 M16 4h5v4 M21 16v4h-5 M8 20H3v-4 M7 12l3 3 7-7",
     "set": "M8 3Q5 3 5 6v3q0 3-3 3 3 0 3 3v3q0 3 3 3 M16 3q3 0 3 3v3q0 3 3 3-3 0-3 3v3q0 3-3 3 M9 9l6 6 M15 9l-6 6",

@@ -1,8 +1,38 @@
-# Trilha • Automação de desktop 0.3
+# Trilha • Automação de desktop 0.4
 
 Editor visual em português para Linux com X11. Tem um inicializador para Windows, ainda sem validação nesse sistema. O Trilha roda na máquina em que você abre o aplicativo. Para controlar janelas do Linux, instale-o dentro da VM Linux.
 
-## Comece pela demonstração
+## Para cada NF-e
+
+### Teste de dois minutos sem acessar o ERP
+
+1. Extraia o ZIP em uma pasta nova. Abra **iniciar.bat** no Windows ou rode **bash iniciar.sh** no Linux. Instale os pré-requisitos indicados abaixo.
+2. Clique em **Abrir**, selecione `exemplos/notas.json` e aceite carregar `notas.xlsx`. Selecione **Para cada NF-e**. Role o painel da direita se necessário.
+3. Clique em **Ver notas pendentes**. Dos oito IDs, entram apenas **1 e 4**. O 2 contém Sim, o 5 contém OK e os outros quatro ainda não têm número de nota.
+4. Escolha **OK** ou **LANÇADO** e clique em **Simular em cópia**. Abra o novo arquivo `SIMULACAO-…xlsx` indicado na mensagem. Apenas G2 e G5 receberam a marca. O original permanece como estava. A simulação testa o filtro e a gravação em uma cópia, sem executar os passos da tela. Mantenha essa cópia separada da base real.
+
+![Bloco Para cada NF-e e opções de teste](exemplos/editor-04.png)
+
+O exemplo contém três variáveis para começar a configurar o fluxo. A mensagem de sucesso, a área do OCR e os cliques dependem da tela do seu ERP. Enquanto faltarem esses dados, **Executar** fica protegido pela validação. Use os dois botões de teste acima.
+
+### Como montar o fluxo
+
+- Use um XLSX local, com os cabeçalhos na primeira linha da primeira aba. No modelo, a ordem é `ID`, `NumNota`, `DataValidade`, `Valor01`, `Valor02`, `Total`, `Registro`. As duas parcelas são opcionais. O exemplo soma as parcelas com uma fórmula. O robô usa o total já calculado e salvo pelo Excel ou LibreOffice. Recalcule, salve e **feche a planilha** antes de executar. Trabalhe em um arquivo local, sem edição simultânea ou sincronização durante o lote.
+- O bloco percorre a planilha na ordem das linhas, mesmo com filtros. IDs podem ter lacunas e precisam ser únicos. Qualquer conteúdo em Registro, incluindo zero ou um espaço, faz a linha ser ignorada. Linhas sem NumNota também são ignoradas. O Trilha valida o ID, a data e o total dos pendentes antes de iniciar. Evite fórmulas em Registro e não mescle células nem proteja a aba.
+- Adicione a abertura do programa e a entrada no portal no fluxo principal, antes de **Para cada NF-e**. Use esse bloco uma única vez, fora de outros laços. Coloque em **Repetir** somente os passos de uma nota. A opção de formulário de teste deve ficar desmarcada para execução real.
+- Para lançar a nota, crie um documento, preencha `{{DataValidade}}`, salve e aguarde o elemento que indica que a importação está disponível. Use `{{NumNota}}` para localizar o XML. Se os nomes corresponderem exatamente ao número, pode preencher o caminho da pasta seguido de `{{NumNota}}.xml`. Use o caminho válido na máquina em que o robô roda. O bloco não procura automaticamente arquivos nomeados pela chave de acesso. Salve códigos com zeros à esquerda em formato de texto.
+- Aguarde a importação, confira o documento e use `{{Total}}` no campo apropriado. Dentro do bloco, a data segue o padrão `18/10/2026` e o valor é escrito como `689133,08`. O Trilha não compara automaticamente o XML com o lançamento. Valide o procedimento em homologação, primeiro com uma única nota.
+- Termine o bloco com o clique que confirma o documento ou com Enter se esse for o atalho correto. No bloco, digite a **mensagem completa e exclusiva de sucesso** em uma linha e delimite apenas a área onde ela aparece. Se a mensagem incluir o número da nota, use `{{NumNota}}`. Pontuação e espaços entre palavras importam. Não use textos genéricos como OK, Salvar ou Confirmar. **Testar sem clicar** permite conferir a leitura do texto na tela.
+- O Trilha verifica se a mensagem já estava visível antes da última ação. Se já estava, interrompe. Depois da ação, espera o texto na região indicada e exige confiança de pelo menos 80 na leitura. O reconhecimento visual pode errar e não consulta a base do ERP. Garanta que a tela volte ao estado adequado antes da próxima nota.
+- Após o retorno esperado, o Trilha encontra a linha pelo ID, prepara uma gravação temporária, confere os registros e substitui o XLSX antes de passar ao próximo ID. Ele relê o arquivo ao iniciar cada execução. Cada lote com notas cria uma cópia `…-antes-…xlsx` ao lado do arquivo original antes de começar. Nunca use o backup como fila sem conferir os lançamentos já efetuados.
+
+### Se o lote parar
+
+O Trilha mantém um aviso `.trilha-pendente.txt` ao lado da planilha enquanto uma nota está em andamento. Se a execução parar, **consulte o ID e a nota no ERP antes de tentar novamente**. Se já foi lançada, preencha Registro manualmente se necessário. Se o lançamento ficou incompleto, resolva o documento em aberto antes de repetir. Depois de conferir, salve e feche o Excel e renomeie o aviso. Execute com a base atualizada. O Trilha não desfaz operações no ERP e não detecta uma mesma nota cadastrada com IDs diferentes. Se alguém alterar a planilha durante a execução, o lote para ao detectar a mudança.
+
+A demonstração de NF-e foi validada contra uma janela local de teste no Linux X11 com Tesseract e Python 3.12 e 3.15. A instalação no Windows e a tela real do Sankhya ainda precisam de validação.
+
+## Demonstração com contatos
 
 Extraia o ZIP em uma pasta nova. No Windows, abra **iniciar.bat**. No Linux, abra um terminal dentro da pasta Trilha e execute **bash iniciar.sh**. A instalação inicial exige internet. Para os pré-requisitos, veja as seções Windows e Primeiro teste na VM.
 
@@ -30,7 +60,7 @@ O fluxo **Cadastro com verificação** vem aberto. Mantenha **Usar formulário d
 4. Quando houver **Para cada** de planilha, o fluxo principal roda uma vez e cada bloco desse tipo percorre todas as linhas quando alcançado. A opção antiga **Repetir por registro** fica desativada para evitar repetição dupla. Variáveis definidas no corpo persistem entre iterações. No modo antigo, cada repetição do fluxo inteiro começa com variáveis vazias.
 5. Arraste uma ação ou bloco para a faixa **Então**, **Senão**, **Repetir** ou **Fluxo principal** para colocar no final. Solte sobre a metade superior ou inferior de um cartão para inserir antes ou depois. Também é possível selecionar uma faixa e clicar na ação, usar as setas ou escolher **Mover para outro bloco**. Há suporte para até oito níveis e 500 ações. Um bloco não pode entrar dentro de si mesmo.
 
-**Compatibilidade.** A versão 0.3 abre os fluxos JSON da 0.1 e 0.2. Os novos arquivos usam a versão 2 do formato. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
+**Compatibilidade.** A versão 0.4 abre os fluxos JSON da 0.1, 0.2 e 0.3. Os novos arquivos usam a versão 2 do formato. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
 
 ## Controlar uma janela
 
@@ -46,7 +76,7 @@ Exemplo de ordem para uma aplicação externa — **Usar aplicativo → Controla
 
 ## Usar aplicativo
 
-Extraia a versão 0.3 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
+Extraia a versão 0.4 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
 
 **Para um teste rápido**, clique em **Abrir** e selecione `exemplos/abrir-windows.json` (Bloco de Notas) ou `exemplos/abrir-linux.json` (Mousepad). Os dois exemplos têm apenas o passo de abertura. Confira o caminho, clique em **Executar** e confirme. Se o programa não estiver instalado nesse local, escolha outro executável na sua máquina.
 
@@ -92,7 +122,7 @@ Comece com uma janela de teste, sem envios ou alterações importantes. O Trilha
 
 ## Planilhas
 
-Importe um **CSV em UTF-8** separado por vírgula, ponto e vírgula ou tabulação, ou a **primeira aba de um XLSX**. Use nomes únicos na primeira linha. Para preservar zeros iniciais, salve os códigos como texto no Excel. Fórmulas usam o último resultado calculado e salvo na planilha. O Trilha não recalcula nem altera o arquivo.
+Importe um **CSV em UTF-8** separado por vírgula, ponto e vírgula ou tabulação, ou a **primeira aba de um XLSX**. Use nomes únicos na primeira linha. Para preservar zeros iniciais, salve os códigos como texto no Excel. Fórmulas usam o último resultado calculado e salvo na planilha. O Trilha não recalcula o arquivo. Apenas o bloco Para cada NF-e grava na planilha durante a execução.
 
 Clique no nome da planilha para ver até 100 registros. Use **Inserir coluna** ou escreva, por exemplo, `{{Nome}} mora em {{Cidade}}`. Respeite os nomes das colunas. Sem um bloco Para cada de planilha, **Repetir por registro** executa a sequência inteira para cada linha não vazia. Desmarcado, usa somente a primeira. O editor lê os dados ao importar ou abrir o fluxo. Importe de novo se editar a planilha durante a sessão.
 
@@ -115,11 +145,12 @@ Se a versão anterior falhou com a mensagem `No matching distribution found for 
 
 A versão foi exercitada em Debian 13, Xorg virtual com XTEST e Xfwm, Python 3.12 e 3.15, Tesseract 5.5 em português e escala de 100%. A demonstração preencheu três registros do CSV. O teste em outro processo usou a seleção por arraste, mudou a posição do botão e verificou o valor recebido e a interrupção com Esc. Os testes também cobrem a espera por um rótulo que aparece com atraso, o tempo limite, as duas decisões, janelas, arraste de blocos e a leitura de um XLSX temporário.
 
-Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo test_app test_logica`. Os comandos abaixo movimentam o mouse e enviam teclas. Use-os apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
+Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo test_app test_logica test_notas`. Os comandos abaixo movimentam o mouse e enviam teclas. Use-os apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
 
 ```bash
 .venv/bin/python teste_tela.py --sessao-isolada
 .venv/bin/python teste_aplicativo.py --sessao-isolada
 .venv/bin/python teste_blocos.py --sessao-isolada
 .venv/bin/python teste_janelas.py --sessao-isolada
+.venv/bin/python teste_nfe.py --sessao-isolada
 ```

@@ -17,6 +17,8 @@ from tela import Entrada
 
 def detalhe_novo(p):
     t = p["tipo"]
+    if t == "nfe":
+        return "Registro → " + p["marca"] + (" · " + p["texto"] if p["texto"] else "")
     if t == "set":
         return p["nome"] + " = " + p["texto"]
     if t == "if":
@@ -47,7 +49,7 @@ class Propriedades:
                 and (p["tipo"] != "each" or p["fonte"] == "lista")
             ):
                 refs.append(p["nome"])
-            if p["tipo"] == "each":
+            if p["tipo"] in ("each", "nfe"):
                 refs.append("indice")
         refs = list(dict.fromkeys(refs))
         if not refs:
@@ -121,7 +123,33 @@ class Propriedades:
             c.clicked.connect(lambda v: self.atualizar_campo(k, v))
             l.addWidget(c)
 
-        if t == "set":
+        if t == "nfe":
+            opcoes = ["OK", "LANÇADO"]
+            combo(
+                "Gravar em Registro",
+                opcoes,
+                opcoes.index(p["marca"]),
+                lambda i: self.atualizar_campo("marca", opcoes[i]),
+            )
+            tempo()
+            dica(
+                "Só entram IDs com NumNota e Registro vazio. Termine o bloco com o clique de confirmação ou Enter. O Trilha aguarda a mensagem acima e salva o XLSX antes do próximo ID."
+            )
+            l.addWidget(
+                botao(
+                    " Adicionar ao bloco",
+                    "plus",
+                    lambda: self.selecionar_ramo("corpo"),
+                    "accent",
+                )
+            )
+            l.addWidget(botao(" Ver notas pendentes", "table", self.prever_notas))
+            l.addWidget(
+                botao(
+                    " Simular em cópia", "save", lambda: self.simular_notas(p["marca"])
+                )
+            )
+        elif t == "set":
             campo("Variável", "nome", "Ex. cliente")
             campo("Valor", "texto", "Ex. Olá, {{Nome}}", True)
             dica(

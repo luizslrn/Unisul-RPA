@@ -4,6 +4,7 @@ import re
 from decimal import Decimal, InvalidOperation
 
 NOVOS = {
+    "nfe": "Para cada NF-e",
     "until": "Aguardar elemento aparecer",
     "exists": "Verificar elemento",
     "set": "Definir variável",
@@ -11,7 +12,7 @@ NOVOS = {
     "each": "Para cada",
     "window": "Controlar janela",
 }
-RAMOS = {"if": ("entao", "senao"), "each": ("corpo",)}
+RAMOS = {"if": ("entao", "senao"), "each": ("corpo",), "nfe": ("corpo",)}
 ROTULOS = {"entao": "Então", "senao": "Senão", "corpo": "Repetir"}
 OPERADORES = [
     "Igual a",
@@ -38,6 +39,7 @@ def criar(tipo):
             tipo=tipo, texto="", area=None, segundos=20, nome="encontrado", parar=True
         ),
         "exists": dict(tipo=tipo, texto="", area=None, nome="existe"),
+        "nfe": dict(tipo=tipo, texto="", area=None, segundos=30, marca="OK", corpo=[]),
         "set": dict(tipo=tipo, nome="minha_variavel", texto=""),
         "if": dict(
             tipo=tipo, texto="", operador=OPERADORES[0], valor="sim", entao=[], senao=[]
@@ -55,7 +57,10 @@ def iterar(passos):
 
 
 def por_linha(passos):
-    return any(p["tipo"] == "each" and p["fonte"] == "planilha" for p in iterar(passos))
+    return any(
+        p["tipo"] == "nfe" or (p["tipo"] == "each" and p["fonte"] == "planilha")
+        for p in iterar(passos)
+    )
 
 
 def destino_valido(p, destino):
@@ -93,6 +98,8 @@ def validar_novo(p, completo, erro):
         erro("Fonte inválida.")
     if t == "window" and p["acao"] not in JANELAS:
         erro("Ação de janela inválida.")
+    if t == "nfe" and p["marca"] not in ("OK", "LANÇADO"):
+        erro("Selecione OK ou LANÇADO.")
     if not completo:
         return
     if "nome" in p and (t != "each" or p["fonte"] == "lista"):
@@ -100,6 +107,18 @@ def validar_novo(p, completo, erro):
             erro("Use um nome de variável sem espaços. O nome indice é reservado.")
     if t in ("until", "exists", "window", "if") and not p["texto"].strip():
         erro("Preencha o texto ou valor de referência.")
+    if t == "nfe":
+        if not p["texto"].strip() or not p["area"]:
+            erro("Informe a mensagem de sucesso e delimite a área de confirmação.")
+        if not p["corpo"] or not isinstance(p["corpo"][-1], dict):
+            erro("Inclua os passos do lançamento e termine com a confirmação.")
+        fim = p["corpo"][-1]
+        if fim.get("tipo") not in ("ocr", "click") and not (
+            fim.get("tipo") == "key" and fim.get("tecla") == "Enter"
+        ):
+            erro(
+                "O último passo do bloco deve clicar em confirmar ou pressionar Enter."
+            )
     if t == "each" and not p["corpo"]:
         erro("Adicione ações ao bloco Repetir.")
     if t == "if" and not (p["entao"] or p["senao"]):

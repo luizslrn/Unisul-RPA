@@ -1,0 +1,21 @@
+{
+  "versao": 2,
+  "nome": "Notas fiscais • configurar antes de executar",
+  "teste": false,
+  "planilha": "notas.xlsx",
+  "todos": false,
+  "passos": [
+    {
+      "tipo": "nfe",
+      "marca": "LANÇADO",
+      "texto": "",
+      "area": null,
+      "segundos": 30,
+      "corpo": [
+        {"tipo":"set","nome":"nota","texto":"{{NumNota}}"},
+        {"tipo":"set","nome":"validade","texto":"{{DataValidade}}"},
+        {"tipo":"set","nome":"valor","texto":"{{Total}}"}
+      ]
+    }
+  ]
+}

@@ -32,7 +32,7 @@ from fluxo import NOMES, TECLAS, expandir, ler, novo, validar
 from janelas import Formulario, Seletor, tabela
 from logica import NOVOS, iterar, por_linha
 from propriedades import Propriedades, detalhe_novo
-from tela import captura, detectar, reconhecer
+from tela import captura, confirmar_nota, detectar, reconhecer
 
 EXEMPLO = Path(__file__).resolve().parent / "exemplos" / "contatos.csv"
 
@@ -138,7 +138,7 @@ class Editor(Arvore, Propriedades, QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Trilha 0.3[*]  •  Estúdio de automação")
+        self.setWindowTitle("Trilha 0.4[*]  •  Estúdio de automação")
         self.setWindowIcon(icone("logo", "#285deb", 44))
         geo = QApplication.primaryScreen().availableGeometry()
         self.resize(min(geo.width() - 16, 1230), min(geo.height() - 44, 845))
@@ -364,7 +364,7 @@ class Editor(Arvore, Propriedades, QMainWindow):
         painel, l = box(False, (14, 17, 13, 13), 2, "side")
         for titulo, grupo in [
             ("TELA E JANELAS", ("app", "window", "until", "exists", "ocr", "click")),
-            ("LÓGICA", ("if", "each", "set")),
+            ("LÓGICA", ("if", "each", "nfe", "set")),
             ("ENTRADA E TEMPO", ("fill", "key", "select", "wait")),
         ]:
             l.addWidget(label(titulo, "section"))
@@ -413,6 +413,47 @@ class Editor(Arvore, Propriedades, QMainWindow):
         l.addWidget(botao(" Exemplo com decisão", "if", self.exemplo_logica, "accent"))
         l.addWidget(botao(" Exemplo simples", "demo", self.exemplo, "flat"))
         substituir(self.esquerda, painel)
+
+    def simular_notas(self, marca):
+        from notas import Lote
+
+        try:
+            lote = Lote(self.arquivo)
+            if not lote.pendentes:
+                self.aviso("Nenhuma nota pendente.")
+                return
+            if self.confirmar(
+                "Simular em cópia",
+                f"Criar um novo XLSX com {marca} em {len(lote.pendentes)} nota(s) na pasta de {lote.path.name}?\n\nA simulação não executa as ações do ERP e preserva o arquivo original.",
+            ):
+                destino = lote.simular(marca)
+                QMessageBox.information(
+                    self,
+                    "Simulação concluída",
+                    f"{len(lote.pendentes)} nota(s) simulada(s). Nenhum lançamento real.\n\n{destino}",
+                )
+        except Exception as exc:
+            self.aviso(str(exc))
+
+    def prever_notas(self):
+        from notas import Lote
+
+        try:
+            lote = Lote(self.arquivo)
+            if not lote.pendentes:
+                self.aviso("Nenhuma nota pendente.")
+                return
+            self.dialogo(
+                f"{len(lote.pendentes)} pendente(s) • até 100 na prévia",
+                tabela(
+                    [
+                        {k: r[k] for k in ("ID", "NumNota", "DataValidade", "Total")}
+                        for r in lote.pendentes[:100]
+                    ]
+                ),
+            )
+        except Exception as exc:
+            self.aviso(str(exc))
 
     def amostra(self):
         self.dialogo("Primeiros registros", tabela(self.dados[:100]))
@@ -615,23 +656,32 @@ class Editor(Arvore, Propriedades, QMainWindow):
 
         if t == "app":
             self.propriedades_app(l, p)
-        if t in ("ocr", "fill", "until", "exists"):
+        if t in ("ocr", "fill", "until", "exists", "nfe"):
             l.addWidget(
                 label(
-                    "Texto a localizar" if t != "fill" else "Conteúdo do campo", "title"
+                    "Mensagem de sucesso do ERP"
+                    if t == "nfe"
+                    else "Texto a localizar"
+                    if t != "fill"
+                    else "Conteúdo do campo",
+                    "title",
                 )
             )
             self.valor = QLineEdit(p["texto"])
             self.valor.setMaxLength(4096)
             self.valor.setPlaceholderText(
-                "Ex. Salvar" if t != "fill" else "Texto ou {{Coluna}}"
+                "Ex. Nota confirmada com sucesso"
+                if t == "nfe"
+                else "Ex. Salvar"
+                if t != "fill"
+                else "Texto ou {{Coluna}}"
             )
             self.valor.textChanged.connect(lambda s: self.atualizar_campo("texto", s))
             l.addWidget(self.valor)
             self.inserir_variavel(l, self.valor)
         if t in NOVOS:
             self.novas_propriedades(l, p, combo)
-        if t in ("ocr", "until", "exists"):
+        if t in ("ocr", "until", "exists", "nfe"):
             l.addWidget(
                 botao(
                     " Indicar texto na tela",
@@ -649,6 +699,8 @@ class Editor(Arvore, Propriedades, QMainWindow):
                     else (
                         "Botão do formulário de teste"
                         if self.demo.isChecked()
+                        else "Delimite a mensagem completa"
+                        if t == "nfe"
                         else "Monitor principal"
                     ),
                     "hint",
@@ -883,7 +935,12 @@ class Editor(Arvore, Propriedades, QMainWindow):
                     w,
                 )
 
-            self.aguardar(OCR.submit(detectar, img, alvo), mostrar)
+            self.aguardar(
+                OCR.submit(
+                    confirmar_nota if p["tipo"] == "nfe" else detectar, img, alvo
+                ),
+                mostrar,
+            )
 
         self.preparar(iniciar)
 
@@ -897,6 +954,25 @@ class Editor(Arvore, Propriedades, QMainWindow):
         if por_linha(self.passos) and not self.dados:
             self.aviso("Importe a planilha usada por Para cada.")
             return
+        lote = None
+        nfe = next((p for p in plano if p["tipo"] == "nfe"), None)
+        if nfe:
+            if self.demo.isChecked():
+                self.aviso(
+                    "O formulário de teste não altera planilhas. Use Ver notas pendentes para simular a seleção."
+                )
+                return
+            try:
+                from notas import Lote
+
+                lote = Lote(self.arquivo)
+                if not lote.pendentes:
+                    self.aviso("Nenhuma nota pendente. O fluxo não será iniciado.")
+                    return
+                dados = lote.dados
+            except Exception as exc:
+                self.aviso(str(exc))
+                return
         if apps and self.demo.isChecked():
             self.aviso(
                 "O formulário de teste não controla janelas externas. Crie um fluxo em Novo ou desmarque Usar formulário de teste."
@@ -914,6 +990,13 @@ class Editor(Arvore, Propriedades, QMainWindow):
                 "O fluxo controla o mouse e o teclado e pode substituir a área de transferência.\n\n"
                 "Segure Esc para interromper."
             )
+            if lote:
+                msg = (
+                    f"{len(lote.pendentes)} nota(s) pendente(s) em {len(dados)} registro(s).\n\n"
+                    f"Este fluxo pode confirmar documentos no ERP e gravar {nfe['marca']} na coluna Registro de\n{lote.path}\n\n"
+                    f"Mensagem esperada • {nfe['texto']}\nConfira a região OCR e feche o Excel. Uma cópia será criada antes da primeira nota.\n\n"
+                    "O fluxo controla mouse e teclado após 3 segundos. Segure Esc para interromper."
+                )
             if apps:
                 msg += "\n\nConfira os programas e as ações de janela possíveis.\n"
                 for indice, passo in apps:
@@ -929,7 +1012,7 @@ class Editor(Arvore, Propriedades, QMainWindow):
 
         def iniciar(passos):
             self.job = Execucao(
-                passos, dados, self.form.proteger if self.form else None
+                passos, dados, self.form.proteger if self.form else None, lote=lote
             )
             self.job.fim.connect(self.terminar)
             self.job.iniciar(0.45 if self.form else 3)
@@ -942,6 +1025,13 @@ class Editor(Arvore, Propriedades, QMainWindow):
             registros = self.form.registros
             self.form.close()
             self.form = None
+        if self.job.lote:
+            try:
+                self.dados = ler(self.arquivo)
+                self.lateral()
+            except Exception as exc:
+                msg += f" • Reimporte a planilha. {exc}"
+                ok = False
         self.logs = self.job.historico + [msg]
         self.resultados = dict(self.job.variaveis)
         self.voltar()
