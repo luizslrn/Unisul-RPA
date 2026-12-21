@@ -75,6 +75,23 @@ def teste():
             aviso.reset_mock()
             e.importar()
             assert not aviso.called and e.arquivo == path and len(e.dados) == 8
+        csv = Path(temp) / "excel.csv"
+        csv.write_bytes(
+            "NumNota;Situação;Total\r\n001025;LANÇADO;1287,50\r\n".encode("cp1252")
+        )
+        with (
+            patch.object(QFileDialog, "getOpenFileName", return_value=(str(csv), "")),
+            patch.object(e, "aviso") as aviso,
+        ):
+            e.importar()
+            assert not aviso.called and e.arquivo == csv
+            assert e.dados == [
+                {"NumNota": "001025", "Situação": "LANÇADO", "Total": "1287,50"}
+            ]
+            csv.write_bytes(b"ID;Nome\n1;\x81")
+            e.importar()
+            assert "CSV UTF-8" in aviso.call_args.args[0]
+            assert e.dados[0]["Situação"] == "LANÇADO"
         e.sujo = False
     e.novo()
     e.adicionar("wait")

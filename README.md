@@ -1,19 +1,27 @@
-# Unisul RPA 0.7.1
+# Unisul RPA 0.7.2
 
 Editor visual em português para Linux com X11. Tem um inicializador para Windows, ainda sem validação nesse sistema. O Unisul RPA roda na máquina em que você abre o aplicativo. Para controlar janelas do Linux, instale-o dentro da VM Linux.
 
-[Baixar a versão 0.7.1](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.7.1.zip?raw=true) · [Histórico das dez versões](CHANGELOG.md) · [Todas as publicações](https://github.com/luizslrn/Unisul-RPA/releases)
+[Baixar a versão 0.7.2](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.7.2.zip?raw=true) · [Histórico de versões](CHANGELOG.md) · [Todas as publicações](https://github.com/luizslrn/Unisul-RPA/releases)
+
+## Importar CSV do Excel
+
+No Excel Online, prefira **CSV UTF-8** para leitura ou **XLSX** para lançar NF-e e atualizar a coluna Registro. O CSV comum exportado em Windows-1252 também pode ser importado desde a versão 0.7.2.
+
+Ao ler um CSV sem marcador de codificação, o editor tenta UTF-8 primeiro. Se um caractere impedir a leitura, tenta Windows-1252 desde o início do arquivo. Arquivos com marcador de UTF-8 ou UTF-16 seguem a codificação indicada. A importação mantém o arquivo original intacto.
+
+Confira os acentos, os códigos e os valores antes de executar. Se a origem usar outra codificação ou houver caracteres estranhos, exporte novamente em **CSV UTF-8**. Use vírgula, ponto e vírgula ou tabulação como separador. Em um CSV separado por vírgulas, coloque valores como `"1287,50"` entre aspas.
 
 ## Importar uma planilha do LibreOffice Calc
 
-Se a versão 0.6 mostrou “Arquivo não é ZIP”, não compacte o arquivo. A estrutura interna do XLSX usa ZIP. A versão 0.7.1 verifica o formato ao importar e informa se uma planilha anterior continua selecionada após uma falha.
+Se a versão 0.6 mostrou “Arquivo não é ZIP”, não compacte o arquivo. A estrutura interna do XLSX usa ZIP. Desde a versão 0.7.1, o editor verifica o formato ao importar e informa se uma planilha anterior continua selecionada após uma falha.
 
 1. Abra o original no Calc. Confira se a primeira aba tem os cabeçalhos e os dados esperados.
 2. Pressione **Ctrl+Shift+S**. Em **Tipo**, escolha **Excel 2007–365 (.xlsx)** ou **Excel 2007–2021 (.xlsx)**, conforme a versão. Ative a extensão automática e use outro nome em uma pasta local. Confirme o uso do formato Excel se o Calc perguntar. Guarde o original.
 3. Feche o Calc. Importe o novo arquivo no Unisul RPA. Ignore arquivos que começam com `~$` ou `.~lock.`. Não basta trocar o nome de um arquivo ODS, CSV ou XLS para XLSX. O programa não abre pastas de trabalho com senha de abertura.
 4. Confira o nome da planilha selecionada e os dados antes de executar. Para NF-e, use **Ver notas pendentes** e **Simular em cópia**. Verifique datas, zeros à esquerda e totais calculados. Se houver uma execução pendente, resolva-a no ERP antes de trocar a base, evitando duplicatas.
 
-Para verificar a instalação sem dados reais, importe `exemplos/notas.xlsx`. A tabela tem oito linhas de dados e duas notas pendentes. Um CSV UTF-8 pode ser usado para leitura simples. A gravação de **Registro** requer XLSX.
+Para verificar a instalação sem dados reais, importe `exemplos/notas.xlsx`. A tabela tem oito linhas de dados e duas notas pendentes. Um CSV pode ser usado para leitura simples. A gravação de **Registro** requer XLSX.
 
 ## Organizar o fluxo com Atividades
 
@@ -120,7 +128,7 @@ O fluxo **Cadastro com verificação** vem aberto. Mantenha **Usar formulário d
 4. Quando houver **Para cada** de planilha, o fluxo principal roda uma vez e cada bloco desse tipo percorre todas as linhas quando alcançado. A opção antiga **Repetir por registro** fica desativada para evitar repetição dupla. Variáveis definidas no corpo persistem entre iterações. No modo antigo, cada repetição do fluxo inteiro começa com variáveis vazias.
 5. Arraste uma ação ou bloco para a faixa **Então**, **Senão**, **Repetir** ou **Fluxo principal** para colocar no final. Solte sobre a metade superior ou inferior de uma linha para inserir antes ou depois. Também é possível selecionar uma faixa e clicar na ação ou usar o menu de três pontos do passo. Há suporte para até oito níveis e 500 ações. Um bloco não pode entrar dentro de si mesmo.
 
-**Compatibilidade.** A versão 0.7.1 abre fluxos JSON do Unisul RPA 0.5, 0.6 e 0.7 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. As versões anteriores do editor não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
+**Compatibilidade.** A versão 0.7.2 abre fluxos JSON do Unisul RPA 0.5 a 0.7.1 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. As versões anteriores à 0.7 não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
 
 ## Controlar uma janela
 
@@ -136,7 +144,7 @@ Exemplo de ordem para uma aplicação externa — **Usar aplicativo → Controla
 
 ## Usar aplicativo
 
-Extraia a versão 0.7.1 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
+Extraia a versão 0.7.2 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
 
 **Para um teste rápido**, clique em **Abrir** e selecione `exemplos/abrir-windows.json` (Bloco de Notas) ou `exemplos/abrir-linux.json` (Mousepad). Os dois exemplos têm apenas o passo de abertura. Confira o caminho, clique em **Executar** e confirme. Se o programa não estiver instalado nesse local, escolha outro executável na sua máquina.
 
@@ -182,7 +190,7 @@ Comece com uma janela de teste, sem envios ou alterações importantes. O Unisul
 
 ## Planilhas
 
-Importe um **CSV em UTF-8** separado por vírgula, ponto e vírgula ou tabulação, ou a **primeira aba de um XLSX**. Use nomes únicos na primeira linha. Para preservar zeros iniciais, salve os códigos como texto no Excel. Fórmulas usam o último resultado calculado e salvo na planilha. O Unisul RPA não recalcula o arquivo. Apenas o bloco Para cada NF-e grava na planilha durante a execução.
+Importe um **CSV em UTF-8, Windows-1252 ou UTF-16 com marcador** separado por vírgula, ponto e vírgula ou tabulação, ou a **primeira aba de um XLSX**. Use nomes únicos na primeira linha. Para preservar zeros iniciais, salve os códigos como texto no Excel. Fórmulas usam o último resultado calculado e salvo na planilha. O Unisul RPA não recalcula o arquivo. Apenas o bloco Para cada NF-e grava na planilha durante a execução.
 
 Clique no nome da planilha para ver até 100 registros. Use **Inserir coluna** ou escreva, por exemplo, `{{Nome}} mora em {{Cidade}}`. Respeite os nomes das colunas. Sem um bloco Para cada de planilha, **Repetir por registro** executa a sequência inteira para cada linha não vazia. Desmarcado, usa somente a primeira. O editor lê os dados ao importar ou abrir o fluxo. Importe de novo se editar a planilha durante a sessão.
 

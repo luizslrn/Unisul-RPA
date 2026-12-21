@@ -1,6 +1,6 @@
 # Histórico do Unisul RPA
 
-O projeto começou como **Trilha** e passou a se chamar **Unisul RPA** na versão 0.5. As dez versões estão em ordem de criação. As datas em UTC são as dos pacotes originais, recuperados para montar o histórico Git. As publicações no GitHub foram feitas posteriormente.
+O projeto começou como **Trilha** e passou a se chamar **Unisul RPA** na versão 0.5. As versões estão em ordem de criação. As datas dos pacotes estão em UTC. Até a versão 0.7.1, o histórico Git foi reconstruído a partir dos arquivos originais.
 
 A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para a 0.1, a tag inclui o vídeo da edição completa. Os dois pacotes da 0.1 têm o mesmo código.
 
@@ -16,6 +16,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 21/12/2026 | [Unisul RPA 0.6.1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.6.1) | Recuperação do pip no Linux | [Comparar com v0.6](https://github.com/luizslrn/Unisul-RPA/compare/v0.6...v0.6.1) |
 | 21/12/2026 | [Unisul RPA 0.7](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.7) | Grupos de Atividades | [Comparar com v0.6.1](https://github.com/luizslrn/Unisul-RPA/compare/v0.6.1...v0.7) |
 | 21/12/2026 | [Unisul RPA 0.7.1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.7.1) | Diagnóstico de importação de planilhas | [Comparar com v0.7](https://github.com/luizslrn/Unisul-RPA/compare/v0.7...v0.7.1) |
+| 21/12/2026 | [Unisul RPA 0.7.2](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.7.2) | Importação de CSV do Excel em Windows-1252 | [Comparar com v0.7.1](https://github.com/luizslrn/Unisul-RPA/compare/v0.7.1...v0.7.2) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 
@@ -97,3 +98,12 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - No LibreOffice Calc, use Ctrl+Shift+S e escolha Excel 2007–365 (.xlsx). Feche o Calc e importe a cópia. Trocar apenas a extensão não converte o conteúdo.
 
 [Unisul-RPA-0.7.1.zip](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.7.1.zip?raw=true)
+
+## Unisul RPA 0.7.2 — Importação de CSV do Excel em Windows-1252
+
+- O importador agora lê CSV do Excel em Windows-1252, incluindo acentos como o Ç de LANÇADO. Quando não há marcador, tenta UTF-8 primeiro e só tenta Windows-1252 se a decodificação falhar.
+- Arquivos com marcador de UTF-8 ou UTF-16 usam a codificação indicada. Se a leitura falhar, o editor orienta a exportar como CSV UTF-8 ou XLSX.
+- Os testes reproduzem o erro com o byte 0xC7 na posição 98 e conferem acentos, códigos com zeros à esquerda, vírgulas decimais e caracteres após a amostra inicial.
+- Para o bloco Para cada NF-e, continue usando XLSX para gravar a coluna Registro.
+
+[Unisul-RPA-0.7.2.zip](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.7.2.zip?raw=true)

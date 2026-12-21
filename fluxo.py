@@ -1,6 +1,7 @@
 """Leitura local, validação dos passos e substituição de colunas."""
 
 import csv
+from codecs import BOM_UTF8, BOM_UTF16_LE, BOM_UTF16_BE
 from pathlib import Path
 
 from aplicativo import executavel
@@ -209,9 +210,36 @@ def ler(caminho):
             return linhas(aba.values)
     if path.suffix.lower() != ".csv":
         raise ValueError("Selecione um CSV ou XLSX.")
-    with path.open(encoding="utf-8-sig", newline="") as f:
+    with path.open("rb") as arquivo:
+        inicio = arquivo.read(4)
+    if inicio.startswith(BOM_UTF8):
+        formatos = ("utf-8-sig",)
+    elif inicio.startswith((BOM_UTF16_LE, BOM_UTF16_BE)):
+        formatos = ("utf-16",)
+    else:
+        formatos = ("utf-8", "cp1252")
+
+    for formato in formatos:
         try:
-            sep = csv.Sniffer().sniff(f.read(8192), delimiters=",;\t").delimiter
+            return _ler_csv(path, formato)
+        except UnicodeDecodeError as erro:
+            # Um acento pode aparecer só após a amostra. Reinicie a leitura inteira.
+            if formato == formatos[-1]:
+                raise ValueError(
+                    "Não foi possível identificar a codificação do CSV. "
+                    "Exporte novamente como CSV UTF-8 ou use XLSX."
+                ) from erro
+
+
+def _ler_csv(path, formato):
+    with path.open(encoding=formato, newline="") as f:
+        amostra = f.read(8192)
+        if "\x00" in amostra:
+            raise ValueError(
+                "O arquivo não parece um CSV de texto. Exporte como CSV UTF-8 ou use XLSX."
+            )
+        try:
+            sep = csv.Sniffer().sniff(amostra, delimiters=",;\t").delimiter
         except csv.Error:
             f.seek(0)
             sep = max(",;\t", key=f.readline().count)
