@@ -24,7 +24,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - Teste o cadastro com três contatos fictícios no formulário local. Consulte o histórico e segure Esc para interromper a execução.
 - Os dois pacotes desta versão têm o mesmo código. Trilha-Completo.zip acrescenta a demonstração em vídeo do Linux.
 
-[Trilha-0.1.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.1/Trilha-0.1.zip) · [Trilha-Completo.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.1/Trilha-Completo.zip)
+[Trilha-0.1.zip](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Trilha-0.1.zip?raw=true) · [Trilha-Completo.zip](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Trilha-Completo.zip?raw=true)
 
 ## Trilha 0.1.1 — Instalação no Windows e compatibilidade com Python
 
@@ -32,7 +32,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - A instalação seleciona PySide6 Essentials 6.9.3 até o Python 3.13 e 6.12.1 a partir do 3.14. Isso resolve o erro de dependência que impedia a instalação nas versões recentes.
 - O editor e o motor de execução mantêm o comportamento da versão 0.1.
 
-[Trilha-Completo-0.1.1.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.1.1/Trilha-Completo-0.1.1.zip)
+[Trilha-Completo-0.1.1.zip](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Trilha-Completo-0.1.1.zip?raw=true)
 
 ## Trilha 0.2 — Ação Usar aplicativo
 
@@ -40,7 +40,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - Escolha entre abrir uma vez ou a cada registro. O editor mostra os programas antes da execução e restringe o formulário de teste a operações locais.
 - Inclui exemplos para Mousepad no Linux e Bloco de Notas no Windows.
 
-[Trilha-Completo-0.2.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.2/Trilha-Completo-0.2.zip)
+[Trilha-Completo-0.2.zip](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Trilha-Completo-0.2.zip?raw=true)
 
 ## Trilha 0.3 — Espera por elementos, decisões e laços
 
@@ -48,7 +48,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - Combine Se / Senão, Para cada e Definir variável para decidir o próximo passo e percorrer linhas de planilha ou itens de uma lista.
 - Controle janelas pelo título e organize ações em blocos com arraste. O exemplo de cadastro aguarda o botão antes de processar os contatos.
 
-[Trilha-Completo-0.3.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.3/Trilha-Completo-0.3.zip)
+[Trilha-Completo-0.3.zip](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Trilha-Completo-0.3.zip?raw=true)
 
 ## Trilha 0.4 — Processamento de NF-e por ID
 
@@ -57,7 +57,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - Confira os IDs pendentes e simule a gravação em uma cópia. O fluxo inclui backup e aviso de pendência para conferir lançamentos interrompidos.
 - O exemplo usa dados fictícios. Configure os cliques e a área de confirmação no ambiente de homologação antes do uso real.
 
-[Trilha-Completo-0.4.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.4/Trilha-Completo-0.4.zip)
+[Trilha-Completo-0.4.zip](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Trilha-Completo-0.4.zip?raw=true)
 
 ## Unisul RPA 0.5 — Trilha passa a se chamar Unisul RPA
 
@@ -65,7 +65,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - Localize ações com Ctrl+F, abra demonstrações pelo menu Exemplos e acesse os comandos do passo pelo menu de três pontos.
 - Os inicializadores passam a abrir unisul_rpa.py. Os fluxos JSON anteriores continuam compatíveis.
 
-[Unisul-RPA-0.5.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.5/Unisul-RPA-0.5.zip)
+[Unisul-RPA-0.5.zip](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.5.zip?raw=true)
 
 ## Unisul RPA 0.6 — Edição de passos pelo botão direito
 
@@ -73,14 +73,14 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - Copie blocos completos, incluindo os ramos internos, ou cole ao final de um ramo vazio. A cópia pode ser reutilizada em outro fluxo na mesma janela.
 - O editor pede confirmação para excluir blocos com conteúdo e verifica os limites de profundidade e as regras do laço fiscal nas cópias.
 
-[Unisul-RPA-0.6.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.6/Unisul-RPA-0.6.zip)
+[Unisul-RPA-0.6.zip](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.6.zip?raw=true)
 
 ## Unisul RPA 0.6.1 — Recuperação do pip no Linux
 
 - O inicializador detecta quando falta o pip no ambiente virtual e instala a cópia incluída na pasta instalador. O reparo fica restrito à .venv do projeto.
 - Extraia o pacote inteiro e execute bash iniciar.sh em uma sessão X11. O primeiro download das demais dependências ainda requer internet.
 
-[Unisul-RPA-0.6.1.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.6.1/Unisul-RPA-0.6.1.zip)
+[Unisul-RPA-0.6.1.zip](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.6.1.zip?raw=true)
 
 ## Unisul RPA 0.7 — Grupos de Atividades
 
@@ -88,7 +88,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - Arraste ações para o centro do grupo ou escolha Colar dentro. O JSON preserva o nome e o estado de cada grupo.
 - Os passos ocultos continuam ativos e mantêm sua ordem, inclusive em decisões, laços e confirmações de NF-e. Teste em Exemplos → Atividades.
 
-[Unisul-RPA-0.7.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.7/Unisul-RPA-0.7.zip)
+[Unisul-RPA-0.7.zip](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.7.zip?raw=true)
 
 ## Unisul RPA 0.7.1 — Diagnóstico de importação de planilhas
 
@@ -96,4 +96,4 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - Se a importação falhar, o editor avisa quando a base anterior permanece selecionada. O mesmo diagnóstico protege a leitura de lotes de NF-e.
 - No LibreOffice Calc, use Ctrl+Shift+S e escolha Excel 2007–365 (.xlsx). Feche o Calc e importe a cópia. Trocar apenas a extensão não converte o conteúdo.
 
-[Unisul-RPA-0.7.1.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.7.1/Unisul-RPA-0.7.1.zip)
+[Unisul-RPA-0.7.1.zip](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.7.1.zip?raw=true)
