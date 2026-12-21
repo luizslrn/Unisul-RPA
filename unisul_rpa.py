@@ -206,7 +206,7 @@ class Editor(Arvore, Propriedades, QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Unisul RPA 0.7[*]  •  Estúdio de automação")
+        self.setWindowTitle("Unisul RPA 0.7.1[*]  •  Estúdio de automação")
         self.copia_passo = None
         self.setWindowIcon(icone("logo"))
         geo = QApplication.primaryScreen().availableGeometry()
@@ -449,7 +449,7 @@ class Editor(Arvore, Propriedades, QMainWindow):
 
     def importar(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "Escolher planilha", "", "Dados (*.csv *.xlsx)"
+            self, "Escolher planilha", "", "Dados (*.csv *.xlsx *.CSV *.XLSX)"
         )
         if path:
             try:
@@ -460,7 +460,10 @@ class Editor(Arvore, Propriedades, QMainWindow):
                 self.lateral()
                 self.propriedades()
             except Exception as exc:
-                self.aviso(exc)
+                aviso = f"Não foi possível importar {Path(path).name}.\n\n{exc}"
+                if self.arquivo:
+                    aviso += f"\n\nA planilha anterior continua selecionada • {self.arquivo.name}"
+                self.aviso(aviso)
 
     def remover_dados(self):
         self.dados, self.arquivo = [], None

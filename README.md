@@ -1,6 +1,17 @@
-# Unisul RPA 0.7
+# Unisul RPA 0.7.1
 
 Editor visual em português para Linux com X11. Tem um inicializador para Windows, ainda sem validação nesse sistema. O Unisul RPA roda na máquina em que você abre o aplicativo. Para controlar janelas do Linux, instale-o dentro da VM Linux.
+
+## Importar uma planilha do LibreOffice Calc
+
+Se a versão 0.6 mostrou “Arquivo não é ZIP”, não compacte o arquivo. A estrutura interna do XLSX usa ZIP. A versão 0.7.1 verifica o formato ao importar e informa se uma planilha anterior continua selecionada após uma falha.
+
+1. Abra o original no Calc. Confira se a primeira aba tem os cabeçalhos e os dados esperados.
+2. Pressione **Ctrl+Shift+S**. Em **Tipo**, escolha **Excel 2007–365 (.xlsx)** ou **Excel 2007–2021 (.xlsx)**, conforme a versão. Ative a extensão automática e use outro nome em uma pasta local. Confirme o uso do formato Excel se o Calc perguntar. Guarde o original.
+3. Feche o Calc. Importe o novo arquivo no Unisul RPA. Ignore arquivos que começam com `~$` ou `.~lock.`. Não basta trocar o nome de um arquivo ODS, CSV ou XLS para XLSX. O programa não abre pastas de trabalho com senha de abertura.
+4. Confira o nome da planilha selecionada e os dados antes de executar. Para NF-e, use **Ver notas pendentes** e **Simular em cópia**. Verifique datas, zeros à esquerda e totais calculados. Se houver uma execução pendente, resolva-a no ERP antes de trocar a base, evitando duplicatas.
+
+Para verificar a instalação sem dados reais, importe `exemplos/notas.xlsx`. A tabela tem oito linhas de dados e duas notas pendentes. Um CSV UTF-8 pode ser usado para leitura simples. A gravação de **Registro** requer XLSX.
 
 ## Organizar o fluxo com Atividades
 
@@ -107,7 +118,7 @@ O fluxo **Cadastro com verificação** vem aberto. Mantenha **Usar formulário d
 4. Quando houver **Para cada** de planilha, o fluxo principal roda uma vez e cada bloco desse tipo percorre todas as linhas quando alcançado. A opção antiga **Repetir por registro** fica desativada para evitar repetição dupla. Variáveis definidas no corpo persistem entre iterações. No modo antigo, cada repetição do fluxo inteiro começa com variáveis vazias.
 5. Arraste uma ação ou bloco para a faixa **Então**, **Senão**, **Repetir** ou **Fluxo principal** para colocar no final. Solte sobre a metade superior ou inferior de uma linha para inserir antes ou depois. Também é possível selecionar uma faixa e clicar na ação ou usar o menu de três pontos do passo. Há suporte para até oito níveis e 500 ações. Um bloco não pode entrar dentro de si mesmo.
 
-**Compatibilidade.** A versão 0.7 abre fluxos JSON do Unisul RPA 0.5 e 0.6 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. As versões anteriores do editor não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
+**Compatibilidade.** A versão 0.7.1 abre fluxos JSON do Unisul RPA 0.5, 0.6 e 0.7 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. As versões anteriores do editor não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
 
 ## Controlar uma janela
 
@@ -123,7 +134,7 @@ Exemplo de ordem para uma aplicação externa — **Usar aplicativo → Controla
 
 ## Usar aplicativo
 
-Extraia a versão 0.7 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
+Extraia a versão 0.7.1 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
 
 **Para um teste rápido**, clique em **Abrir** e selecione `exemplos/abrir-windows.json` (Bloco de Notas) ou `exemplos/abrir-linux.json` (Mousepad). Os dois exemplos têm apenas o passo de abertura. Confira o caminho, clique em **Executar** e confirme. Se o programa não estiver instalado nesse local, escolha outro executável na sua máquina.
 
@@ -192,7 +203,7 @@ Se a versão anterior falhou com a mensagem `No matching distribution found for 
 
 A versão foi exercitada em Debian 13, Xorg virtual com XTEST e Xfwm, Python 3.12 e 3.15, Tesseract 5.5 em português e escala de 100%. A demonstração preencheu três registros do CSV. O teste em outro processo usou a seleção por arraste, mudou a posição do botão e verificou o valor recebido e a interrupção com Esc. Os testes também cobrem a espera por um rótulo que aparece com atraso, o tempo limite, as duas decisões, janelas, arraste de blocos e a leitura de um XLSX temporário.
 
-Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo test_app test_logica test_notas test_atividades`. Os comandos abaixo movimentam o mouse e enviam teclas. Use-os apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
+Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo test_app test_logica test_notas test_atividades test_importacao`. Os comandos abaixo movimentam o mouse e enviam teclas. Use-os apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
 
 ```bash
 .venv/bin/python teste_interface.py

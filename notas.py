@@ -10,10 +10,10 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from defusedxml.minidom import parseString
-from openpyxl import load_workbook
 from openpyxl.utils import column_index_from_string, get_column_letter
 
 from fluxo import linhas
+from planilha import conferir_nome, primeira_aba
 
 CAMPOS = ("ID", "NumNota", "DataValidade", "Total", "Registro")
 MARCAS = ("OK", "LANÇADO")
@@ -41,15 +41,9 @@ def reais(valor):
 
 
 def ler_lote(conteudo):
-    wb = load_workbook(
-        BytesIO(conteudo), read_only=True, data_only=True, keep_links=False
-    )
-    try:
-        aba = wb.worksheets[0]
-        valores = list(aba.values)
-        return aba._worksheet_path, *selecionar(valores)
-    finally:
-        wb.close()
+    with primeira_aba(BytesIO(conteudo)) as aba:
+        caminho, valores = aba._worksheet_path, list(aba.values)
+    return caminho, *selecionar(valores)
 
 
 def selecionar(valores):
@@ -160,6 +154,7 @@ class Lote:
     def __init__(self, caminho):
         if not caminho or Path(caminho).suffix.lower() != ".xlsx":
             raise ValueError("Importe a planilha de notas em formato XLSX.")
+        conferir_nome(caminho)
         self.path = Path(caminho).resolve(strict=True)
         self.aviso = self.path.with_name(self.path.name + ".trilha-pendente.txt")
         self.backup = None

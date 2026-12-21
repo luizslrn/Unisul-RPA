@@ -1,8 +1,12 @@
 """Valida a interface sem abrir o ERP ou enviar eventos ao desktop."""
 
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QPushButton, QMenu
+from PySide6.QtWidgets import QPushButton, QMenu, QFileDialog
 from blocos import Acao
 from fluxo import NOMES, novo
 from unisul_rpa import criar_app, Editor
@@ -53,6 +57,25 @@ def teste():
     e.exemplo_notas()
     assert e.passos[0]["tipo"] == "nfe"
     assert e.arquivo.name == "notas.xlsx"
+    with TemporaryDirectory() as temp:
+        path = Path(temp) / "base.xlsx"
+        path.write_bytes(b"ID;Valor\n1;100")
+        anterior = e.arquivo
+        dados = e.dados
+        with (
+            patch.object(QFileDialog, "getOpenFileName", return_value=(str(path), "")),
+            patch.object(e, "aviso") as aviso,
+        ):
+            e.importar()
+            assert aviso.called
+            msg = aviso.call_args.args[0]
+            assert "CSV" in msg and "notas.xlsx" in msg and "base.xlsx" in msg
+            assert e.arquivo == anterior and e.dados is dados
+            path.write_bytes(anterior.read_bytes())
+            aviso.reset_mock()
+            e.importar()
+            assert not aviso.called and e.arquivo == path and len(e.dados) == 8
+        e.sujo = False
     e.novo()
     e.adicionar("wait")
     e.adicionar("key")

@@ -4,6 +4,7 @@ import csv
 from pathlib import Path
 
 from aplicativo import executavel
+from planilha import conferir_nome, primeira_aba
 from logica import (
     MAX_NIVEL,
     NOVOS,
@@ -202,14 +203,10 @@ def linhas(it):
 
 def ler(caminho):
     path = Path(caminho)
+    conferir_nome(path)
     if path.suffix.lower() == ".xlsx":
-        from openpyxl import load_workbook
-
-        wb = load_workbook(path, read_only=True, data_only=True, keep_links=False)
-        try:
-            return linhas(wb.worksheets[0].values)
-        finally:
-            wb.close()
+        with path.open("rb") as arquivo, primeira_aba(arquivo) as aba:
+            return linhas(aba.values)
     if path.suffix.lower() != ".csv":
         raise ValueError("Selecione um CSV ou XLSX.")
     with path.open(encoding="utf-8-sig", newline="") as f:
