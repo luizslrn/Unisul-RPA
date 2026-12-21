@@ -1,0 +1,99 @@
+# Histórico do Unisul RPA
+
+O projeto começou como **Trilha** e passou a se chamar **Unisul RPA** na versão 0.5. As dez versões estão em ordem de criação. As datas em UTC são as dos pacotes originais, recuperados para montar o histórico Git. As publicações no GitHub foram feitas posteriormente.
+
+A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para a 0.1, a tag inclui o vídeo da edição completa. Os dois pacotes da 0.1 têm o mesmo código.
+
+| Data do pacote | Versão | Principal mudança | Código |
+| --- | --- | --- | --- |
+| 19/12/2026 | [Trilha 0.1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.1) | Editor visual, cliques e OCR local | [Código inicial](https://github.com/luizslrn/Unisul-RPA/tree/v0.1) |
+| 20/12/2026 | [Trilha 0.1.1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.1.1) | Instalação no Windows e compatibilidade com Python | [Comparar com v0.1](https://github.com/luizslrn/Unisul-RPA/compare/v0.1...v0.1.1) |
+| 20/12/2026 | [Trilha 0.2](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.2) | Ação Usar aplicativo | [Comparar com v0.1.1](https://github.com/luizslrn/Unisul-RPA/compare/v0.1.1...v0.2) |
+| 20/12/2026 | [Trilha 0.3](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.3) | Espera por elementos, decisões e laços | [Comparar com v0.2](https://github.com/luizslrn/Unisul-RPA/compare/v0.2...v0.3) |
+| 20/12/2026 | [Trilha 0.4](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.4) | Processamento de NF-e por ID | [Comparar com v0.3](https://github.com/luizslrn/Unisul-RPA/compare/v0.3...v0.4) |
+| 21/12/2026 | [Unisul RPA 0.5](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.5) | Trilha passa a se chamar Unisul RPA | [Comparar com v0.4](https://github.com/luizslrn/Unisul-RPA/compare/v0.4...v0.5) |
+| 21/12/2026 | [Unisul RPA 0.6](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.6) | Edição de passos pelo botão direito | [Comparar com v0.5](https://github.com/luizslrn/Unisul-RPA/compare/v0.5...v0.6) |
+| 21/12/2026 | [Unisul RPA 0.6.1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.6.1) | Recuperação do pip no Linux | [Comparar com v0.6](https://github.com/luizslrn/Unisul-RPA/compare/v0.6...v0.6.1) |
+| 21/12/2026 | [Unisul RPA 0.7](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.7) | Grupos de Atividades | [Comparar com v0.6.1](https://github.com/luizslrn/Unisul-RPA/compare/v0.6.1...v0.7) |
+| 21/12/2026 | [Unisul RPA 0.7.1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.7.1) | Diagnóstico de importação de planilhas | [Comparar com v0.7](https://github.com/luizslrn/Unisul-RPA/compare/v0.7...v0.7.1) |
+
+## Trilha 0.1 — Editor visual, cliques e OCR local
+
+- Monte sequências de cliques por coordenada ou texto reconhecido pelo Tesseract. Selecione campos, preencha valores, envie teclas e controle o tempo entre etapas.
+- Importe CSV ou XLSX e use as colunas nos campos do fluxo. Salve e reabra automações em JSON.
+- Teste o cadastro com três contatos fictícios no formulário local. Consulte o histórico e segure Esc para interromper a execução.
+- Os dois pacotes desta versão têm o mesmo código. Trilha-Completo.zip acrescenta a demonstração em vídeo do Linux.
+
+[Trilha-0.1.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.1/Trilha-0.1.zip) · [Trilha-Completo.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.1/Trilha-Completo.zip)
+
+## Trilha 0.1.1 — Instalação no Windows e compatibilidade com Python
+
+- O instalador do Windows verifica se o interpretador é CPython de 64 bits compatível e preserva o ambiente anterior se ele precisar ser substituído.
+- A instalação seleciona PySide6 Essentials 6.9.3 até o Python 3.13 e 6.12.1 a partir do 3.14. Isso resolve o erro de dependência que impedia a instalação nas versões recentes.
+- O editor e o motor de execução mantêm o comportamento da versão 0.1.
+
+[Trilha-Completo-0.1.1.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.1.1/Trilha-Completo-0.1.1.zip)
+
+## Trilha 0.2 — Ação Usar aplicativo
+
+- Escolha o executável, teste a abertura e configure uma espera inicial. O OCR pode procurar um texto que indique que a janela está pronta.
+- Escolha entre abrir uma vez ou a cada registro. O editor mostra os programas antes da execução e restringe o formulário de teste a operações locais.
+- Inclui exemplos para Mousepad no Linux e Bloco de Notas no Windows.
+
+[Trilha-Completo-0.2.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.2/Trilha-Completo-0.2.zip)
+
+## Trilha 0.3 — Espera por elementos, decisões e laços
+
+- Use Aguardar elemento aparecer com tempo limite ou Verificar elemento para uma consulta imediata. Guarde o resultado em uma variável.
+- Combine Se / Senão, Para cada e Definir variável para decidir o próximo passo e percorrer linhas de planilha ou itens de uma lista.
+- Controle janelas pelo título e organize ações em blocos com arraste. O exemplo de cadastro aguarda o botão antes de processar os contatos.
+
+[Trilha-Completo-0.3.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.3/Trilha-Completo-0.3.zip)
+
+## Trilha 0.4 — Processamento de NF-e por ID
+
+- Para cada NF-e percorre o XLSX, ignora linhas sem número de nota ou com Registro preenchido e valida os IDs, as datas e os totais.
+- Após o clique de confirmação ou Enter, o robô aguarda uma nova mensagem de sucesso do ERP antes de gravar OK ou LANÇADO na linha do ID atual.
+- Confira os IDs pendentes e simule a gravação em uma cópia. O fluxo inclui backup e aviso de pendência para conferir lançamentos interrompidos.
+- O exemplo usa dados fictícios. Configure os cliques e a área de confirmação no ambiente de homologação antes do uso real.
+
+[Trilha-Completo-0.4.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.4/Trilha-Completo-0.4.zip)
+
+## Unisul RPA 0.5 — Trilha passa a se chamar Unisul RPA
+
+- O editor adota a identidade branca, vermelha e preta da Unisul, com menos ícones, linhas numeradas e painel de propriedades.
+- Localize ações com Ctrl+F, abra demonstrações pelo menu Exemplos e acesse os comandos do passo pelo menu de três pontos.
+- Os inicializadores passam a abrir unisul_rpa.py. Os fluxos JSON anteriores continuam compatíveis.
+
+[Unisul-RPA-0.5.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.5/Unisul-RPA-0.5.zip)
+
+## Unisul RPA 0.6 — Edição de passos pelo botão direito
+
+- Clique com o botão direito no passo para duplicar, copiar, colar, mover ou excluir. Os atalhos Ctrl+D, Ctrl+C, Ctrl+V e Delete funcionam na lista de passos.
+- Copie blocos completos, incluindo os ramos internos, ou cole ao final de um ramo vazio. A cópia pode ser reutilizada em outro fluxo na mesma janela.
+- O editor pede confirmação para excluir blocos com conteúdo e verifica os limites de profundidade e as regras do laço fiscal nas cópias.
+
+[Unisul-RPA-0.6.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.6/Unisul-RPA-0.6.zip)
+
+## Unisul RPA 0.6.1 — Recuperação do pip no Linux
+
+- O inicializador detecta quando falta o pip no ambiente virtual e instala a cópia incluída na pasta instalador. O reparo fica restrito à .venv do projeto.
+- Extraia o pacote inteiro e execute bash iniciar.sh em uma sessão X11. O primeiro download das demais dependências ainda requer internet.
+
+[Unisul-RPA-0.6.1.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.6.1/Unisul-RPA-0.6.1.zip)
+
+## Unisul RPA 0.7 — Grupos de Atividades
+
+- Organize etapas em grupos aninhados. Altere o nome em Propriedades ou com F2 e use a seta para recolher ou expandir cada grupo.
+- Arraste ações para o centro do grupo ou escolha Colar dentro. O JSON preserva o nome e o estado de cada grupo.
+- Os passos ocultos continuam ativos e mantêm sua ordem, inclusive em decisões, laços e confirmações de NF-e. Teste em Exemplos → Atividades.
+
+[Unisul-RPA-0.7.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.7/Unisul-RPA-0.7.zip)
+
+## Unisul RPA 0.7.1 — Diagnóstico de importação de planilhas
+
+- A importação identifica arquivos temporários, vazios ou incompletos e indica possíveis incompatibilidades de formato em arquivos com extensão XLSX.
+- Se a importação falhar, o editor avisa quando a base anterior permanece selecionada. O mesmo diagnóstico protege a leitura de lotes de NF-e.
+- No LibreOffice Calc, use Ctrl+Shift+S e escolha Excel 2007–365 (.xlsx). Feche o Calc e importe a cópia. Trocar apenas a extensão não converte o conteúdo.
+
+[Unisul-RPA-0.7.1.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.7.1/Unisul-RPA-0.7.1.zip)

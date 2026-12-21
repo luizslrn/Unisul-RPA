@@ -2,6 +2,8 @@
 
 Editor visual em português para Linux com X11. Tem um inicializador para Windows, ainda sem validação nesse sistema. O Unisul RPA roda na máquina em que você abre o aplicativo. Para controlar janelas do Linux, instale-o dentro da VM Linux.
 
+[Baixar a versão 0.7.1](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.7.1/Unisul-RPA-0.7.1.zip) · [Histórico das dez versões](CHANGELOG.md) · [Todas as publicações](https://github.com/luizslrn/Unisul-RPA/releases)
+
 ## Importar uma planilha do LibreOffice Calc
 
 Se a versão 0.6 mostrou “Arquivo não é ZIP”, não compacte o arquivo. A estrutura interna do XLSX usa ZIP. A versão 0.7.1 verifica o formato ao importar e informa se uma planilha anterior continua selecionada após uma falha.
