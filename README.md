@@ -1,0 +1,19 @@
+# Pacotes originais do Trilha e do Unisul RPA
+
+Cada arquivo é uma cópia do ZIP distribuído na versão indicada. Se o navegador exibir a página do arquivo, clique em **Download raw file** para baixar. Os códigos de verificação estão em [SHA256SUMS](SHA256SUMS).
+
+[Código atual](https://github.com/luizslrn/Unisul-RPA) · [Histórico completo](https://github.com/luizslrn/Unisul-RPA/blob/main/CHANGELOG.md)
+
+| Versão | Pacote |
+| --- | --- |
+| [Trilha 0.1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.1) | [Trilha-0.1.zip](Trilha-0.1.zip?raw=true) |
+| [Trilha 0.1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.1) | [Trilha-Completo.zip](Trilha-Completo.zip?raw=true) |
+| [Trilha 0.1.1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.1.1) | [Trilha-Completo-0.1.1.zip](Trilha-Completo-0.1.1.zip?raw=true) |
+| [Trilha 0.2](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.2) | [Trilha-Completo-0.2.zip](Trilha-Completo-0.2.zip?raw=true) |
+| [Trilha 0.3](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.3) | [Trilha-Completo-0.3.zip](Trilha-Completo-0.3.zip?raw=true) |
+| [Trilha 0.4](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.4) | [Trilha-Completo-0.4.zip](Trilha-Completo-0.4.zip?raw=true) |
+| [Unisul RPA 0.5](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.5) | [Unisul-RPA-0.5.zip](Unisul-RPA-0.5.zip?raw=true) |
+| [Unisul RPA 0.6](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.6) | [Unisul-RPA-0.6.zip](Unisul-RPA-0.6.zip?raw=true) |
+| [Unisul RPA 0.6.1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.6.1) | [Unisul-RPA-0.6.1.zip](Unisul-RPA-0.6.1.zip?raw=true) |
+| [Unisul RPA 0.7](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.7) | [Unisul-RPA-0.7.zip](Unisul-RPA-0.7.zip?raw=true) |
+| [Unisul RPA 0.7.1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.7.1) | [Unisul-RPA-0.7.1.zip](Unisul-RPA-0.7.1.zip?raw=true) |
