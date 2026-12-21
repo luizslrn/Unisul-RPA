@@ -133,6 +133,18 @@ def testar(real=False):
     selecionar(abrir(faixa(e.passos))["Colar"])
     assert e.passos[0]["texto"] == "origem"
 
+    e.definir("Agrupamento", [novo("group"), novo("wait")])
+    selecionar(abrir(e.cards[0])["Renomear"])
+    assert (
+        app.focusWidget() is e.nome_grupo
+        and e.nome_grupo.selectedText() == "Atividades"
+    )
+    QTest.keyClicks(e.nome_grupo, "Documentos")
+    selecionar(abrir(e.cards[0])["Recolher"])
+    assert e.passos[0]["recolhido"] and e.cards[0].titulo == "Documentos"
+    selecionar(abrir(e.cards[1])["Copiar"])
+    selecionar(abrir(e.cards[0])["Colar dentro"])
+    assert len(e.cards) == 3 and e.passos[0]["acoes"] == [novo("wait")]
     with patch.object(e, "aviso") as aviso:
         e.definir("Fiscal", [novo("nfe")])
         e.duplicar()

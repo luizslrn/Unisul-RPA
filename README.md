@@ -1,6 +1,19 @@
-# Unisul RPA 0.6.1
+# Unisul RPA 0.7
 
 Editor visual em português para Linux com X11. Tem um inicializador para Windows, ainda sem validação nesse sistema. O Unisul RPA roda na máquina em que você abre o aplicativo. Para controlar janelas do Linux, instale-o dentro da VM Linux.
+
+## Organizar o fluxo com Atividades
+
+Em **Exemplos → Atividades**, o fluxo *Cadastro por etapas* usa um formulário local e três contatos fictícios. Deixe **Usar formulário de teste** ligado. Recolha todos os grupos e clique em **Executar** para conferir os três cadastros.
+
+![Atividades com grupos abertos e recolhidos](exemplos/atividades-07.png)
+
+1. Escolha **Lógica → Atividades**. Escreva o **Nome do grupo** em **Propriedades**. Para renomear depois, clique com o botão direito e escolha **Renomear** ou selecione o grupo e pressione **F2**.
+2. Clique em **Adicionar ao grupo** e escolha uma ação. Para mover um passo existente, arraste-o até o centro da linha do grupo. Uma borda vermelha indica que o passo ficará dentro do grupo. As bordas superior e inferior inserem antes e depois. Outra opção é clicar com o botão direito no passo e escolher **Mover para outro bloco**.
+3. Use a seta ao lado do nome ou as teclas **←** e **→** para recolher e expandir. Em telas largas, o contador mostra quantos passos estão visíveis. A numeração permanece a mesma do histórico. **Recolher mantém todas as ações ativas.** O editor salva o nome e o estado de cada grupo no JSON.
+4. Você pode aninhar grupos, copiar e duplicar o conjunto ou colar uma ação em um grupo fechado com **Colar dentro**. O grupo se abre ao receber um passo. **Colar** insere depois do grupo. O limite de oito níveis e 500 passos inclui os próprios grupos.
+
+Por exemplo, dentro de **Para cada NF-e**, crie os grupos *Criar documento*, *Importar XML* e *Conferir e confirmar*. O último passo executável ainda precisa ser o clique de confirmação ou Enter. O teste de confirmação do ERP e a gravação de Registro continuam valendo com os grupos recolhidos.
 
 ## Correção do inicializador Linux
 
@@ -94,7 +107,7 @@ O fluxo **Cadastro com verificação** vem aberto. Mantenha **Usar formulário d
 4. Quando houver **Para cada** de planilha, o fluxo principal roda uma vez e cada bloco desse tipo percorre todas as linhas quando alcançado. A opção antiga **Repetir por registro** fica desativada para evitar repetição dupla. Variáveis definidas no corpo persistem entre iterações. No modo antigo, cada repetição do fluxo inteiro começa com variáveis vazias.
 5. Arraste uma ação ou bloco para a faixa **Então**, **Senão**, **Repetir** ou **Fluxo principal** para colocar no final. Solte sobre a metade superior ou inferior de uma linha para inserir antes ou depois. Também é possível selecionar uma faixa e clicar na ação ou usar o menu de três pontos do passo. Há suporte para até oito níveis e 500 ações. Um bloco não pode entrar dentro de si mesmo.
 
-**Compatibilidade.** A versão 0.6.1 abre fluxos JSON do Unisul RPA 0.5 e 0.6 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
+**Compatibilidade.** A versão 0.7 abre fluxos JSON do Unisul RPA 0.5 e 0.6 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. As versões anteriores do editor não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
 
 ## Controlar uma janela
 
@@ -110,7 +123,7 @@ Exemplo de ordem para uma aplicação externa — **Usar aplicativo → Controla
 
 ## Usar aplicativo
 
-Extraia a versão 0.6.1 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
+Extraia a versão 0.7 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
 
 **Para um teste rápido**, clique em **Abrir** e selecione `exemplos/abrir-windows.json` (Bloco de Notas) ou `exemplos/abrir-linux.json` (Mousepad). Os dois exemplos têm apenas o passo de abertura. Confira o caminho, clique em **Executar** e confirme. Se o programa não estiver instalado nesse local, escolha outro executável na sua máquina.
 
@@ -179,10 +192,11 @@ Se a versão anterior falhou com a mensagem `No matching distribution found for 
 
 A versão foi exercitada em Debian 13, Xorg virtual com XTEST e Xfwm, Python 3.12 e 3.15, Tesseract 5.5 em português e escala de 100%. A demonstração preencheu três registros do CSV. O teste em outro processo usou a seleção por arraste, mudou a posição do botão e verificou o valor recebido e a interrupção com Esc. Os testes também cobrem a espera por um rótulo que aparece com atraso, o tempo limite, as duas decisões, janelas, arraste de blocos e a leitura de um XLSX temporário.
 
-Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo test_app test_logica test_notas`. Os comandos abaixo movimentam o mouse e enviam teclas. Use-os apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
+Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo test_app test_logica test_notas test_atividades`. Os comandos abaixo movimentam o mouse e enviam teclas. Use-os apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
 
 ```bash
 .venv/bin/python teste_interface.py
+.venv/bin/python teste_atividades.py --sessao-isolada
 .venv/bin/python teste_menu.py --sessao-isolada
 .venv/bin/python teste_tela.py --sessao-isolada
 .venv/bin/python teste_aplicativo.py --sessao-isolada

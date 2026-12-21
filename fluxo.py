@@ -4,7 +4,15 @@ import csv
 from pathlib import Path
 
 from aplicativo import executavel
-from logica import MAX_NIVEL, NOVOS, RAMOS, criar, substituir_vars, validar_novo
+from logica import (
+    MAX_NIVEL,
+    NOVOS,
+    RAMOS,
+    criar,
+    sem_grupos,
+    substituir_vars,
+    validar_novo,
+)
 
 NOMES = {
     **NOVOS,
@@ -63,7 +71,7 @@ def validar(passos, completo=True):
         if notas:
             if (
                 len(notas) != 1
-                or notas[0] not in passos
+                or not any(p is notas[0] for p in sem_grupos(passos))
                 or any(
                     p["tipo"] == "each" and p["fonte"] == "planilha"
                     for p in iterar(passos)
@@ -113,6 +121,17 @@ def _validar(passos, completo, nivel, prefixo, total):
             validar_novo(p, completo, erro)
             for ramo in RAMOS.get(p["tipo"], ()):
                 _validar(p[ramo], completo, nivel + 1, f"{prefixo}{i}.{ramo}.", total)
+            if completo and p["tipo"] == "nfe":
+                corpo = list(sem_grupos(p["corpo"]))
+                if not corpo:
+                    erro("Inclua os passos do lançamento e termine com a confirmação.")
+                fim = corpo[-1]
+                if fim["tipo"] not in ("ocr", "click") and not (
+                    fim["tipo"] == "key" and fim["tecla"] == "Enter"
+                ):
+                    erro(
+                        "O último passo do bloco deve clicar em confirmar ou pressionar Enter."
+                    )
             continue
         if p["tipo"] == "app":
             if (

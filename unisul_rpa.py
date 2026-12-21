@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSizePolicy,
     QSpinBox,
+    QToolButton,
     QVBoxLayout,
 )
 
@@ -30,7 +31,7 @@ from estilo import CSS, Alternador, botao, box, icone, label, linha as divisoria
 from executar import OCR, Execucao
 from fluxo import NOMES, TECLAS, expandir, ler, novo, validar
 from janelas import Formulario, Seletor, tabela
-from logica import NOVOS, iterar, por_linha
+from logica import NOVOS, iterar, por_linha, titulo_grupo
 from propriedades import Propriedades, detalhe_novo
 from tela import captura, confirmar_nota, detectar, reconhecer
 
@@ -104,6 +105,31 @@ class Cartao(Origem, Destino, QFrame):
         self.setAttribute(Qt.WA_Hover)
         self.setFocusPolicy(Qt.TabFocus)
 
+    def atualizar_titulo(self, p):
+        self.titulo = titulo_grupo(p)
+        self.setAccessibleName(
+            f"Passo {self.numero}, grupo {self.titulo}, {self.detalhe}"
+        )
+        self.setToolTip(
+            f"{self.titulo} • {self.detalhe}\nSolte uma ação no centro para incluí-la neste grupo."
+        )
+
+    def configurar_grupo(self, p):
+        self.detalhe = resumo(p)
+        self.atualizar_titulo(p)
+        self.seta = b = QToolButton(self)
+        b.setFixedSize(24, 26)
+        b.move(53 + 20 * len(self.trilhos), 14)
+        b.setStyleSheet(
+            "QToolButton{background:transparent;border:0;border-radius:5px;color:#46464C;} QToolButton:hover{background:#F3D8DC;color:#B7101E;}"
+        )
+        b.setCursor(Qt.PointingHandCursor)
+        b.setFocusPolicy(Qt.NoFocus)
+        b.setArrowType(Qt.RightArrow if p["recolhido"] else Qt.DownArrow)
+        b.setToolTip("Expandir grupo" if p["recolhido"] else "Recolher grupo")
+        b.setAccessibleName(b.toolTip())
+        b.clicked.connect(lambda: self.editor.alternar_em(self.bloco, self.indice))
+
     def keyPressEvent(self, event):
         if event.key() in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
             self.clicar()
@@ -134,7 +160,7 @@ class Cartao(Origem, Destino, QFrame):
         p.setFont(fonte)
         p.setPen(QColor("#CD1222" if self.ativo else "#77777D"))
         p.drawText(0, 0, 54, h, Qt.AlignCenter, self.numero)
-        x = 56 + 20 * len(self.trilhos)
+        x = 56 + 20 * len(self.trilhos) + (26 if hasattr(self, "seta") else 0)
         estreito = w < 515 + 18 * len(self.trilhos)
         col = max(280 + 20 * len(self.trilhos), int(w * 0.46))
         fonte.setPixelSize(14 if w > 565 else 13)
@@ -180,7 +206,7 @@ class Editor(Arvore, Propriedades, QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Unisul RPA 0.6.1[*]  •  Estúdio de automação")
+        self.setWindowTitle("Unisul RPA 0.7[*]  •  Estúdio de automação")
         self.copia_passo = None
         self.setWindowIcon(icone("logo"))
         geo = QApplication.primaryScreen().availableGeometry()
@@ -217,6 +243,7 @@ class Editor(Arvore, Propriedades, QMainWindow):
                 [
                     ("Exemplo simples", self.exemplo),
                     ("Exemplo com decisão", self.exemplo_logica),
+                    ("Atividades", self.exemplo_atividades),
                     ("Notas fiscais", self.exemplo_notas),
                 ],
             )
@@ -470,7 +497,7 @@ class Editor(Arvore, Propriedades, QMainWindow):
         grupos = []
         for titulo, grupo in [
             ("TELA E JANELAS", ("app", "window", "until", "exists", "ocr", "click")),
-            ("LÓGICA", ("if", "each", "nfe", "set")),
+            ("LÓGICA", ("group", "if", "each", "nfe", "set")),
             ("ENTRADA E TEMPO", ("fill", "key", "select", "wait")),
         ]:
             titulo_widget = secao(titulo)
@@ -497,6 +524,7 @@ class Editor(Arvore, Propriedades, QMainWindow):
                 "nfe": "nota fiscal notas planilha xml",
                 "each": "planilha repetir loop",
                 "if": "if else condição",
+                "group": "agrupar organizar grupo pasta sequência",
                 "fill": "digitar colar texto",
             }
             tem_resultado = False
@@ -631,6 +659,14 @@ class Editor(Arvore, Propriedades, QMainWindow):
         w.setReadOnly(True)
         w.setPlainText("\n".join(self.logs) or "Nenhuma execução nesta sessão.")
         self.dialogo("Histórico da última execução", w)
+
+    def exemplo_atividades(self):
+        if self.continuar():
+            d = json.loads(
+                (EXEMPLO.parent / "atividades.json").read_text(encoding="utf-8")
+            )
+            self.definir(d["nome"], d["passos"], True, EXEMPLO, False)
+            self.escolher(0, self.passos[1]["corpo"])
 
     def exemplo_logica(self):
         if not self.continuar():

@@ -17,6 +17,10 @@ from tela import Entrada
 
 def detalhe_novo(p):
     t = p["tipo"]
+    if t == "group":
+        n = sum(1 for _ in iterar(p["acoes"]))
+        qtd = "1 passo" if n == 1 else f"{n} passos"
+        return qtd + ("   ·   Recolhido" if p["recolhido"] else "")
     if t == "nfe":
         return "Registro → " + p["marca"] + (" · " + p["texto"] if p["texto"] else "")
     if t == "set":
@@ -123,7 +127,32 @@ class Propriedades:
             c.clicked.connect(lambda v: self.atualizar_campo(k, v))
             l.addWidget(c)
 
-        if t == "nfe":
+        if t == "group":
+            self.nome_grupo = campo("Nome do grupo", "titulo", "Atividades")
+            self.nome_grupo.setMaxLength(100)
+            self.nome_grupo.setAccessibleName("Nome do grupo")
+            l.addWidget(
+                botao(
+                    "Adicionar ao grupo",
+                    None,
+                    lambda: self.selecionar_ramo("acoes"),
+                    "accent",
+                )
+            )
+            l.addWidget(
+                botao(
+                    "Expandir grupo" if p["recolhido"] else "Recolher grupo",
+                    None,
+                    self.alternar_grupo,
+                )
+            )
+            dica(
+                "Arraste uma ação para o centro do grupo ou clique em Adicionar ao grupo e escolha uma ação à esquerda."
+            )
+            dica(
+                "Recolher só oculta os passos no editor. Eles continuam sendo executados na mesma ordem."
+            )
+        elif t == "nfe":
             opcoes = ["OK", "LANÇADO"]
             combo(
                 "Gravar em Registro",

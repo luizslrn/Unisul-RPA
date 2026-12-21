@@ -9,7 +9,15 @@ from PySide6.QtWidgets import QApplication
 from aplicativo import abrir_programa
 from controle import controle, localizar_janela
 from fluxo import NOMES, expandir, validar
-from logica import NOVOS, ROTULOS, comparar, iterar, por_linha, substituir_vars
+from logica import (
+    NOVOS,
+    ROTULOS,
+    comparar,
+    iterar,
+    por_linha,
+    sem_grupos,
+    substituir_vars,
+)
 from tela import Ausente, Entrada, captura, confirmar_nota, detectar
 
 OCR = ThreadPoolExecutor(max_workers=1)
@@ -38,9 +46,9 @@ class Execucao(QObject):
         self.explicito = por_linha(passos)
         if self.explicito and not any(dados):
             raise ValueError("Importe uma planilha para usar Para cada registro.")
-        if not any(p["tipo"] in NOVOS for p in planos):
+        if not any(p["tipo"] in NOVOS and p["tipo"] != "group" for p in planos):
             for row in dados:
-                for p in planos:
+                for p in sem_grupos(passos):
                     expandir(p, row)
         self.numeros = {id(p): i for i, p in enumerate(planos, 1)}
         self.registros = 0
@@ -166,6 +174,7 @@ class Execucao(QObject):
 
     def notas(self, p):
         lote = self.lote
+        corpo = list(sem_grupos(p["corpo"]))
         for i, row in enumerate(list(lote.pendentes), 1):
             chave = row["ID"]
             self.pos = f"ID {chave} • Preparação"
@@ -177,7 +186,7 @@ class Execucao(QObject):
                 self.historico.append(f"Cópia anterior • {lote.backup.name}")
             locais = {"indice": str(i)}
             prefixo = f"ID {chave} • "
-            yield from self.bloco(p["corpo"][:-1], row, locais, prefixo)
+            yield from self.bloco(corpo[:-1], row, locais, prefixo)
             self.pos = prefixo + "Verificando a área de confirmação"
             if (
                 yield from self.esperar_texto(
@@ -188,7 +197,7 @@ class Execucao(QObject):
                     "A mensagem de sucesso já estava visível antes da confirmação."
                 )
             lote.conferir()
-            yield from self.bloco(p["corpo"][-1:], row, locais, prefixo)
+            yield from self.bloco(corpo[-1:], row, locais, prefixo)
             self.pos = prefixo + "Aguardando confirmação"
             resultado = yield from self.esperar_texto(
                 alvo, p["segundos"], p["area"], True, confirmar_nota
@@ -216,7 +225,7 @@ class Execucao(QObject):
                 self.registros += 1
 
     def bloco(self, passos, row, locais, prefixo):
-        for p in passos:
+        for p in sem_grupos(passos):
             j = self.numeros[id(p)]
             t = p["tipo"]
             self.pos = f"{prefixo}Passo {j} • {NOMES[t]}"

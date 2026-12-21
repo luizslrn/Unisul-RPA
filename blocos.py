@@ -8,7 +8,17 @@ from PySide6.QtWidgets import QApplication, QInputDialog, QMenu, QPushButton
 
 from estilo import box, label
 from fluxo import NOMES, novo
-from logica import MAX_NIVEL, RAMOS, ROTULOS, altura, destino_valido, iterar, por_linha
+from logica import (
+    MAX_NIVEL,
+    RAMOS,
+    ROTULOS,
+    altura,
+    destino_valido,
+    iterar,
+    por_linha,
+    sem_grupos,
+    titulo_grupo,
+)
 
 MIME = "application/x-unisul-passo"
 
@@ -62,6 +72,10 @@ class Destino:
         self.soltar = None
         self.setAcceptDrops(True)
 
+    def grupo(self):
+        if self.indice is not None and self.bloco[self.indice]["tipo"] == "group":
+            return self.bloco[self.indice]
+
     def selecionar_destino(self):
         editor = self.editor
         if editor.marcado is not self:
@@ -85,7 +99,20 @@ class Destino:
         if ctrl and tecla == Qt.Key_V:
             comando = self.editor.colar
         elif self.indice is not None:
-            if ctrl and tecla == Qt.Key_D:
+            if (
+                self.grupo()
+                and evento.modifiers() == Qt.NoModifier
+                and tecla == Qt.Key_F2
+            ):
+                comando = self.editor.renomear_grupo
+            elif (
+                self.grupo()
+                and evento.modifiers() == Qt.NoModifier
+                and tecla in (Qt.Key_Left, Qt.Key_Right)
+            ):
+                if self.grupo()["recolhido"] == (tecla == Qt.Key_Right):
+                    comando = self.editor.alternar_grupo
+            elif ctrl and tecla == Qt.Key_D:
                 comando = self.editor.duplicar
             elif ctrl and tecla == Qt.Key_C:
                 comando = self.editor.copiar
@@ -108,6 +135,8 @@ class Destino:
     def posicao(self, e):
         if self.indice is None:
             return len(self.bloco)
+        if self.grupo() and 0.25 <= e.position().y() / self.height() <= 0.75:
+            return "dentro"
         return self.indice + int(e.position().y() >= self.height() / 2)
 
     def dragMoveEvent(self, e):
@@ -131,9 +160,13 @@ class Destino:
         self.soltar = None
         self.update()
         origem = e.source()
-        if getattr(origem, "editor", None) is self.editor and self.editor.transferir(
-            origem.origem, self.bloco, self.posicao(e)
-        ):
+        if getattr(origem, "editor", None) is not self.editor:
+            return
+        destino, pos = self.bloco, self.posicao(e)
+        if pos == "dentro":
+            destino = self.grupo()["acoes"]
+            pos = len(destino)
+        if self.editor.transferir(origem.origem, destino, pos):
             e.acceptProposedAction()
 
     def guias(self, p):
@@ -142,6 +175,9 @@ class Destino:
             p.drawLine(x, 0, x, self.height())
         if self.soltar is not None:
             p.setPen(QPen(QColor("#DB1726"), 3))
+            if self.soltar == "dentro":
+                p.drawRect(self.rect().adjusted(2, 2, -2, -2))
+                return
             y = 1 if self.soltar == self.indice else self.height() - 2
             p.drawLine(0, y, self.width(), y)
 
@@ -216,6 +252,17 @@ class Arvore:
             return a
 
         if self.i >= 0:
+            p = self.bloco[self.i]
+            if p["tipo"] == "group":
+                item("Renomear", self.renomear_grupo, "F2")
+                item("Expandir" if p["recolhido"] else "Recolher", self.alternar_grupo)
+                item("Adicionar ao grupo", lambda: self.selecionar_ramo("acoes"))
+                dentro = item("Colar dentro", self.colar_dentro)
+                dentro.setEnabled(self.copia_passo is not None)
+                m.aboutToShow.connect(
+                    lambda: dentro.setEnabled(self.copia_passo is not None)
+                )
+                m.addSeparator()
             item("Duplicar", self.duplicar, "Ctrl+D")
             item("Copiar", self.copiar, "Ctrl+C")
         colar = item("Colar", self.colar, "Ctrl+V")
@@ -232,6 +279,23 @@ class Arvore:
             item("Excluir passo", self.excluir, "Del")
         return m
 
+    def renomear_grupo(self):
+        self.nome_grupo.setFocus()
+        self.nome_grupo.selectAll()
+
+    def alternar_grupo(self):
+        self.alternar_em(self.bloco, self.i)
+
+    def alternar_em(self, bloco, i):
+        p = bloco[i]
+        p["recolhido"] = not p["recolhido"]
+        self.alterado()
+        self.escolher(i, bloco)
+
+    def colar_dentro(self):
+        if self.copia_passo is not None:
+            self.adicionar_copia(self.copia_passo, dentro=True)
+
     def copiar(self):
         if self.i < 0:
             return
@@ -247,13 +311,14 @@ class Arvore:
         if self.copia_passo is not None:
             self.adicionar_copia(self.copia_passo)
 
-    def adicionar_copia(self, passo, resultado="Colado"):
+    def adicionar_copia(self, passo, resultado="Colado", dentro=False):
+        destino = self.bloco[self.i]["acoes"] if dentro else self.bloco
         # O bloco fiscal é único por fluxo, inclusive em cópias entre fluxos.
         fiscais = [p for p in iterar([passo]) if p["tipo"] == "nfe"]
         if fiscais and (
             len(fiscais) != 1
-            or passo["tipo"] != "nfe"
-            or self.bloco is not self.passos
+            or not any(q is fiscais[0] for q in sem_grupos([passo]))
+            or not self.nivel_principal(destino)
             or por_linha(self.passos)
         ):
             self.aviso(
@@ -263,19 +328,26 @@ class Arvore:
         if por_linha([passo]) and any(p["tipo"] == "nfe" for p in iterar(self.passos)):
             self.aviso("O fluxo com Para cada NF-e já percorre a planilha.")
             return
-        pos = self.i + 1 if self.i >= 0 else len(self.bloco)
-        if self.transferir(deepcopy(passo), self.bloco, pos):
+        pos = self.i + 1 if self.i >= 0 and not dentro else len(destino)
+        if self.transferir(deepcopy(passo), destino, pos):
             self.estado.setStyleSheet("")
             self.estado.setText(f"{resultado} • {NOMES[passo['tipo']]}")
+
+    def nivel_principal(self, destino):
+        def procurar(bloco):
+            return bloco is destino or any(
+                procurar(p["acoes"]) for p in bloco if p["tipo"] == "group"
+            )
+
+        return procurar(self.passos)
 
     def destinos(self):
         def visitar(bloco, prefixo, nivel):
             yield bloco, prefixo or "Fluxo principal", nivel
             for i, p in enumerate(bloco, 1):
                 for k in RAMOS.get(p["tipo"], ()):
-                    yield from visitar(
-                        p[k], f"{prefixo} {i} · {ROTULOS[k]} /", nivel + 1
-                    )
+                    titulo = titulo_grupo(p) if k == "acoes" else ROTULOS[k]
+                    yield from visitar(p[k], f"{prefixo} {i} · {titulo} /", nivel + 1)
 
         yield from visitar(self.passos, "", 0)
 
@@ -327,7 +399,7 @@ class Arvore:
         }
         if not itens:
             self.aviso(
-                "Crie um bloco Se / Senão ou Para cada para mover passos entre blocos."
+                "Crie um bloco Atividades, Se / Senão ou Para cada para mover passos entre blocos."
             )
             return
         escolha, ok = QInputDialog.getItem(
@@ -362,7 +434,8 @@ class Arvore:
 
     def atualizar(self):
         anterior = self.lista.verticalScrollBar().value()
-        n = sum(1 for _ in iterar(self.passos))
+        self.posicoes = {id(p): i for i, p in enumerate(iterar(self.passos))}
+        n = len(self.posicoes)
         self.contagem.setText("1 passo" if n == 1 else f"{n} passos")
         area, coluna = box(False, (0, 0, 4, 18), 0, "central")
         quadro, l = box(False, (1, 6, 1, 6), 0, "sheet")
@@ -371,7 +444,6 @@ class Arvore:
         self.cards = []
         self.titulos = {}
         self.marcado = None
-        self.posicoes = {}
 
         def faixa(bloco, titulo, trilhos):
             f = Faixa(self, bloco, titulo, trilhos)
@@ -383,7 +455,7 @@ class Arvore:
         def montar(bloco, trilhos):
             for i, p in enumerate(bloco):
                 ativo = self.bloco is bloco and self.i == i
-                numero = len(self.cards)
+                numero = self.posicoes[id(p)]
                 card = self.tipo_cartao(
                     p, numero, ativo, lambda i=i: self.escolher(i, bloco)
                 )
@@ -393,16 +465,24 @@ class Arvore:
                 card.detalhe = self.detalhe(p)
                 card.setToolTip(card.detalhe)
                 self.cards.append(card)
-                self.posicoes[id(p)] = numero
                 if ativo:
                     self.marcado = card
                 l.addWidget(card)
+                if p["tipo"] == "group":
+                    # Ao mover uma ação para um grupo fechado, revele o destino selecionado.
+                    if p["recolhido"] and not destino_valido(p, self.bloco):
+                        p["recolhido"] = False
+                    card.configurar_grupo(p)
+                    if p["recolhido"]:
+                        continue
                 for k in RAMOS.get(p["tipo"], ()):
                     filhos = trilhos + [57 + len(trilhos) * 20]
                     qtd = len(p[k])
                     faixa(
                         p[k],
                         ROTULOS[k]
+                        if k == "acoes"
+                        else ROTULOS[k]
                         + "    ·    "
                         + ("1 ação" if qtd == 1 else f"{qtd} ações"),
                         filhos,
@@ -410,6 +490,8 @@ class Arvore:
                     montar(p[k], filhos)
 
         montar(self.passos, [])
+        if len(self.cards) < n:
+            self.contagem.setText(f"{len(self.cards)} de {n} passos")
         if not n:
             l.addSpacing(52)
             l.addWidget(label("Comece com uma ação", "heading"), 0, Qt.AlignCenter)
@@ -438,7 +520,10 @@ class Arvore:
         p = self.bloco[self.i]
         p[k] = valor
         self.marcado.detalhe = self.detalhe(p)
-        self.marcado.setToolTip(self.marcado.detalhe)
+        if k == "titulo":
+            self.marcado.atualizar_titulo(p)
+        else:
+            self.marcado.setToolTip(self.marcado.detalhe)
         self.marcado.update()
         self.alterado()
 

@@ -4,6 +4,7 @@ import re
 from decimal import Decimal, InvalidOperation
 
 NOVOS = {
+    "group": "Atividades",
     "nfe": "Para cada NF-e",
     "until": "Aguardar elemento aparecer",
     "exists": "Verificar elemento",
@@ -12,8 +13,18 @@ NOVOS = {
     "each": "Para cada",
     "window": "Controlar janela",
 }
-RAMOS = {"if": ("entao", "senao"), "each": ("corpo",), "nfe": ("corpo",)}
-ROTULOS = {"entao": "Então", "senao": "Senão", "corpo": "Repetir"}
+RAMOS = {
+    "group": ("acoes",),
+    "if": ("entao", "senao"),
+    "each": ("corpo",),
+    "nfe": ("corpo",),
+}
+ROTULOS = {
+    "acoes": "Adicionar ao grupo",
+    "entao": "Então",
+    "senao": "Senão",
+    "corpo": "Repetir",
+}
 OPERADORES = [
     "Igual a",
     "Diferente de",
@@ -35,6 +46,7 @@ MAX_NIVEL = 8
 
 def criar(tipo):
     return {
+        "group": dict(tipo=tipo, titulo="Atividades", recolhido=False, acoes=[]),
         "until": dict(
             tipo=tipo, texto="", area=None, segundos=20, nome="encontrado", parar=True
         ),
@@ -54,6 +66,19 @@ def iterar(passos):
         yield p
         for k in RAMOS.get(p["tipo"], ()):
             yield from iterar(p[k])
+
+
+def sem_grupos(passos):
+    """Percorre o nível lógico, preservando os limites de condições e laços."""
+    for p in passos:
+        if p["tipo"] == "group":
+            yield from sem_grupos(p["acoes"])
+        else:
+            yield p
+
+
+def titulo_grupo(p):
+    return p["titulo"].strip() or NOVOS["group"]
 
 
 def por_linha(passos):
@@ -92,6 +117,10 @@ def validar_novo(p, completo, erro):
                 erro("Limite de tempo inválido.")
         elif type(v) != type(padrao) or (isinstance(v, str) and len(v) > 4096):
             erro("Propriedade inválida.")
+    if t == "group" and (
+        len(p["titulo"]) > 100 or any(c in p["titulo"] for c in "\r\n\x00")
+    ):
+        erro("Use até 100 caracteres em uma linha para o nome do grupo.")
     if t == "if" and p["operador"] not in OPERADORES:
         erro("Comparação inválida.")
     if t == "each" and p["fonte"] not in ("planilha", "lista"):
@@ -110,15 +139,6 @@ def validar_novo(p, completo, erro):
     if t == "nfe":
         if not p["texto"].strip() or not p["area"]:
             erro("Informe a mensagem de sucesso e delimite a área de confirmação.")
-        if not p["corpo"] or not isinstance(p["corpo"][-1], dict):
-            erro("Inclua os passos do lançamento e termine com a confirmação.")
-        fim = p["corpo"][-1]
-        if fim.get("tipo") not in ("ocr", "click") and not (
-            fim.get("tipo") == "key" and fim.get("tecla") == "Enter"
-        ):
-            erro(
-                "O último passo do bloco deve clicar em confirmar ou pressionar Enter."
-            )
     if t == "each" and not p["corpo"]:
         erro("Adicione ações ao bloco Repetir.")
     if t == "if" and not (p["entao"] or p["senao"]):

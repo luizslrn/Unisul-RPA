@@ -11,16 +11,21 @@ from unisul_rpa import criar_app, Editor
 def teste():
     app = criar_app()
     e = Editor()
-    e.resize(1440, 940)
+    e.resize(1000, 620)
     e.show()
     QTest.qWait(100)
     assert e.windowTitle().startswith("Unisul RPA")
     assert not e.windowIcon().isNull()
     assert not e.windowIcon().pixmap(32, 32).isNull()
     for largura, altura in ((1920, 1020), (920, 600), (1366, 768)):
+        # Alguns gerenciadores de janelas X11 limitam a janela ao monitor.
+        if app.platformName() == "xcb":
+            tela = e.screen().availableGeometry()
+            largura = min(largura, max(e.minimumWidth(), tela.width() - 32))
+            altura = min(altura, max(e.minimumHeight(), tela.height() - 60))
         e.resize(largura, altura)
-        QTest.qWait(80)
-        assert e.width() == largura
+        QTest.qWait(150)
+        assert e.width() == largura, (e.width(), largura, e.isMaximized())
         assert e.nome.width() > 240
         assert (
             e.demo.width() >= e.demo.fontMetrics().horizontalAdvance(e.demo.text()) + 40

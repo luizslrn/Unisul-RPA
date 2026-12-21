@@ -78,7 +78,16 @@ def ensaio(pasta):
         ],
     )
     lote = Lote(plan)
-    job = Execucao([p], lote.dados, lote=lote)
+    p["corpo"] = [
+        dict(
+            novo("group"),
+            titulo="Confirmar documento",
+            recolhido=True,
+            acoes=p["corpo"],
+        )
+    ]
+    grupo = dict(novo("group"), titulo="Lançamentos", recolhido=True, acoes=[p])
+    job = Execucao([grupo], lote.dados, lote=lote)
     fim = []
     job.fim.connect(lambda ok, m: fim.append((ok, m)))
     job.iniciar(0.1)

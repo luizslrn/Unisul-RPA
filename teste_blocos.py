@@ -68,6 +68,19 @@ def teste():
     arrastar(e.cards[1], faixa(e.passos))
     assert e.passos[1]["corpo"][0]["tipo"] == "key", e.passos
     assert not e.transferir((e.passos, 1), e.passos[1]["corpo"], 0)
+    e.escolher(-1)
+    e.adicionar("group")
+    grupo = e.passos[-1]
+    e.nome_grupo.setText("Etapa de teste")
+    QTest.mouseClick(e.marcado.seta, Qt.LeftButton)
+    QTest.qWait(150)
+    assert grupo["recolhido"]
+    antes = e.passos[1]
+    arrastar(e.cards[2], e.cards[-1])
+    assert not grupo["recolhido"] and grupo["acoes"] == [antes], e.passos
+    assert not e.transferir((e.passos, 1), antes["corpo"], 0)
+    QTest.mouseClick(e.cards[2].seta, Qt.LeftButton)
+    assert grupo["recolhido"]
     with tempfile.TemporaryDirectory() as pasta:
         path = str(Path(pasta) / "teste.json")
         original = e.passos
