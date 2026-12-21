@@ -1,4 +1,4 @@
-# Unisul RPA 0.5
+# Unisul RPA 0.6
 
 Editor visual em português para Linux com X11. Tem um inicializador para Windows, ainda sem validação nesse sistema. O Unisul RPA roda na máquina em que você abre o aplicativo. Para controlar janelas do Linux, instale-o dentro da VM Linux.
 
@@ -12,6 +12,25 @@ Extraia o ZIP em uma pasta nova. No Windows, abra **iniciar.bat**. No Linux, abr
 - Use **Ctrl+F** para buscar uma ação por nome, inclusive sem acentos. Clique para inserir depois do passo selecionado ou arraste para a posição desejada. **Ctrl+N**, **Ctrl+O** e **Ctrl+S** criam, abrem e salvam fluxos.
 - A linha destacada em vermelho indica o passo selecionado. Os recuos mostram quais ações pertencem a cada ramo. Edite no painel **Propriedades** e use o menu de três pontos ao lado do número para mover ou excluir.
 - Para abrir um fluxo antigo, use **Abrir** e escolha seu JSON. Preserve a planilha e os avisos de pendência da versão anterior. Se o arquivo de dados mudou de pasta, importe-o novamente.
+
+## Editar com o botão direito
+
+Clique com o botão direito em um passo já inserido. O menu atua na linha clicada, mesmo que outra estivesse selecionada. Os mesmos comandos aparecem no menu de três pontos em **Propriedades**.
+
+![Menu de edição de um bloco Se / Senão](exemplos/menu-06.png)
+
+| Comando | Atalho | Resultado |
+|---|---|---|
+| Duplicar | Ctrl+D | Insere uma cópia logo abaixo do passo e mantém a cópia anterior disponível para colar. |
+| Copiar | Ctrl+C | Guarda o passo no editor, com as configurações e todos os passos internos. |
+| Colar | Ctrl+V | Insere uma cópia independente logo depois do passo selecionado. |
+| Excluir passo | Delete | Remove o passo. Se o bloco tiver ações internas, pede confirmação antes de excluir. |
+
+Para colar no fim de um ramo, clique com o botão direito em **Então**, **Senão** ou **Repetir** e escolha **Colar**. Isso funciona inclusive com o ramo vazio. Para colar no fim do fluxo ou em um fluxo novo, use a faixa **Adicionar ao fluxo principal**.
+
+Os atalhos valem quando o foco está na lista de passos. Nos campos de texto, continuam editando o texto. A cópia fica na memória desta janela até copiar outro passo ou fechar o programa. Você pode abrir outro fluxo na mesma janela e colar nele. A planilha de origem não é copiada.
+
+As cópias mantêm os nomes das variáveis, as coordenadas e os caminhos do original. Revise esses dados antes de executar. Cada fluxo aceita apenas um bloco **Para cada NF-e**, no nível principal. Para reutilizar esse bloco, copie-o para um fluxo sem outro laço de planilha.
 
 ## Para cada NF-e
 
@@ -69,7 +88,7 @@ O fluxo **Cadastro com verificação** vem aberto. Mantenha **Usar formulário d
 4. Quando houver **Para cada** de planilha, o fluxo principal roda uma vez e cada bloco desse tipo percorre todas as linhas quando alcançado. A opção antiga **Repetir por registro** fica desativada para evitar repetição dupla. Variáveis definidas no corpo persistem entre iterações. No modo antigo, cada repetição do fluxo inteiro começa com variáveis vazias.
 5. Arraste uma ação ou bloco para a faixa **Então**, **Senão**, **Repetir** ou **Fluxo principal** para colocar no final. Solte sobre a metade superior ou inferior de uma linha para inserir antes ou depois. Também é possível selecionar uma faixa e clicar na ação ou usar o menu de três pontos do passo. Há suporte para até oito níveis e 500 ações. Um bloco não pode entrar dentro de si mesmo.
 
-**Compatibilidade.** A versão 0.5 abre fluxos JSON das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
+**Compatibilidade.** A versão 0.6 abre fluxos JSON do Unisul RPA 0.5 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
 
 ## Controlar uma janela
 
@@ -85,7 +104,7 @@ Exemplo de ordem para uma aplicação externa — **Usar aplicativo → Controla
 
 ## Usar aplicativo
 
-Extraia a versão 0.5 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
+Extraia a versão 0.6 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
 
 **Para um teste rápido**, clique em **Abrir** e selecione `exemplos/abrir-windows.json` (Bloco de Notas) ou `exemplos/abrir-linux.json` (Mousepad). Os dois exemplos têm apenas o passo de abertura. Confira o caminho, clique em **Executar** e confirme. Se o programa não estiver instalado nesse local, escolha outro executável na sua máquina.
 
@@ -158,6 +177,7 @@ Após a instalação no Linux, rode os testes de dados e validação com `.venv/
 
 ```bash
 .venv/bin/python teste_interface.py
+.venv/bin/python teste_menu.py --sessao-isolada
 .venv/bin/python teste_tela.py --sessao-isolada
 .venv/bin/python teste_aplicativo.py --sessao-isolada
 .venv/bin/python teste_blocos.py --sessao-isolada

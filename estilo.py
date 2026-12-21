@@ -190,6 +190,7 @@ QToolTip {color:white;background:#212124;padding:6px;border:none}
 QMenu {background:white;border:1px solid #DFDFE3;padding:5px}
 QMenu::item {padding:7px 24px 7px 12px;border-radius:4px}
 QMenu::item:selected {background:#FFF1F2;color:#BF1420}
+QMenu::item:disabled {color:#95959B;background:white}
 QMenu::separator {height:1px;background:#E6E6EA;margin:5px}
 """.replace("ARROW", '"' + str(LOGO.with_name("seta.svg").as_posix()) + '"')
 

@@ -1,8 +1,10 @@
 """Manipulação visual da árvore. Apenas arrastes internos são aceitos."""
 
-from PySide6.QtCore import QMimeData, Qt, QPoint
-from PySide6.QtGui import QDrag, QPainter, QColor, QPen
-from PySide6.QtWidgets import QApplication, QInputDialog, QPushButton
+from copy import deepcopy
+
+from PySide6.QtCore import QMimeData, QPoint, Qt
+from PySide6.QtGui import QColor, QContextMenuEvent, QDrag, QPainter, QPen
+from PySide6.QtWidgets import QApplication, QInputDialog, QMenu, QPushButton
 
 from estilo import box, label
 from fluxo import NOMES, novo
@@ -59,6 +61,42 @@ class Destino:
         self.indice = indice
         self.soltar = None
         self.setAcceptDrops(True)
+
+    def selecionar_destino(self):
+        editor = self.editor
+        if editor.marcado is not self:
+            editor.escolher(-1 if self.indice is None else self.indice, self.bloco)
+        editor.marcado.setFocus()
+        return editor
+
+    def contextMenuEvent(self, evento):
+        pos = evento.globalPos()
+        if evento.reason() == QContextMenuEvent.Keyboard:
+            pos = self.mapToGlobal(self.rect().center())
+        evento.accept()
+        editor = self.selecionar_destino()
+        editor.menu_passo.popup(pos)
+
+    def keyPressEvent(self, evento):
+        # Os atalhos só valem quando uma linha do fluxo está em foco.
+        tecla = evento.key()
+        ctrl = evento.modifiers() == Qt.ControlModifier
+        comando = None
+        if ctrl and tecla == Qt.Key_V:
+            comando = self.editor.colar
+        elif self.indice is not None:
+            if ctrl and tecla == Qt.Key_D:
+                comando = self.editor.duplicar
+            elif ctrl and tecla == Qt.Key_C:
+                comando = self.editor.copiar
+            elif tecla == Qt.Key_Delete and evento.modifiers() == Qt.NoModifier:
+                comando = self.editor.excluir
+        if comando is None:
+            return super().keyPressEvent(evento)
+        evento.accept()
+        if not evento.isAutoRepeat():
+            self.selecionar_destino()
+            comando()
 
     def dragEnterEvent(self, e):
         if (
@@ -166,6 +204,70 @@ class Faixa(Destino, QPushButton):
 
 
 class Arvore:
+    def criar_menu_passo(self, pai):
+        m = QMenu(pai)
+
+        def item(texto, fn, atalho=None):
+            a = m.addAction(texto)
+            if atalho:
+                a.setShortcut(atalho)
+                a.setShortcutContext(Qt.WidgetShortcut)
+            a.triggered.connect(lambda _=False: fn())
+            return a
+
+        if self.i >= 0:
+            item("Duplicar", self.duplicar, "Ctrl+D")
+            item("Copiar", self.copiar, "Ctrl+C")
+        colar = item("Colar", self.colar, "Ctrl+V")
+        colar.setEnabled(self.copia_passo is not None)
+        m.aboutToShow.connect(lambda: colar.setEnabled(self.copia_passo is not None))
+        if self.i >= 0:
+            m.addSeparator()
+            item("Mover para cima", lambda: self.mover(-1)).setEnabled(self.i > 0)
+            item("Mover para baixo", lambda: self.mover(1)).setEnabled(
+                self.i + 1 < len(self.bloco)
+            )
+            item("Mover para outro bloco", self.mudar_bloco)
+            m.addSeparator()
+            item("Excluir passo", self.excluir, "Del")
+        return m
+
+    def copiar(self):
+        if self.i < 0:
+            return
+        self.copia_passo = deepcopy(self.bloco[self.i])
+        self.estado.setStyleSheet("")
+        self.estado.setText(f"Copiado • {NOMES[self.copia_passo['tipo']]}")
+
+    def duplicar(self):
+        if self.i >= 0:
+            self.adicionar_copia(self.bloco[self.i], "Duplicado")
+
+    def colar(self):
+        if self.copia_passo is not None:
+            self.adicionar_copia(self.copia_passo)
+
+    def adicionar_copia(self, passo, resultado="Colado"):
+        # O bloco fiscal é único por fluxo, inclusive em cópias entre fluxos.
+        fiscais = [p for p in iterar([passo]) if p["tipo"] == "nfe"]
+        if fiscais and (
+            len(fiscais) != 1
+            or passo["tipo"] != "nfe"
+            or self.bloco is not self.passos
+            or por_linha(self.passos)
+        ):
+            self.aviso(
+                "Use um único Para cada NF-e no fluxo principal, sem outro laço de planilha."
+            )
+            return
+        if por_linha([passo]) and any(p["tipo"] == "nfe" for p in iterar(self.passos)):
+            self.aviso("O fluxo com Para cada NF-e já percorre a planilha.")
+            return
+        pos = self.i + 1 if self.i >= 0 else len(self.bloco)
+        if self.transferir(deepcopy(passo), self.bloco, pos):
+            self.estado.setStyleSheet("")
+            self.estado.setText(f"{resultado} • {NOMES[passo['tipo']]}")
+
     def destinos(self):
         def visitar(bloco, prefixo, nivel):
             yield bloco, prefixo or "Fluxo principal", nivel
@@ -178,14 +280,20 @@ class Arvore:
         yield from visitar(self.passos, "", 0)
 
     def transferir(self, origem, destino, pos):
-        adicionando = isinstance(origem, str)
-        p = novo(origem) if adicionando else origem[0][origem[1]]
+        adicionando = isinstance(origem, (str, dict))
+        if isinstance(origem, str):
+            p = novo(origem)
+        elif isinstance(origem, dict):
+            p = origem
+        else:
+            p = origem[0][origem[1]]
         if not destino_valido(p, destino):
             self.estado.setText("Um bloco não pode ser inserido dentro de si mesmo.")
             return False
         nivel = next(n for b, _, n in self.destinos() if b is destino)
         if nivel + altura([p]) > MAX_NIVEL or (
-            adicionando and sum(1 for _ in iterar(self.passos)) >= 500
+            adicionando
+            and sum(1 for _ in iterar(self.passos)) + sum(1 for _ in iterar([p])) > 500
         ):
             self.aviso("O fluxo aceita até 8 níveis de blocos e 500 ações.")
             return False
@@ -198,6 +306,7 @@ class Arvore:
         self.bloco, self.i = destino, pos
         self.alterado()
         self.atualizar()
+        self.marcado.setFocus()
         return True
 
     def adicionar(self, t):
@@ -229,6 +338,8 @@ class Arvore:
             self.transferir((self.bloco, self.i), dest, len(dest))
 
     def excluir(self):
+        if self.i < 0:
+            return
         p = self.bloco[self.i]
         if any(p[k] for k in RAMOS.get(p["tipo"], ())) and not self.confirmar(
             "Excluir bloco", "Excluir também todas as ações dentro deste bloco?"
@@ -238,11 +349,13 @@ class Arvore:
         self.i = min(self.i, len(self.bloco) - 1)
         self.alterado()
         self.atualizar()
+        self.marcado.setFocus()
 
     def escolher(self, i, bloco=None):
         self.bloco = self.passos if bloco is None else bloco
         self.i = i
         self.atualizar()
+        self.marcado.setFocus()
 
     def selecionar_ramo(self, k):
         self.escolher(-1, self.bloco[self.i][k])

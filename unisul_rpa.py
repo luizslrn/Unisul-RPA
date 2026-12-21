@@ -180,7 +180,8 @@ class Editor(Arvore, Propriedades, QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Unisul RPA 0.5[*]  •  Estúdio de automação")
+        self.setWindowTitle("Unisul RPA 0.6[*]  •  Estúdio de automação")
+        self.copia_passo = None
         self.setWindowIcon(icone("logo"))
         geo = QApplication.primaryScreen().availableGeometry()
         self.resize(min(geo.width() - 16, 1440), min(geo.height() - 44, 930))
@@ -765,6 +766,7 @@ class Editor(Arvore, Propriedades, QMainWindow):
         barra.addStretch()
         l.addWidget(titulo)
         if self.i < 0:
+            self.menu_passo = self.criar_menu_passo(painel)
             l.addWidget(label(self.titulos[id(self.bloco)], "heading", True))
             l.addWidget(
                 label(
@@ -780,19 +782,14 @@ class Editor(Arvore, Propriedades, QMainWindow):
         t = p["tipo"]
         l.addWidget(label(NOMES[t], "heading", True))
         barra.addWidget(label(f"Passo {self.posicoes[id(p)] + 1:02}", "step"))
-        barra.addWidget(
-            menu(
-                "",
-                [
-                    ("Mover para cima", lambda: self.mover(-1)),
-                    ("Mover para baixo", lambda: self.mover(1)),
-                    ("Mover para outro bloco", self.mudar_bloco),
-                    (None, None),
-                    ("Excluir passo", self.excluir),
-                ],
-                "Opções do passo",
+        opcoes = botao("", "more", None, "flat", "Opções do passo")
+        self.menu_passo = self.criar_menu_passo(opcoes)
+        opcoes.clicked.connect(
+            lambda: self.menu_passo.popup(
+                opcoes.mapToGlobal(opcoes.rect().bottomLeft())
             )
         )
+        barra.addWidget(opcoes)
         l.addSpacing(5)
         l.addWidget(divisoria())
         l.addSpacing(6)
