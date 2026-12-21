@@ -10,7 +10,7 @@ from executar import Execucao
 from fluxo import novo
 from teste_tela import esperar
 
-TITULO = "Trilha - Ensaio de janela"
+TITULO = "Unisul RPA - Ensaio de janela"
 
 
 def alvo():

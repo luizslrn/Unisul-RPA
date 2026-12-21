@@ -8,9 +8,9 @@ if not exist ".venv\Scripts\python.exe" goto escolher
 ".venv\Scripts\python.exe" -c "%CHECK%" >nul 2>&1
 if not errorlevel 1 goto deps
 echo O ambiente anterior sera preservado.
-set "VENV=.venv-trilha"
-if not exist ".venv-trilha\Scripts\python.exe" goto escolher
-".venv-trilha\Scripts\python.exe" -c "%CHECK%" >nul 2>&1
+set "VENV=.venv-unisul"
+if not exist ".venv-unisul\Scripts\python.exe" goto escolher
+".venv-unisul\Scripts\python.exe" -c "%CHECK%" >nul 2>&1
 if not errorlevel 1 goto deps
 echo Extraia o pacote em uma pasta nova para criar um ambiente compativel.
 goto erro
@@ -50,7 +50,7 @@ if errorlevel 1 goto erro
 copy /y requirements.txt "%VENV%\instalado.txt" >nul
 
 :abrir
-"%PY%" trilha.py
+"%PY%" unisul_rpa.py
 if errorlevel 1 goto erro
 exit /b 0
 :versao

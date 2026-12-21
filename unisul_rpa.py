@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QPoint, Qt, QTimer
-from PySide6.QtGui import QColor, QPainter, QPalette, QPen, QPixmap
+from PySide6.QtGui import QColor, QPainter, QPalette, QPen, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
 
 from aplicativo import abrir_programa, executavel
 from blocos import Acao, Arvore, Destino, Origem
-from estilo import CORES, CSS, botao, box, icone, label
+from estilo import CSS, Alternador, botao, box, icone, label, linha as divisoria, menu
 from executar import OCR, Execucao
 from fluxo import NOMES, TECLAS, expandir, ler, novo, validar
 from janelas import Formulario, Seletor, tabela
@@ -94,36 +94,78 @@ class Cartao(Origem, Destino, QFrame):
         super().__init__()
         self.clicar = clicar
         self.setCursor(Qt.PointingHandCursor)
-        self.setFixedHeight(60)
+        self.setFixedHeight(54)
         self.setObjectName("card")
-        self.setStyleSheet(
-            "QFrame#card{border:1px solid "
-            + ("#3b6fea;background:#f4f7ff" if atual else "#dfe5ef;background:white")
-            + ";border-radius:11px} QFrame#card:hover{border-color:#789df0}"
-        )
-        from PySide6.QtWidgets import QHBoxLayout
+        self.ativo = atual
+        self.numero = f"{indice + 1:02}"
+        self.titulo = NOMES[p["tipo"]]
+        self.detalhe = resumo(p)
+        self.setAccessibleName(f"Passo {self.numero}, {self.titulo}")
+        self.setAttribute(Qt.WA_Hover)
+        self.setFocusPolicy(Qt.TabFocus)
 
-        l = QHBoxLayout(self)
-        l.setContentsMargins(14, 6, 16, 6)
-        l.setSpacing(13)
-        t = p["tipo"]
-        img = label("")
-        img.setAlignment(Qt.AlignCenter)
-        img.setFixedSize(38, 38)
-        img.setStyleSheet(f"background:#16{CORES[t][1:]};border-radius:9px")
-        img.setPixmap(icone(t, n=22).pixmap(22, 22))
-        l.addWidget(img)
-        txt, lay = box(gap=1)
-        lay.addWidget(label(NOMES[t], "title"))
-        self.detalhe = label(curto(resumo(p)), "sub")
-        self.detalhe.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
-        lay.addWidget(self.detalhe)
-        l.addWidget(txt, 1)
-        l.addWidget(
-            label(f"{indice + 1:02}", "pill" if atual else "section"),
-            0,
-            Qt.AlignVCenter,
+    def keyPressEvent(self, event):
+        if event.key() in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
+            self.clicar()
+        else:
+            super().keyPressEvent(event)
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        w, h = self.width(), self.height()
+        p.fillRect(
+            self.rect(),
+            QColor(
+                "#FFF1F2"
+                if self.ativo
+                else "#F6F6F7"
+                if self.underMouse() or self.hasFocus()
+                else "white"
+            ),
         )
+        p.setPen(QColor("#EBEBED"))
+        p.drawLine(0, h - 1, w, h - 1)
+        if self.ativo:
+            p.fillRect(0, 0, 3, h, QColor("#DC1626"))
+        self.guias(p)
+        fonte = p.font()
+        fonte.setPixelSize(12)
+        fonte.setWeight(fonte.Weight.DemiBold if self.ativo else fonte.Weight.Medium)
+        p.setFont(fonte)
+        p.setPen(QColor("#CD1222" if self.ativo else "#77777D"))
+        p.drawText(0, 0, 54, h, Qt.AlignCenter, self.numero)
+        x = 56 + 20 * len(self.trilhos)
+        estreito = w < 515 + 18 * len(self.trilhos)
+        col = max(280 + 20 * len(self.trilhos), int(w * 0.46))
+        fonte.setPixelSize(14 if w > 565 else 13)
+        fonte.setWeight(fonte.Weight.DemiBold)
+        p.setFont(fonte)
+        p.setPen(QColor("#B7101E" if self.ativo else "#202024"))
+        alinhamento = Qt.AlignVCenter | Qt.AlignLeft
+        largura = max(0, (w if estreito else col) - x - 12)
+        p.drawText(
+            x,
+            5 if estreito else 0,
+            largura,
+            22 if estreito else h,
+            alinhamento,
+            p.fontMetrics().elidedText(self.titulo, Qt.ElideRight, largura),
+        )
+        fonte.setPixelSize(12 if estreito else 13)
+        fonte.setWeight(fonte.Weight.Normal)
+        p.setFont(fonte)
+        p.setPen(QColor("#5E5E65"))
+        cx = x if estreito else col
+        largura = max(0, w - cx - 14)
+        p.drawText(
+            cx,
+            26 if estreito else 0,
+            largura,
+            22 if estreito else h,
+            alinhamento,
+            p.fontMetrics().elidedText(self.detalhe, Qt.ElideRight, largura),
+        )
+        p.end()
 
     def mouseReleaseEvent(self, e):
         if e.button() == Qt.LeftButton and not getattr(self, "arrastando", False):
@@ -138,10 +180,10 @@ class Editor(Arvore, Propriedades, QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Trilha 0.4[*]  •  Estúdio de automação")
-        self.setWindowIcon(icone("logo", "#285deb", 44))
+        self.setWindowTitle("Unisul RPA 0.5[*]  •  Estúdio de automação")
+        self.setWindowIcon(icone("logo"))
         geo = QApplication.primaryScreen().availableGeometry()
-        self.resize(min(geo.width() - 16, 1230), min(geo.height() - 44, 845))
+        self.resize(min(geo.width() - 16, 1440), min(geo.height() - 44, 930))
         self.setMinimumSize(920, 590)
         self.ocupado = self.sujo = False
         self.arquivo = None
@@ -150,31 +192,49 @@ class Editor(Arvore, Propriedades, QMainWindow):
         self.form = None
         raiz, layout = box(gap=0)
         self.setCentralWidget(raiz)
-        topo, barra = box(True, (22, 13, 20, 13), 10, "top")
+        topo, barra = box(True, (22, 14, 23, 14), 5, "top")
         brand = label("")
-        brand.setPixmap(icone("logo", "white", 28).pixmap(28, 28))
-        brand.setStyleSheet("background:#295cda;padding:4px;border-radius:10px")
+        brand.setPixmap(icone("logo").pixmap(36, 36))
         barra.addWidget(brand)
-        barra.addWidget(label("Trilha", "brand"))
-        barra.addSpacing(10)
-        barra.addWidget(label("Estúdio de automação", "hint"))
-        barra.addStretch()
-        for s, ic, f in [
-            ("Novo", "plus", self.novo),
-            ("Abrir", "open", self.abrir),
-            ("Salvar", "save", self.salvar),
+        barra.addSpacing(3)
+        barra.addWidget(label("UNISUL", "brand"))
+        barra.addWidget(label("RPA", "rpa"))
+        barra.addSpacing(19)
+        barra.addWidget(divisoria(True))
+        barra.addSpacing(9)
+        for texto, fn, atalho in [
+            ("Novo", self.novo, "Ctrl+N"),
+            ("Abrir", self.abrir, "Ctrl+O"),
+            ("Salvar", self.salvar, "Ctrl+S"),
         ]:
-            barra.addWidget(botao(" " + s, ic, f, "flat"))
-        barra.addSpacing(5)
-        self.run = botao(" Executar", "run", self.executar, "primary")
+            b = botao(texto, None, fn, "flat", texto + " (" + atalho + ")")
+            b.setShortcut(atalho)
+            barra.addWidget(b)
+        barra.addWidget(
+            menu(
+                "Exemplos",
+                [
+                    ("Exemplo simples", self.exemplo),
+                    ("Exemplo com decisão", self.exemplo_logica),
+                    ("Notas fiscais", self.exemplo_notas),
+                ],
+            )
+        )
+        barra.addStretch()
+        self.demo = Alternador("Usar formulário de teste")
+        self.demo.setToolTip("Abre o formulário local e limita a automação a ele.")
+        self.demo.clicked.connect(self.trocar_demo)
+        barra.addWidget(self.demo)
+        barra.addSpacing(16)
+        self.run = botao("Executar", "run", self.executar, "primary")
         barra.addWidget(self.run)
         layout.addWidget(topo)
         corpo, main = box(True, gap=0)
         layout.addWidget(corpo, 1)
         self.esquerda = rolagem()
-        self.esquerda.setFixedWidth(257)
+        self.esquerda.setFixedWidth(255)
         main.addWidget(self.esquerda)
-        centro, self.meio = box(False, (22, 17, 22, 0), 8, "central")
+        centro, self.meio = box(False, (23, 18, 19, 0), 17, "central")
         main.addWidget(centro, 1)
         titulo, linha = box(True, gap=5)
         self.nome = QLineEdit()
@@ -182,33 +242,51 @@ class Editor(Arvore, Propriedades, QMainWindow):
         self.nome.setObjectName("name")
         self.nome.setPlaceholderText("Nome do fluxo")
         self.nome.textEdited.connect(self.alterado)
+        self.nome.textEdited.connect(self.nome.setToolTip)
+        self.nome.editingFinished.connect(lambda: self.nome.setCursorPosition(0))
         linha.addWidget(self.nome, 1)
-        self.contagem = label("", "sub")
+        self.contagem = label("", "count")
         linha.addWidget(self.contagem)
+        linha.addSpacing(6)
         self.meio.addWidget(titulo)
-        self.demo = QCheckBox("Usar formulário de teste")
-        self.demo.setToolTip("Abre o formulário local e limita a automação a ele.")
-        self.demo.clicked.connect(self.trocar_demo)
-        self.meio.addWidget(self.demo)
         self.lista = rolagem()
         self.meio.addWidget(self.lista, 1)
         self.direita = rolagem()
-        self.direita.setFixedWidth(316)
+        self.direita.setFixedWidth(324)
         main.addWidget(self.direita)
         base, rodape = box(True, (19, 4, 15, 4), 12, "foot")
-        self.estado = label("●   Pronto", "green")
+        self.estado = label("Pronto", "green")
         self.estado.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         rodape.addWidget(self.estado, 1)
         rodape.addWidget(label("Segure Esc para parar", "sub"))
+        rodape.addWidget(divisoria(True))
         rodape.addWidget(botao(" Variáveis", "set", self.ver_variaveis, "flat"))
         rodape.addWidget(botao(" Histórico", "log", self.historico, "flat"))
         layout.addWidget(base)
         self.exemplo_logica()
+        QShortcut("Ctrl+F", self, activated=self.buscar_acao)
+        self.setFocus()
+
+    def buscar_acao(self):
+        self.esquerda.ensureWidgetVisible(self.busca)
+        self.busca.setFocus()
+        self.busca.selectAll()
+
+    def resizeEvent(self, evento):
+        super().resizeEvent(evento)
+        if not hasattr(self, "contagem"):
+            return
+        compacto = self.width() < 1080
+        self.contagem.setVisible(not compacto)
+        self.esquerda.setFixedWidth(232 if compacto else 255)
+        self.direita.setFixedWidth(292 if compacto else 324)
+        self.nome.setStyleSheet("QLineEdit#name {font-size:18px}" if compacto else "")
+        self.meio.setContentsMargins(*((12, 12, 9, 0) if compacto else (23, 18, 19, 0)))
 
     def aviso(self, texto):
         m = QMessageBox(self)
         m.setTextFormat(Qt.PlainText)
-        m.setWindowTitle("Trilha")
+        m.setWindowTitle("Unisul RPA")
         m.setText(str(texto))
         m.exec()
 
@@ -240,6 +318,8 @@ class Editor(Arvore, Propriedades, QMainWindow):
         self.resultados = {}
         self.logs = []
         self.nome.setText(nome)
+        self.nome.setCursorPosition(0)
+        self.nome.setToolTip(nome)
         self.passos, self.arquivo, self.dados = passos, arquivo, dados
         self.todos = todos
         self.demo.setChecked(demo)
@@ -249,7 +329,7 @@ class Editor(Arvore, Propriedades, QMainWindow):
         self.setWindowModified(False)
         self.lateral()
         self.atualizar()
-        self.estado.setText("●   Pronto")
+        self.estado.setText("Pronto")
         self.estado.setStyleSheet("")
 
     def novo(self):
@@ -300,7 +380,7 @@ class Editor(Arvore, Propriedades, QMainWindow):
             )
             self.sujo = False
             self.setWindowModified(False)
-            self.estado.setText("●   Fluxo salvo")
+            self.estado.setText("Fluxo salvo")
         except Exception as exc:
             self.aviso(exc)
 
@@ -360,34 +440,101 @@ class Editor(Arvore, Propriedades, QMainWindow):
         self.lateral()
         self.propriedades()
 
+    def exemplo_notas(self):
+        if self.continuar():
+            d = json.loads((EXEMPLO.parent / "notas.json").read_text(encoding="utf-8"))
+            self.definir(
+                d["nome"], d["passos"], False, EXEMPLO.parent / "notas.xlsx", False
+            )
+
     def lateral(self):
-        painel, l = box(False, (14, 17, 13, 13), 2, "side")
+        painel, l = box(False, (15, 23, 14, 20), 0, "side")
+
+        def secao(texto, estilo="section"):
+            w = label(texto, estilo)
+            w.setContentsMargins(9, 0, 0, 0)
+            l.addWidget(w)
+            return w
+
+        secao("Ações", "heading")
+        l.addSpacing(15)
+        self.busca = busca = QLineEdit()
+        busca.setToolTip("Buscar ação (Ctrl+F)")
+        busca.setPlaceholderText("Buscar ação")
+        busca.setObjectName("search")
+        busca.setClearButtonEnabled(True)
+        busca.addAction(icone("search", "#77777E"), QLineEdit.LeadingPosition)
+        busca.setAccessibleName("Buscar ação")
+        l.addWidget(busca)
+        grupos = []
         for titulo, grupo in [
             ("TELA E JANELAS", ("app", "window", "until", "exists", "ocr", "click")),
             ("LÓGICA", ("if", "each", "nfe", "set")),
             ("ENTRADA E TEMPO", ("fill", "key", "select", "wait")),
         ]:
-            l.addWidget(label(titulo, "section"))
+            titulo_widget = secao(titulo)
+            titulo_widget.setContentsMargins(9, 19, 0, 7)
+            botoes = []
             for k in grupo:
-                l.addWidget(Acao(self, k))
-            l.addSpacing(8)
-        l.addWidget(label("DADOS", "section"))
-        l.addSpacing(7)
+                b = Acao(self, k)
+                botoes.append(b)
+                l.addWidget(b)
+            grupos.append((titulo_widget, botoes))
+        vazio = secao("Nenhuma ação encontrada", "hint")
+        vazio.setContentsMargins(9, 14, 0, 12)
+        vazio.hide()
+
+        def filtrar(texto):
+            from tela import normal
+
+            termo = normal(texto.strip()).replace("-", "")
+            termos = {
+                "ocr": "ocr",
+                "until": "ocr esperar",
+                "exists": "ocr",
+                "app": "abrir programa",
+                "nfe": "nota fiscal notas planilha xml",
+                "each": "planilha repetir loop",
+                "if": "if else condição",
+                "fill": "digitar colar texto",
+            }
+            tem_resultado = False
+            for titulo, botoes in grupos:
+                encontrado = False
+                for bot in botoes:
+                    mostrar = termo in normal(
+                        bot.text() + " " + termos.get(bot.origem, "")
+                    ).replace("-", "")
+                    bot.setVisible(mostrar)
+                    encontrado |= mostrar
+                titulo.setVisible(encontrado)
+                tem_resultado |= encontrado
+            vazio.setVisible(not tem_resultado)
+
+        busca.textChanged.connect(filtrar)
+        l.addSpacing(21)
+        l.addWidget(divisoria())
+        l.addSpacing(18)
+        secao("PLANILHA")
+        l.addSpacing(6)
         if self.arquivo:
-            a, r = box(True, gap=2)
+            a, r = box(True, (9, 0, 2, 0), 2)
             r.addWidget(
-                botao(" " + curto(self.arquivo.name, 14), "table", self.amostra, "flat")
+                botao(
+                    " " + curto(self.arquivo.name, 20),
+                    "table",
+                    self.amostra,
+                    "file",
+                    self.arquivo.name,
+                )
             )
             r.addStretch()
             r.addWidget(
                 botao("", "close", self.remover_dados, "flat", "Remover planilha")
             )
             l.addWidget(a)
-            l.addWidget(
-                label(
-                    f"{len(self.dados)} registros  ·  {len(self.dados[0])} colunas",
-                    "sub",
-                )
+            secao(
+                f"{len(self.dados)} registros  ·  {len(self.dados[0])} colunas", "sub"
             )
             c = QCheckBox("Repetir por registro")
             self.repetir = c
@@ -409,9 +556,6 @@ class Editor(Arvore, Propriedades, QMainWindow):
             )
         )
         l.addStretch()
-        l.addSpacing(8)
-        l.addWidget(botao(" Exemplo com decisão", "if", self.exemplo_logica, "accent"))
-        l.addWidget(botao(" Exemplo simples", "demo", self.exemplo, "flat"))
         substituir(self.esquerda, painel)
 
     def simular_notas(self, marca):
@@ -460,7 +604,7 @@ class Editor(Arvore, Propriedades, QMainWindow):
 
     def dialogo(self, titulo, conteudo):
         d = QDialog(self)
-        d.setWindowTitle("Trilha")
+        d.setWindowTitle("Unisul RPA")
         d.resize(600, 380)
         l = QVBoxLayout(d)
         l.setContentsMargins(20, 20, 20, 20)
@@ -500,7 +644,7 @@ class Editor(Arvore, Propriedades, QMainWindow):
                 return "Campo Nome   ·   Teste"
             if p["tipo"] == "ocr" and not p["area"]:
                 return curto(p["texto"], 22) + "   ·   OCR local"
-        return curto(resumo(p))
+        return resumo(p)
 
     def escolher_programa(self):
         windows = sys.platform == "win32"
@@ -527,7 +671,7 @@ class Editor(Arvore, Propriedades, QMainWindow):
             ):
                 return
             nome = abrir_programa(str(path))
-            self.estado.setText("●   Abertura solicitada • " + nome)
+            self.estado.setText("Abertura solicitada • " + nome)
             self.estado.setStyleSheet("")
         except (OSError, RuntimeError, ValueError) as exc:
             self.aviso(exc)
@@ -615,9 +759,11 @@ class Editor(Arvore, Propriedades, QMainWindow):
         l.addWidget(info)
 
     def propriedades(self):
-        painel, l = box(False, (19, 23, 18, 20), 10, "right")
-        l.addWidget(label("PROPRIEDADES", "section"))
-        l.addSpacing(3)
+        painel, l = box(False, (21, 18, 20, 22), 10, "right")
+        titulo, barra = box(True, gap=6)
+        barra.addWidget(label("PROPRIEDADES", "section"))
+        barra.addStretch()
+        l.addWidget(titulo)
         if self.i < 0:
             l.addWidget(label(self.titulos[id(self.bloco)], "heading", True))
             l.addWidget(
@@ -633,18 +779,23 @@ class Editor(Arvore, Propriedades, QMainWindow):
         p = self.bloco[self.i]
         t = p["tipo"]
         l.addWidget(label(NOMES[t], "heading", True))
-        a, r = box(True, gap=1)
-        r.addWidget(label(f"Passo {self.posicoes[id(p)] + 1:02}", "sub"))
-        r.addStretch()
-        for nome, fn, dica in [
-            ("up", lambda: self.mover(-1), "Mover para cima"),
-            ("down", lambda: self.mover(1), "Mover para baixo"),
-            ("move", self.mudar_bloco, "Mover para outro bloco"),
-            ("remove", self.excluir, "Excluir passo"),
-        ]:
-            b = botao("", nome, fn, "flat", dica)
-            r.addWidget(b)
-        l.addWidget(a)
+        barra.addWidget(label(f"Passo {self.posicoes[id(p)] + 1:02}", "step"))
+        barra.addWidget(
+            menu(
+                "",
+                [
+                    ("Mover para cima", lambda: self.mover(-1)),
+                    ("Mover para baixo", lambda: self.mover(1)),
+                    ("Mover para outro bloco", self.mudar_bloco),
+                    (None, None),
+                    ("Excluir passo", self.excluir),
+                ],
+                "Opções do passo",
+            )
+        )
+        l.addSpacing(5)
+        l.addWidget(divisoria())
+        l.addSpacing(6)
 
         def combo(titulo, itens, idx, fn):
             l.addWidget(label(titulo, "title"))
@@ -730,16 +881,6 @@ class Editor(Arvore, Propriedades, QMainWindow):
                     r.addWidget(w)
                 l.addWidget(a)
             l.addWidget(botao(" Testar sem clicar", "target", self.testar))
-            info, il = box(False, 12, 5, "info")
-            il.addWidget(label("OCR local", "title"))
-            il.addWidget(
-                label(
-                    "Arraste sobre as palavras desejadas. A cada execução, o Trilha procura esse texto na área de busca.",
-                    "hint",
-                    True,
-                )
-            )
-            l.addWidget(info)
         elif t == "click":
             l.addWidget(label(self.detalhe(p), "hint"))
             l.addWidget(
@@ -843,7 +984,7 @@ class Editor(Arvore, Propriedades, QMainWindow):
                     "Nada reconhecido. Selecione somente as palavras ou digite o texto."
                 )
             self.valor.setText(texto)
-            self.estado.setText("●   Texto lido • confira o resultado")
+            self.estado.setText("Texto lido • confira o resultado")
 
         self.aguardar(OCR.submit(reconhecer, img.copy(*v), True), feito)
 
@@ -918,7 +1059,7 @@ class Editor(Arvore, Propriedades, QMainWindow):
                 if not captura().rect().contains(centro):
                     raise ValueError("Ajuste fora da tela.")
                 pin = QPainter(img)
-                pin.setPen(QPen(QColor("#245af0"), 2))
+                pin.setPen(QPen(QColor("#D71928"), 2))
                 pin.drawRect(ret.adjusted(-3, -3, 3, 3))
                 pin.setPen(QPen(QColor("#dc3030"), 3))
                 pin.drawEllipse(pos, 5, 5)
@@ -1035,8 +1176,8 @@ class Editor(Arvore, Propriedades, QMainWindow):
         self.logs = self.job.historico + [msg]
         self.resultados = dict(self.job.variaveis)
         self.voltar()
-        self.estado.setText(("●   " if ok else "⚠   ") + msg)
-        self.estado.setStyleSheet("color:" + ("#007565" if ok else "#b43c2b"))
+        self.estado.setText(("" if ok else "⚠   ") + msg)
+        self.estado.setStyleSheet("color:" + ("#252528" if ok else "#BE1320"))
         if not ok:
             self.aviso(msg)
         elif registros is not None:
@@ -1058,13 +1199,17 @@ class Editor(Arvore, Propriedades, QMainWindow):
 
 def criar_app():
     app = QApplication(sys.argv)
+    app.setApplicationName("Unisul RPA")
+    app.setWindowIcon(icone("logo"))
     app.setStyle("Fusion")
     app.styleHints().setColorScheme(Qt.ColorScheme.Light)
     pal = app.palette()
     pal.setColor(QPalette.Window, QColor("white"))
     pal.setColor(QPalette.Base, QColor("white"))
-    pal.setColor(QPalette.Text, QColor("#19283f"))
-    pal.setColor(QPalette.Highlight, QColor("#295cda"))
+    pal.setColor(QPalette.Text, QColor("#19191C"))
+    pal.setColor(QPalette.PlaceholderText, QColor("#78787D"))
+    pal.setColor(QPalette.HighlightedText, QColor("white"))
+    pal.setColor(QPalette.Highlight, QColor("#D71928"))
     app.setPalette(pal)
     app.setStyleSheet(CSS)
     app.setQuitOnLastWindowClosed(False)
@@ -1078,7 +1223,7 @@ if __name__ == "__main__":
     ):
         QMessageBox.warning(
             None,
-            "Trilha",
+            "Unisul RPA",
             "Use uma sessão Linux X11/Xorg para permitir captura e automação da tela.",
         )
         sys.exit(1)

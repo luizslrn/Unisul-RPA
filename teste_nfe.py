@@ -14,7 +14,7 @@ from executar import Execucao
 from fluxo import ler, novo
 from notas import Lote
 from teste_tela import esperar
-from trilha import Editor, criar_app
+from unisul_rpa import Editor, criar_app
 
 
 def ensaio(pasta):

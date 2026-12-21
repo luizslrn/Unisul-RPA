@@ -133,7 +133,7 @@ class Propriedades:
             )
             tempo()
             dica(
-                "Só entram IDs com NumNota e Registro vazio. Termine o bloco com o clique de confirmação ou Enter. O Trilha aguarda a mensagem acima e salva o XLSX antes do próximo ID."
+                "Só entram IDs com NumNota e Registro vazio. Termine o bloco com o clique de confirmação ou Enter. O Unisul RPA aguarda a mensagem acima e salva o XLSX antes do próximo ID."
             )
             l.addWidget(
                 botao(
@@ -233,5 +233,5 @@ class Propriedades:
             dica(
                 "O resultado será sim ou não. Use a variável em Se / Senão."
                 if t == "exists"
-                else "Desmarque a opção para seguir com o valor não ao esgotar o tempo. Se o texto aparecer, o resultado será sim."
+                else "Se o texto aparecer, o resultado será “sim”. Ao esgotar o tempo, o fluxo para ou segue com “não”, conforme a opção acima."
             )

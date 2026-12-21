@@ -1,14 +1,14 @@
 """Manipulação visual da árvore. Apenas arrastes internos são aceitos."""
 
-from PySide6.QtCore import QMimeData, QSize, Qt
-from PySide6.QtGui import QDrag
+from PySide6.QtCore import QMimeData, Qt, QPoint
+from PySide6.QtGui import QDrag, QPainter, QColor, QPen
 from PySide6.QtWidgets import QApplication, QInputDialog, QPushButton
 
-from estilo import box, icone, label
+from estilo import box, label
 from fluxo import NOMES, novo
 from logica import MAX_NIVEL, RAMOS, ROTULOS, altura, destino_valido, iterar, por_linha
 
-MIME = "application/x-trilha-passo"
+MIME = "application/x-unisul-passo"
 
 
 class Origem:
@@ -32,7 +32,7 @@ class Origem:
             self.setDown(False)
         d = QDrag(self)
         m = QMimeData()
-        m.setData(MIME, b"trilha")
+        m.setData(MIME, b"unisul")
         d.setMimeData(m)
         d.setPixmap(
             self.grab().scaledToWidth(min(215, self.width()), Qt.SmoothTransformation)
@@ -43,12 +43,10 @@ class Origem:
 
 class Acao(Origem, QPushButton):
     def __init__(self, editor, tipo):
-        super().__init__("  " + NOMES[tipo])
+        super().__init__(NOMES[tipo])
         self.origem = tipo
         self.editor = editor
         self.setObjectName("item")
-        self.setIcon(icone(tipo))
-        self.setIconSize(QSize(18, 18))
         self.setCursor(Qt.PointingHandCursor)
         self.clicked.connect(lambda: editor.adicionar(tipo))
         self.setToolTip("Clique para inserir ou arraste para o fluxo.")
@@ -59,7 +57,7 @@ class Destino:
         self.editor = editor
         self.bloco = bloco
         self.indice = indice
-        self.normal = self.styleSheet()
+        self.soltar = None
         self.setAcceptDrops(True)
 
     def dragEnterEvent(self, e):
@@ -75,15 +73,8 @@ class Destino:
         return self.indice + int(e.position().y() >= self.height() / 2)
 
     def dragMoveEvent(self, e):
-        if self.indice is None:
-            self.setStyleSheet(
-                "QPushButton {background:#d9e9ff;color:#184bbe;border:2px dashed #4276dc;border-radius:6px}"
-            )
-        else:
-            borda = "top" if self.posicao(e) == self.indice else "bottom"
-            self.setStyleSheet(
-                self.normal + "QFrame#card{border-" + borda + ":3px solid #295cda}"
-            )
+        self.soltar = self.posicao(e)
+        self.update()
         lista = self.editor.lista
         y = self.mapTo(lista.viewport(), e.position().toPoint()).y()
         barra = lista.verticalScrollBar()
@@ -94,36 +85,84 @@ class Destino:
         e.acceptProposedAction()
 
     def dragLeaveEvent(self, e):
-        self.setStyleSheet(self.normal)
+        self.soltar = None
+        self.update()
         e.accept()
 
     def dropEvent(self, e):
-        self.setStyleSheet(self.normal)
+        self.soltar = None
+        self.update()
         origem = e.source()
         if getattr(origem, "editor", None) is self.editor and self.editor.transferir(
             origem.origem, self.bloco, self.posicao(e)
         ):
             e.acceptProposedAction()
 
+    def guias(self, p):
+        p.setPen(QPen(QColor("#DADADD"), 1))
+        for x in self.trilhos:
+            p.drawLine(x, 0, x, self.height())
+        if self.soltar is not None:
+            p.setPen(QPen(QColor("#DB1726"), 3))
+            y = 1 if self.soltar == self.indice else self.height() - 2
+            p.drawLine(0, y, self.width(), y)
+
 
 class Faixa(Destino, QPushButton):
-    def __init__(self, editor, bloco, titulo, cor):
-        super().__init__("＋   " + titulo)
+    def __init__(self, editor, bloco, titulo, trilhos):
+        super().__init__()
+        self.titulo = titulo
+        self.trilhos = trilhos
+        self.setAccessibleName(titulo)
         self.setCursor(Qt.PointingHandCursor)
         self.setToolTip("Solte aqui ou clique e escolha uma ação à esquerda.")
-        self.setFixedHeight(29)
-        ativo = bloco is editor.bloco and editor.i < 0
-        self.setStyleSheet(
-            "QPushButton{text-align:left;padding:3px 10px;background:"
-            + ("#dce9ff" if ativo else "#ffffff")
-            + ";border:1px dashed "
-            + cor
-            + ";color:"
-            + cor
-            + ";font-size:12px;border-radius:6px}QPushButton:hover{background:#e9f0ff}"
-        )
+        self.setFixedHeight(39 if not trilhos else 32)
+        self.ativo = bloco is editor.bloco and editor.i < 0
         self.preparar_destino(editor, bloco)
         self.clicked.connect(lambda: editor.escolher(-1, bloco))
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        h = self.height()
+        destaque = (
+            self.ativo
+            or self.underMouse()
+            or self.hasFocus()
+            or self.soltar is not None
+        )
+        p.fillRect(
+            self.rect(),
+            QColor("#FFF0F1" if destaque else "#F9F9FA" if self.trilhos else "#FFFFFF"),
+        )
+        p.setPen(QColor("#EBEBED"))
+        if self.trilhos:
+            p.drawLine(0, h - 1, self.width(), h - 1)
+        cor = QColor("#C31322" if destaque else "#55555C")
+        if self.trilhos:
+            x = self.trilhos[-1] + 15
+            p.setPen(QPen(QColor("#CBCBD0"), 1))
+            p.drawLine(self.trilhos[-1], h // 2, x - 5, h // 2)
+            self.guias(p)
+        else:
+            x = 18
+            self.guias(p)
+        font = p.font()
+        font.setPixelSize(12)
+        font.setWeight(font.Weight.DemiBold)
+        p.setFont(font)
+        p.setPen(cor)
+        mensagem = self.titulo if self.trilhos else "Adicionar ao fluxo principal"
+        p.drawText(
+            self.rect().adjusted(x if self.trilhos else x + 23, 0, -18, 0),
+            Qt.AlignLeft | Qt.AlignVCenter,
+            mensagem,
+        )
+        if destaque or not self.trilhos:
+            centro = QPoint(self.width() - 24 if self.trilhos else 24, h // 2)
+            p.setPen(QPen(cor, 1.5))
+            p.drawLine(centro - QPoint(5, 0), centro + QPoint(5, 0))
+            p.drawLine(centro - QPoint(0, 5), centro + QPoint(0, 5))
+        p.end()
 
 
 class Arvore:
@@ -212,28 +251,23 @@ class Arvore:
         anterior = self.lista.verticalScrollBar().value()
         n = sum(1 for _ in iterar(self.passos))
         self.contagem.setText("1 passo" if n == 1 else f"{n} passos")
-        area, l = box(False, (2, 5, 3, 12), 6, "central")
+        area, coluna = box(False, (0, 0, 4, 18), 0, "central")
+        quadro, l = box(False, (1, 6, 1, 6), 0, "sheet")
+        coluna.addWidget(quadro)
+        coluna.addStretch()
         self.cards = []
         self.titulos = {}
         self.marcado = None
         self.posicoes = {}
 
-        def faixa(bloco, titulo, cor, nivel):
-            f = Faixa(self, bloco, titulo, cor)
+        def faixa(bloco, titulo, trilhos):
+            f = Faixa(self, bloco, titulo, trilhos)
             self.titulos[id(bloco)] = titulo
             if self.bloco is bloco and self.i < 0:
                 self.marcado = f
-            inserir(f, nivel)
+            l.addWidget(f)
 
-        def inserir(w, nivel):
-            if not nivel:
-                l.addWidget(w)
-            else:
-                a, r = box(True, (nivel * 15, 0, 0, 0), 0)
-                r.addWidget(w, 1)
-                l.addWidget(a)
-
-        def montar(bloco, nivel):
+        def montar(bloco, trilhos):
             for i, p in enumerate(bloco):
                 ativo = self.bloco is bloco and self.i == i
                 numero = len(self.cards)
@@ -241,33 +275,38 @@ class Arvore:
                     p, numero, ativo, lambda i=i: self.escolher(i, bloco)
                 )
                 card.origem = (bloco, i)
+                card.trilhos = trilhos
                 card.preparar_destino(self, bloco, i)
-                card.detalhe.setText(self.detalhe(p))
+                card.detalhe = self.detalhe(p)
+                card.setToolTip(card.detalhe)
                 self.cards.append(card)
                 self.posicoes[id(p)] = numero
                 if ativo:
                     self.marcado = card
-                inserir(card, nivel)
+                l.addWidget(card)
                 for k in RAMOS.get(p["tipo"], ()):
-                    cor = {"entao": "#007661", "senao": "#a2521b", "corpo": "#6351b8"}[
-                        k
-                    ]
-                    faixa(p[k], f"{ROTULOS[k]}   ·   {len(p[k])}", cor, nivel + 1)
-                    montar(p[k], nivel + 1)
+                    filhos = trilhos + [57 + len(trilhos) * 20]
+                    qtd = len(p[k])
+                    faixa(
+                        p[k],
+                        ROTULOS[k]
+                        + "    ·    "
+                        + ("1 ação" if qtd == 1 else f"{qtd} ações"),
+                        filhos,
+                    )
+                    montar(p[k], filhos)
 
-        montar(self.passos, 0)
+        montar(self.passos, [])
         if not n:
             l.addSpacing(52)
             l.addWidget(label("Comece com uma ação", "heading"), 0, Qt.AlignCenter)
-            l.addWidget(
-                label(
-                    "Clique à esquerda ou arraste um passo para a faixa.", "hint", True
-                ),
-                0,
-                Qt.AlignCenter,
-            )
-        faixa(self.passos, "Fluxo principal", "#4c689b", 0)
-        l.addStretch()
+            l.addSpacing(8)
+            ajuda = label("Clique em uma ação ou arraste-a para cá.", "hint", True)
+            ajuda.setAlignment(Qt.AlignCenter)
+            ajuda.setMinimumHeight(42)
+            l.addWidget(ajuda)
+            l.addSpacing(52)
+        faixa(self.passos, "Fluxo principal", [])
         self.substituir_lista(area)
         self.propriedades()
         if hasattr(self, "repetir") and self.arquivo:
@@ -285,12 +324,15 @@ class Arvore:
     def atualizar_campo(self, k, valor):
         p = self.bloco[self.i]
         p[k] = valor
-        self.marcado.detalhe.setText(self.detalhe(p))
+        self.marcado.detalhe = self.detalhe(p)
+        self.marcado.setToolTip(self.marcado.detalhe)
+        self.marcado.update()
         self.alterado()
 
     def modo_repeticao(self):
         explicito = por_linha(self.passos)
         self.repetir.setChecked(self.todos and not explicito)
+        self.repetir.setVisible(not explicito)
         self.repetir.setEnabled(not explicito)
         self.repetir.setText(
             "Usando Para cada" if explicito else "Repetir por registro"

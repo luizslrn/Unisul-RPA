@@ -14,7 +14,7 @@ from PySide6.QtWidgets import QLineEdit, QPushButton, QWidget
 from executar import Execucao
 from fluxo import ler, novo
 from tela import captura, detectar
-from trilha import EXEMPLO, Editor, criar_app
+from unisul_rpa import EXEMPLO, Editor, criar_app
 
 
 def alvo(arquivo):

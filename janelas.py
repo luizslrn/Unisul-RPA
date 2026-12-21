@@ -35,8 +35,8 @@ class Seletor(QWidget):
     def paintEvent(self, event):
         p = QPainter(self)
         p.drawImage(self.rect(), self.img)
-        p.fillRect(self.rect(), QColor(10, 20, 44, 83))
-        p.setPen(QPen(QColor("#538aff"), 2))
+        p.fillRect(self.rect(), QColor(15, 15, 16, 83))
+        p.setPen(QPen(QColor("#DF1223"), 2))
         if self.inicio is not None and not self.ponto:
             ret = QRect(self.inicio, self.pos).normalized()
             p.save()
@@ -48,7 +48,7 @@ class Seletor(QWidget):
             p.drawEllipse(self.pos, 13, 13)
         y = self.height() - 64 if self.pos.y() < 80 else 20
         faixa = QRect(self.width() // 2 - 190, y, 380, 40)
-        p.fillRect(faixa, QColor("#172641"))
+        p.fillRect(faixa, QColor("#171719"))
         p.setPen(Qt.white)
         p.drawText(faixa, Qt.AlignCenter, self.info)
         p.end()
@@ -112,7 +112,7 @@ class Formulario(QWidget):
         super().__init__()
         self.setObjectName("white")
         self.setAttribute(Qt.WA_StyledBackground)
-        self.setWindowTitle("Trilha • Formulário local")
+        self.setWindowTitle("Unisul RPA • Formulário local")
         self.setFixedSize(500, 485)
         l = QVBoxLayout(self)
         l.setContentsMargins(36, 30, 36, 30)
@@ -131,7 +131,7 @@ class Formulario(QWidget):
         self.btn = botao("Cadastrar", None, self.cadastrar)
         self.btn.setFixedHeight(62)
         self.btn.setStyleSheet(
-            "QPushButton{background:white;color:#16223b;font-size:22px;font-weight:600;border:2px solid #b3c7ee;border-radius:9px}"
+            "QPushButton{background:white;color:#18181B;font-size:22px;font-weight:600;border:2px solid #D3D3D6;border-radius:9px}"
         )
         l.addWidget(self.btn)
         self.mensagem = label("Aguardando o primeiro registro…", "green")

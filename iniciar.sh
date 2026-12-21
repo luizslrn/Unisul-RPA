@@ -16,4 +16,4 @@ if ! cmp -s requirements.txt .venv/instalado.txt; then
   .venv/bin/python -m pip install -r requirements.txt
   cp requirements.txt .venv/instalado.txt
 fi
-exec .venv/bin/python trilha.py
+exec .venv/bin/python unisul_rpa.py

@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QFileDialog
 
 from blocos import Acao, Faixa
 from teste_tela import esperar
-from trilha import Editor, criar_app
+from unisul_rpa import Editor, criar_app
 
 
 def teste():

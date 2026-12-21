@@ -1,0 +1,81 @@
+"""Valida a interface sem abrir o ERP ou enviar eventos ao desktop."""
+
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QPushButton, QMenu
+from blocos import Acao
+from fluxo import NOMES, novo
+from unisul_rpa import criar_app, Editor
+
+
+def teste():
+    app = criar_app()
+    e = Editor()
+    e.resize(1440, 940)
+    e.show()
+    QTest.qWait(100)
+    assert e.windowTitle().startswith("Unisul RPA")
+    assert not e.windowIcon().isNull()
+    assert not e.windowIcon().pixmap(32, 32).isNull()
+    for largura, altura in ((1920, 1020), (920, 600), (1366, 768)):
+        e.resize(largura, altura)
+        QTest.qWait(80)
+        assert e.width() == largura
+        assert e.nome.width() > 240
+        assert (
+            e.demo.width() >= e.demo.fontMetrics().horizontalAdvance(e.demo.text()) + 40
+        )
+        assert e.run.isVisible()
+    QTest.keyClick(e, Qt.Key_F, Qt.ControlModifier)
+    app.processEvents()
+    assert e.busca.hasFocus()
+    for termo, esperado in [
+        ("LOGICA-NENHUMA", set()),
+        ("NF-e", {"nfe"}),
+        ("OCR", {"ocr", "until", "exists"}),
+        ("senao", {"if"}),
+        ("", set(NOMES)),
+    ]:
+        e.busca.setText(termo)
+        app.processEvents()
+        assert {
+            b.origem for b in e.esquerda.findChildren(Acao) if b.isVisible()
+        } == esperado, termo
+    assert e.demo.isChecked()
+    QTest.mouseClick(e.demo, Qt.LeftButton)
+    assert not e.demo.isChecked()
+    e.sujo = False
+    e.exemplo_notas()
+    assert e.passos[0]["tipo"] == "nfe"
+    assert e.arquivo.name == "notas.xlsx"
+    e.novo()
+    e.adicionar("wait")
+    e.adicionar("key")
+
+    def comando(nome):
+        botao = next(
+            b
+            for b in e.direita.findChildren(QPushButton)
+            if b.toolTip() == "Opções do passo"
+        )
+        menu = botao.findChild(QMenu)
+        acao = next(a for a in menu.actions() if a.text() == nome)
+        acao.trigger()
+        app.processEvents()
+
+    comando("Mover para cima")
+    assert e.passos[0]["tipo"] == "key"
+    comando("Excluir passo")
+    assert len(e.passos) == 1
+    for tipo in NOMES:
+        e.definir("Teste", [novo(tipo)])
+        app.processEvents()
+        assert e.cards[0].titulo == NOMES[tipo]
+    print(
+        "OK • interface, tamanhos de janela, busca, modo de teste, exemplo, edição e propriedades"
+    )
+    app.quit()
+
+
+if __name__ == "__main__":
+    teste()

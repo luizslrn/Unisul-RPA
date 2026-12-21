@@ -10,7 +10,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QFileDialog, QLineEdit, QPushButton
 
 from teste_tela import esperar
-from trilha import EXEMPLO, Editor, criar_app
+from unisul_rpa import EXEMPLO, Editor, criar_app
 
 
 def testar():

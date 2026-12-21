@@ -37,7 +37,7 @@ def motor():
                 exe = str(path)
                 break
     if not exe:
-        raise RuntimeError("Instale o Tesseract OCR e reinicie o Trilha.")
+        raise RuntimeError("Instale o Tesseract OCR e reinicie o Unisul RPA.")
     langs = subprocess.check_output(
         [exe, "--list-langs"],
         timeout=6,
