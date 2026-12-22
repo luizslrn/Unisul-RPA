@@ -116,6 +116,7 @@ class Windows:
             ("GetWindowTextW", c.c_int, [w.HWND, w.LPWSTR, c.c_int]),
             ("GetWindowThreadProcessId", w.DWORD, [w.HWND, c.POINTER(w.DWORD)]),
             ("GetForegroundWindow", w.HWND, []),
+            ("GetWindowRect", w.BOOL, [w.HWND, c.POINTER(w.RECT)]),
             ("SetForegroundWindow", w.BOOL, [w.HWND]),
             ("IsIconic", w.BOOL, [w.HWND]),
             ("IsZoomed", w.BOOL, [w.HWND]),
@@ -125,6 +126,24 @@ class Windows:
             f = getattr(self.u, nome)
             f.argtypes = args
             f.restype = saida
+
+    def primeiro_plano(self):
+        from ctypes import wintypes as w
+
+        h = self.u.GetForegroundWindow()
+        pid, r = w.DWORD(), w.RECT()
+        if (
+            not h
+            or self.u.IsIconic(h)
+            or not self.u.GetWindowThreadProcessId(h, self.c.byref(pid))
+            or not pid.value
+            or not self.u.GetWindowRect(h, self.c.byref(r))
+            or r.right <= r.left
+            or r.bottom <= r.top
+            or not self.ativa(h)
+        ):
+            raise ValueError("Ative a janela de destino no Windows.")
+        return h, pid.value, (r.left, r.top, r.right - r.left, r.bottom - r.top)
 
     def listar(self):
         u, c = self.u, self.c

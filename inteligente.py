@@ -14,8 +14,13 @@ from PySide6.QtGui import QImage
 from logica import substituir_vars
 from tela import Ausente, captura, normal, reconhecer
 
-PERFIS = ["Estrutura (Linux)", "Automático", "Visual (RDP)"]
+PERFIS = ["Elemento", "Automático", "Visual (RDP)"]
 LADOS = ["À esquerda", "À direita", "Acima", "Abaixo"]
+
+
+def perfil_atual(p):
+    # Nome usado nos arquivos da versão 0.8. O sistema escolhe o leitor.
+    return PERFIS[0] if p["perfil"] == "Estrutura (Linux)" else p["perfil"]
 
 
 def novo_alvo():
@@ -55,7 +60,7 @@ def validar_alvo(p, completo):
         ):
             raise ValueError("Configuração de clique inválida.")
     if (
-        p["perfil"] not in PERFIS
+        perfil_atual(p) not in PERFIS
         or p["modo"] not in range(3)
         or p["lado"] not in LADOS
         or max(abs(p["dx"]), abs(p["dy"])) > 4000
@@ -74,7 +79,7 @@ def validar_alvo(p, completo):
     if completo and not (
         p["texto"].strip()
         or (p["perfil"] != PERFIS[2] and p["identificador"].strip())
-        or (p["perfil"] != PERFIS[0] and p["imagem"])
+        or (perfil_atual(p) != PERFIS[0] and p["imagem"])
     ):
         raise ValueError(
             "Indique um controle, informe o texto ou selecione uma imagem no modo visual."
@@ -82,6 +87,11 @@ def validar_alvo(p, completo):
 
 
 def janela():
+    if sys.platform == "win32":
+        from controle import Windows
+
+        h, pid, caixa = Windows().primeiro_plano()
+        return h, pid, QRect(*caixa)
     if not sys.platform.startswith("linux"):
         return None
     from Xlib import display
@@ -106,32 +116,46 @@ def janela():
 
 
 def estrutura(info):
-    if not info or not info[1] or not Path("/usr/bin/python3").is_file():
-        raise Ausente(
-            "Estrutura indisponível. Use o modo Visual (RDP) ou confira o AT-SPI no Linux."
-        )
+    windows = sys.platform == "win32"
+    leitor = "UI Automation" if windows else "AT-SPI"
+    if not info or not info[1]:
+        raise Ausente("Janela inacessível. Confira o foco ou selecione Visual (RDP).")
+    if windows:
+        script = "acessibilidade_windows.py"
+        comando = [
+            sys.executable,
+            "-I",
+            str(Path(__file__).with_name(script)),
+            str(info[0]),
+            str(info[1]),
+        ]
+    else:
+        if not Path("/usr/bin/python3").is_file():
+            raise Ausente("Estrutura indisponível. Confira o AT-SPI no Linux.")
+        comando = [
+            "/usr/bin/python3",
+            "-I",
+            str(Path(__file__).with_name("acessibilidade.py")),
+            str(info[1]),
+        ]
     try:
         r = subprocess.run(
-            [
-                "/usr/bin/python3",
-                "-I",
-                str(Path(__file__).with_name("acessibilidade.py")),
-                str(info[1]),
-            ],
+            comando,
             capture_output=True,
-            timeout=6,
+            timeout=10 if windows else 6,
             check=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         dados = json.loads(r.stdout)
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
         raise ValueError(
-            "Não foi possível concluir a consulta AT-SPI. Confira a janela ou use o modo Visual."
+            f"Não foi possível concluir a consulta {leitor}. Confira a janela ou use Visual (RDP)."
         ) from exc
     if dados.get("erro"):
         raise ValueError(dados["erro"])
     if not dados:
         raise Ausente(
-            "Nenhuma janela acessível. Confira o AT-SPI ou use o modo Visual (RDP)."
+            f"Nenhuma janela acessível. Confira {leitor} ou use Visual (RDP)."
         )
     return dados
 
@@ -343,7 +367,7 @@ def localizar(p, img, area, info):
         except Ausente:
             if p["aplicativo"] and not arvore:
                 raise ValueError("Não foi possível confirmar o aplicativo ativo.")
-            if p["perfil"] == PERFIS[0] or (not p["texto"] and not p["imagem"]):
+            if perfil_atual(p) == PERFIS[0] or (not p["texto"] and not p["imagem"]):
                 raise
     achados = imagens(img, p["imagem"]) if p["imagem"] else []
     metodo = "Imagem"

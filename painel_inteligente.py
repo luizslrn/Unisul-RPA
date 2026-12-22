@@ -1,13 +1,17 @@
 """Configuração de alvos e prévia compartilhada com a execução."""
 
+import sys
+
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QLineEdit, QCheckBox, QSpinBox
 
 from estilo import label, botao, box
 from executar import OCR
+from fluxo import novo
 from inteligente import (
     PERFIS,
+    perfil_atual,
     LADOS,
     preparar_alvo,
     resolver_variaveis,
@@ -21,7 +25,68 @@ from janelas import Seletor
 from tela import captura
 
 
+# Mantém o formato dos passos antigos e oferece uma única ação no editor.
+METODOS = {
+    PERFIS[0]: "smart",
+    "Texto (OCR)": "ocr",
+    "Ponto fixo": "click",
+    PERFIS[2]: "smart",
+    PERFIS[1]: "smart",
+}
+TIPOS_CLIQUE = ("Simples", "Duplo", "Botão direito")
+
+
+def metodo_atual(p):
+    if p["tipo"] == "smart":
+        return perfil_atual(p)
+    return next(nome for nome, tipo in METODOS.items() if tipo == p["tipo"])
+
+
+class CliqueEmEdicao(dict):
+    """Rascunhos ficam na memória do editor. O JSON contém só o passo em uso."""
+
+    def __init__(self, anterior, metodo):
+        tipo = METODOS[metodo]
+        super().__init__(novo(tipo))
+        self.rascunhos = dict(getattr(anterior, "rascunhos", {}))
+        self.rascunhos[anterior["tipo"]] = dict(anterior)
+        self.update(self.rascunhos.get(tipo, {}))
+        if tipo == "smart":
+            self["perfil"] = metodo
+        self["modo"] = anterior["modo"]
+        if tipo != "click" and anterior["tipo"] != "click":
+            for campo in ("texto", "dx", "dy", "area"):
+                self[campo] = anterior[campo]
+
+
 class PainelInteligente:
+    def configurar_clique(self, l, p, combo):
+        nomes = list(METODOS)
+
+        def trocar(i):
+            destino = nomes[i]
+            if (
+                METODOS[destino] == "smart"
+                and p["tipo"] == "ocr"
+                and (len(p["texto"]) > 512 or (p["area"] and min(p["area"][2:]) < 4))
+            ):
+                self.propriedades()
+                self.aviso(
+                    "Use até 512 caracteres e uma área de pelo menos 4 × 4 pixels para mudar de método."
+                )
+                return
+            self.bloco[self.i] = CliqueEmEdicao(p, destino)
+            self.alterado()
+            self.atualizar()
+
+        combo("Localizar por", nomes, nomes.index(metodo_atual(p)), trocar)
+        combo(
+            "Tipo de clique",
+            TIPOS_CLIQUE,
+            p["modo"],
+            lambda i: self.atualizar_campo("modo", i),
+        )
+
     def configurar_inteligente(self, l, p, combo):
         def campo(nome, k, dica):
             l.addWidget(label(nome, "title"))
@@ -33,14 +98,12 @@ class PainelInteligente:
             l.addWidget(w)
             return w
 
-        def perfil(i):
-            self.atualizar_campo("perfil", PERFIS[i])
-            self.propriedades()
-
-        combo("Método", PERFIS, PERFIS.index(p["perfil"]), perfil)
-        i = PERFIS.index(p["perfil"])
+        i = PERFIS.index(perfil_atual(p))
+        leitor = (
+            "UI Automation do Windows" if sys.platform == "win32" else "AT-SPI do Linux"
+        )
         dicas = [
-            "Janela local via AT-SPI. Usa somente a estrutura acessível.",
+            f"Localiza o controle na janela ativa via {leitor}.",
             "Tenta a estrutura, depois o recorte e o texto por OCR. As reservas visuais não validam ID ou tipo.",
             "Usa o recorte exato e depois o texto por OCR na janela visível. Mantenha a escala da captura.",
         ]
@@ -53,7 +116,11 @@ class PainelInteligente:
         if i != 2:
             campo("Aplicativo", "aplicativo", "Opcional")
             campo("Tipo acessível", "papel", "Ex. button")
-            campo("ID do controle", "identificador", "Opcional")
+            campo(
+                "ID do controle",
+                "identificador",
+                "AutomationId" if sys.platform == "win32" else "Opcional",
+            )
             c = QCheckBox("Aceitar nome aproximado")
             c.setChecked(p["aproximar"])
             c.clicked.connect(lambda v: self.atualizar_campo("aproximar", v))
@@ -108,12 +175,6 @@ class PainelInteligente:
             w.valueChanged.connect(lambda v, k=k: self.atualizar_campo(k, v))
             r.addWidget(w)
         l.addWidget(f)
-        combo(
-            "Tipo de clique",
-            ["Simples", "Duplo", "Botão direito"],
-            p["modo"],
-            lambda i: self.atualizar_campo("modo", i),
-        )
 
     def indicar_controle(self):
         p = self.bloco[self.i]

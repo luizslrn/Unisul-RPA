@@ -20,9 +20,9 @@ from logica import (
 NOMES = {
     **NOVOS,
     "app": "Usar aplicativo",
-    "click": "Clicar no ponto",
-    "smart": "Clique inteligente",
-    "ocr": "Clicar em texto",
+    "click": "Clique",
+    "smart": "Clique",
+    "ocr": "Clique",
     "fill": "Preencher campo",
     "key": "Pressionar tecla",
     "select": "Selecionar tudo",

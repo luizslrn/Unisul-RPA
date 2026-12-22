@@ -1,18 +1,33 @@
-# Unisul RPA 0.8
+# Unisul RPA 0.8.1
 
-Editor visual em português para Linux com X11. Tem um inicializador para Windows, ainda sem validação nesse sistema. O Unisul RPA roda na máquina em que você abre o aplicativo. Para controlar janelas do Linux, instale-o dentro da VM Linux.
+Editor visual em português para Linux X11 e Windows. A versão foi exercitada no Linux. O leitor UI Automation foi verificado com respostas simuladas e ainda precisa de validação em uma instalação real do Windows. O Unisul RPA roda na máquina em que você abre o aplicativo. Para controlar janelas do Linux, instale-o dentro da VM Linux.
 
-[Baixar a versão 0.8](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.8.zip?raw=true) · [Histórico de versões](CHANGELOG.md) · [Todas as publicações](https://github.com/luizslrn/Unisul-RPA/releases)
+[Baixar a versão 0.8.1](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.8.1.zip?raw=true) · [Histórico de versões](CHANGELOG.md) · [Todas as publicações](https://github.com/luizslrn/Unisul-RPA/releases)
 
-## Clique inteligente
+## Clique
 
-No Linux X11, escolha **Novo → Tela e janelas → Clique inteligente**. Mantenha a janela de destino visível no monitor principal, logo atrás do editor. Para atuar sobre outro aplicativo, deixe **Usar formulário de teste** desmarcado. Escolha um dos três métodos.
+Escolha **Novo** e adicione **Tela e janelas → Clique**. Na coluna **Propriedades**, escolha **Localizar por** e depois o **Tipo de clique** (simples, duplo ou botão direito). Para trocar de método, basta selecionar o passo no fluxo. O cartão mostra o método, o alvo e a âncora, quando definida.
 
-| Método | Como encontra o alvo |
+![Ação Clique com o botão Editar e a âncora Beta](exemplos/clique-081.png)
+
+| Localizar por | Quando usar |
 | --- | --- |
-| **Estrutura (Linux)** | Consulta a árvore de acessibilidade AT-SPI da janela ativa. Confere os campos preenchidos de aplicativo, tipo acessível, ID e nome. É o padrão para o Firefox local. |
-| **Visual (RDP)** | Procura um recorte idêntico na janela ativa. Se faltar a imagem ou não houver correspondência, procura o texto por OCR local. Pode usar apenas uma das duas opções. |
-| **Automático** | Começa pela estrutura e, se o alvo estiver ausente, tenta a imagem e depois o OCR, conforme a configuração. A busca visual não confere ID nem tipo. Se você definiu o aplicativo, o robô precisa conseguir confirmá-lo por AT-SPI. |
+| **Elemento** | Para um controle da janela ativa. O editor escolhe UI Automation no Windows e AT-SPI no Linux X11. Confere os campos preenchidos de aplicativo, tipo acessível, ID e nome. É a opção inicial. |
+| **Texto (OCR)** | Para o antigo **Clicar em texto**. Procura palavras no monitor principal ou na área indicada, com Tesseract local. |
+| **Ponto fixo** | Para o antigo **Clicar no ponto**. Use **Marcar ponto na tela** e mantenha a janela na mesma posição. |
+| **Visual (RDP)** | Para imagens e textos em uma sessão remota visível. Procura um recorte idêntico na janela ativa e pode recorrer ao OCR. |
+| **Automático** | Para tentar primeiro a estrutura e depois a imagem ou o OCR quando o alvo estiver ausente. A busca visual não confere ID nem tipo. Um aplicativo especificado precisa ser confirmado pela estrutura. |
+
+O editor reconhece os três formatos antigos de clique. Os passos da versão 0.8 com **Estrutura (Linux)** aparecem como **Elemento**. Ao alternar entre ponto e texto, é possível recuperar as configurações anteriores durante a edição. O JSON salva o passo no formato do método escolhido. Guarde uma cópia do fluxo original antes de editá-lo.
+
+### Primeiro teste no Windows
+
+1. Extraia o ZIP em uma pasta nova. Execute **iniciar.bat**. O instalador inclui `comtypes` no ambiente Python do Windows. Para uma primeira instalação, confira também a seção [Windows](#windows).
+2. Abra `exemplos/alvos.html` no navegador. Mantenha a página visível no monitor principal, logo atrás do editor. Comece com escala de 100%. Deixe **Usar formulário de teste** desmarcado.
+3. Em **Clique → Elemento**, use **Indicar controle na tela** e selecione **Cadastrar**. Confira o nome, o tipo, o executável e o ID, se disponível. Use **Testar sem clicar** para ver a posição. Ao executar, ative a página durante a contagem de três segundos. O botão deve mudar para **Pronto**.
+4. Para verificar o leitor sem enviar nenhum clique, feche o editor e rode `.\.venv\Scripts\python.exe teste_windows.py` no terminal da pasta extraída. Use `.venv-unisul` se essa for a pasta escolhida pelo inicializador. O teste abre uma janela local com dois botões **Editar**, procura o da linha Beta e confere a correspondência aproximada. Deixe a janela em foco até terminar.
+
+A acessibilidade varia entre aplicativos. Use o editor e o alvo com o mesmo nível de permissão. Ao levar um fluxo do Linux para o Windows, indique o controle novamente se os atributos mudarem. O Firefox pode aparecer como `Firefox` em um sistema e `firefox.exe` no outro. O leitor consulta a janela ativa e ignora controles ocultos e campos identificados como senha. Para acessar uma área de trabalho remota pelo cliente RDP, selecione **Visual (RDP)**.
 
 ### Teste no Firefox do Lubuntu
 
@@ -29,7 +44,7 @@ gdbus call --session --dest org.a11y.Bus --object-path /org/a11y/bus --method or
 gdbus call --session --dest org.a11y.Bus --object-path /org/a11y/bus --method org.freedesktop.DBus.Properties.Set org.a11y.Status IsEnabled '<true>'
 ```
 
-O seletor usa os atributos que o aplicativo expõe ao Linux. Não lê diretamente o DOM, a URL ou um caminho XML. A página, o navegador e a distribuição podem expor atributos diferentes. Se o tipo do botão variar, indique o controle de novo. Uma consulta incompleta ou grande demais interrompe a busca. Para interfaces desenhadas ou com pouca informação acessível, experimente **Visual (RDP)**.
+O seletor usa os atributos que o aplicativo expõe ao sistema operacional. Não lê diretamente o DOM, a URL ou um caminho XML. A página, o navegador e a distribuição podem expor atributos diferentes. Se o tipo do botão variar, indique o controle de novo. Uma consulta incompleta ou grande demais interrompe a busca. Para interfaces desenhadas ou com pouca informação acessível, experimente **Visual (RDP)**.
 
 ### Uso em uma sessão RDP
 
@@ -40,10 +55,10 @@ O seletor usa os atributos que o aplicativo expõe ao Linux. Não lê diretament
 
 ### Como evitar cliques errados
 
-- O seletor **Estrito** exige igualdade dos atributos preenchidos. **Aceitar nome aproximado** só é usado se não houver correspondência exata. Tolera variações no nome com similaridade mínima de 88%, preservando os números. Tipo e ID continuam exatos. Para operações sensíveis, prefira o modo Estrutura com a aproximação desligada.
+- O seletor **Estrito** exige igualdade dos atributos preenchidos. **Aceitar nome aproximado** só é usado se não houver correspondência exata. Tolera variações no nome com similaridade mínima de 88%, preservando os números. Tipo e ID continuam exatos. Para operações sensíveis, prefira o modo Elemento com a aproximação desligada.
 - A âncora deve ser única e estar alinhada na linha ou coluna do alvo. No modo visual, a âncora precisa ser legível por OCR. O nome e a âncora aceitam variáveis como `{{Cliente}}`. A prévia usa a primeira linha da planilha e os resultados disponíveis.
 - Escolha clique simples, duplo ou com botão direito. O ajuste X/Y em pixels parte do centro do resultado. Por exemplo, para clicar num campo sem nome à direita de um rótulo, localize o rótulo e ajuste X. Confira o ponto final na prévia.
-- Se restarem dois alvos, o robô para. Ele também verifica se a janela ativa e os pixels próximos ao ponto de clique mudaram durante a busca. A detecção pode errar ou deixar de ver outros alvos. Use **Controlar janela → Ativar** com um título exclusivo e, se necessário, **Aguardar elemento aparecer** antes do clique. Segure **Esc** para interromper.
+- Se restarem dois alvos, o robô para. Em Elemento, Visual e Automático, ele também verifica se a janela ativa e os pixels próximos ao ponto de clique mudaram durante a busca. A detecção pode errar ou deixar de ver outros alvos. Use **Controlar janela → Ativar** com um título exclusivo e, se necessário, **Aguardar elemento aparecer** antes do clique. Segure **Esc** para interromper.
 
 ## Importar CSV do Excel
 
@@ -158,7 +173,7 @@ O fluxo **Cadastro com verificação** vem aberto. Mantenha **Usar formulário d
 - **Aguardar elemento aparecer** repete a leitura até detectar um texto visível. O limite inicial é 20 segundos, ajustável de 0,1 a 600 s. A ação funciona em qualquer ponto do fluxo e não clica. Com **Parar se o tempo esgotar** marcado, a ausência encerra a execução. Desmarque para poder tratar a ausência no Senão.
 - **Verificar elemento** faz uma única captura e devolve o resultado. Use quando quiser decidir imediatamente, sem esperar o carregamento.
 - No campo **Texto a localizar**, digite a expressão ou use **Indicar texto na tela** e arraste sobre ela. Use **Delimitar área** para buscar em uma região fixa. A busca padrão usa o monitor principal. Na demonstração, o botão Cadastrar é a região padrão. **Testar sem clicar** faz uma prévia com a primeira linha disponível e as últimas variáveis. A prévia não roda os passos anteriores.
-- O resultado é o texto `sim` ou `não`. Dê um nome distinto a cada resultado que quiser preservar. Para aguardar e depois clicar, adicione **Clicar em texto** no ramo Então com o mesmo alvo e a mesma área. O clique procura novamente o alvo para acompanhar mudanças de posição.
+- O resultado é o texto `sim` ou `não`. Dê um nome distinto a cada resultado que quiser preservar. Para aguardar e depois clicar, adicione **Clique → Texto (OCR)** no ramo Então com o mesmo alvo e a mesma área. O clique procura novamente o alvo para acompanhar mudanças de posição.
 - A busca usa OCR local e exige texto legível na mesma linha. Uma ocorrência ambígua, leitura de baixa confiança ou erro do Tesseract interrompe o fluxo. Ícones sem legenda e elementos invisíveis não são identificados. Prefira uma região pequena para tornar a leitura mais rápida e reduzir falsos positivos.
 
 ## Montar decisões e repetições
@@ -169,7 +184,7 @@ O fluxo **Cadastro com verificação** vem aberto. Mantenha **Usar formulário d
 4. Quando houver **Para cada** de planilha, o fluxo principal roda uma vez e cada bloco desse tipo percorre todas as linhas quando alcançado. A opção antiga **Repetir por registro** fica desativada para evitar repetição dupla. Variáveis definidas no corpo persistem entre iterações. No modo antigo, cada repetição do fluxo inteiro começa com variáveis vazias.
 5. Arraste uma ação ou bloco para a faixa **Então**, **Senão**, **Repetir** ou **Fluxo principal** para colocar no final. Solte sobre a metade superior ou inferior de uma linha para inserir antes ou depois. Também é possível selecionar uma faixa e clicar na ação ou usar o menu de três pontos do passo. Há suporte para até oito níveis e 500 ações. Um bloco não pode entrar dentro de si mesmo.
 
-**Compatibilidade.** A versão 0.8 abre fluxos JSON do Unisul RPA 0.5 a 0.7.2 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. Para abrir fluxos com Clique inteligente, use a versão 0.8 ou posterior. As versões anteriores à 0.7 não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
+**Compatibilidade.** A versão 0.8.1 abre fluxos JSON do Unisul RPA 0.5 a 0.8 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. Para abrir novos fluxos com o método Elemento, use a versão 0.8.1 ou posterior. As versões anteriores à 0.7 não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
 
 ## Controlar uma janela
 
@@ -185,7 +200,7 @@ Exemplo de ordem para uma aplicação externa — **Usar aplicativo → Controla
 
 ## Usar aplicativo
 
-Extraia a versão 0.8 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
+Extraia a versão 0.8.1 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
 
 **Para um teste rápido**, clique em **Abrir** e selecione `exemplos/abrir-windows.json` (Bloco de Notas) ou `exemplos/abrir-linux.json` (Mousepad). Os dois exemplos têm apenas o passo de abertura. Confira o caminho, clique em **Executar** e confirme. Se o programa não estiver instalado nesse local, escolha outro executável na sua máquina.
 
@@ -222,8 +237,8 @@ bash iniciar.sh
 Comece com uma janela de teste, sem envios ou alterações importantes. O Unisul RPA controla a sessão gráfica ativa. Antes de rodar, confira o foco, as ações, a posição das janelas e o conteúdo da planilha. Os passos já executados permanecem feitos se houver interrupção.
 
 1. Deixe a janela de destino visível atrás do editor no monitor principal. Escolha **Novo**. O formulário interno fica desativado. Dê um nome ao fluxo no topo do painel central.
-2. Para um clique fixo, adicione **Clicar no ponto → Marcar ponto na tela**. O editor se oculta. Clique uma vez no local desejado. Essa marcação apenas grava as coordenadas. Escolha clique simples, duplo ou direito.
-3. Para procurar um texto que pode mudar de posição, adicione **Clicar em texto → Indicar texto na tela**. Arraste sobre as palavras do botão, por exemplo “Cadastrar”. Confira e corrija o texto lido. Você também pode digitá-lo. Use **Esc** para cancelar a seleção.
+2. Para um clique fixo, adicione **Clique → Ponto fixo → Marcar ponto na tela**. O editor se oculta. Clique uma vez no local desejado. Essa marcação apenas grava as coordenadas. Escolha clique simples, duplo ou direito.
+3. Para procurar um texto que pode mudar de posição, adicione **Clique → Texto (OCR) → Indicar texto na tela**. Arraste sobre as palavras do botão, por exemplo “Cadastrar”. Confira e corrija o texto lido. Você também pode digitá-lo. Use **Esc** para cancelar a seleção.
 4. Por padrão, a busca por OCR percorre o monitor principal a cada execução. **Delimitar área** restringe a busca a um retângulo fixo. Deixe margem para a movimentação esperada. Se quiser clicar no campo ao lado de um rótulo, ajuste X e Y em pixels a partir do centro das palavras. X positivo vai para a direita e Y positivo para baixo. Use **Testar sem clicar** para conferir a posição. A mira fica visível quando o ponto está dentro da área mostrada.
 5. Adicione **Preencher campo** após focar um campo com um clique ou com Tab. Insira um texto fixo ou uma coluna da planilha. A opção de substituir seleciona o conteúdo anterior. Um valor vazio nesse modo apaga o conteúdo. Para navegar em listas com teclado, experimente **Pressionar tecla → Baixo**, depois **Enter**. **Selecionar tudo** envia Ctrl+A. Acrescente **Aguardar** se o aplicativo levar tempo para responder.
 6. As ações entram após o passo selecionado. Use o menu de três pontos do painel de propriedades para reordenar. **Salvar** escreve um arquivo JSON local. **Abrir** carrega os passos e pede confirmação para abrir a planilha associada quando a encontra. Ao mover o fluxo entre máquinas, importe a planilha novamente se necessário e refaça as coordenadas fixas.
@@ -245,7 +260,7 @@ Se a versão anterior falhou com a mensagem `No matching distribution found for 
 
 ## Limites e cuidados
 
-- O reconhecimento é visual, por palavras na mesma linha, sem distinguir caixa ou acentos. Pontuação importa. A execução para se o texto não for detectado, se o motor detectar várias ocorrências ou se a menor confiança de palavra for inferior a 50 na escala do Tesseract. Ele pode errar ou deixar de ver uma repetição. Para um ícone sem texto, use Clique inteligente com um recorte ou Clicar no ponto.
+- O reconhecimento é visual, por palavras na mesma linha, sem distinguir caixa ou acentos. Pontuação importa. A execução para se o texto não for detectado, se o motor detectar várias ocorrências ou se a menor confiança de palavra for inferior a 50 na escala do Tesseract. Ele pode errar ou deixar de ver uma repetição. Para um ícone sem texto, use **Clique → Visual (RDP)** com um recorte ou **Clique → Ponto fixo**.
 - O OCR roda localmente em português, com inglês como alternativa se faltar o modelo português. As capturas são processadas em memória. A busca não acompanha a estrutura interna de botões nem garante que o clique teve o efeito esperado.
 - O preenchimento usa Ctrl+V. O Unisul RPA tenta restaurar o texto anterior da área de transferência, mas formatos como imagens podem se perder. Outros aplicativos e gerenciadores de histórico podem ler os dados copiados. Evite senhas e informações sensíveis. Textos fixos e o caminho da planilha são salvos no JSON sem criptografia. Só abra fluxos de confiança.
 - O modo de teste usa o campo Nome como ponto padrão e limita o OCR ao botão Cadastrar quando não há área definida. Escolha **Novo** para automatizar outro aplicativo. A versão atual usa apenas o monitor principal. Não há suporte a Wayland, tela bloqueada ou janelas elevadas do Windows.
@@ -254,7 +269,7 @@ Se a versão anterior falhou com a mensagem `No matching distribution found for 
 
 A versão foi exercitada em Debian 13, Xorg virtual com XTEST e Xfwm, Python 3.12 e 3.15, Tesseract 5.5 em português e escala de 100%. A demonstração preencheu três registros do CSV. O teste em outro processo usou a seleção por arraste, mudou a posição do botão e verificou o valor recebido e a interrupção com Esc. Os testes também cobrem a espera por um rótulo que aparece com atraso, o tempo limite, as duas decisões, janelas, arraste de blocos e a leitura de um XLSX temporário.
 
-Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo test_app test_logica test_notas test_atividades test_importacao test_inteligente`. O ensaio de Clique inteligente usa também GTK 3 (pacote `gir1.2-gtk-3.0`) e AT-SPI ativo. Os comandos abaixo movimentam o mouse e enviam teclas. Use-os apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
+Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo test_app test_logica test_notas test_atividades test_importacao test_inteligente test_clique`. O ensaio de Clique no Linux usa também GTK 3 (pacote `gir1.2-gtk-3.0`) e AT-SPI ativo. Os comandos abaixo movimentam o mouse e enviam teclas. Use-os apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
 
 ```bash
 .venv/bin/python teste_interface.py

@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QPushButton, QMenu, QFileDialog
+from PySide6.QtWidgets import QPushButton, QMenu, QFileDialog, QComboBox
 from blocos import Acao
 from fluxo import NOMES, novo
 from unisul_rpa import criar_app, Editor
@@ -41,10 +41,13 @@ def teste():
     for termo, esperado in [
         ("LOGICA-NENHUMA", set()),
         ("NF-e", {"nfe"}),
-        ("OCR", {"ocr", "until", "exists", "smart"}),
+        ("OCR", {"until", "exists", "smart"}),
+        ("Clicar no ponto", {"smart"}),
+        ("Clicar em texto", {"smart"}),
+        ("Clique", {"smart"}),
         ("ancora", {"smart"}),
         ("senao", {"if"}),
-        ("", set(NOMES)),
+        ("", set(NOMES) - {"click", "ocr"}),
     ]:
         e.busca.setText(termo)
         app.processEvents()
@@ -113,6 +116,49 @@ def teste():
     assert e.passos[0]["tipo"] == "key"
     comando("Excluir passo")
     assert len(e.passos) == 1
+
+    def opcao(titulo):
+        return next(
+            w
+            for w in e.direita.findChildren(QComboBox)
+            if w.accessibleName() == titulo and w.isVisible()
+        )
+
+    e.definir("Um clique", [])
+    app.processEvents()
+    cliques = [b for b in e.esquerda.findChildren(Acao) if b.text() == "Clique"]
+    assert len(cliques) == 1
+    cliques[0].click()
+    app.processEvents()
+    assert opcao("Localizar por").currentText() == "Elemento"
+    opcao("Tipo de clique").setCurrentText("Botão direito")
+    e.valor.setText("Editar")
+    for modo in ("Automático", "Visual (RDP)", "Texto (OCR)", "Ponto fixo", "Elemento"):
+        opcao("Localizar por").setCurrentText(modo)
+        app.processEvents()
+        assert len(e.passos) == 1 and e.i == 0 and e.cards[0].titulo == "Clique"
+        assert opcao("Localizar por").currentText() == modo
+        assert opcao("Tipo de clique").currentText() == "Botão direito"
+        assert modo in e.cards[0].detalhe
+        if modo == "Ponto fixo":
+            e.atualizar_campo("ponto", [55, 90])
+        else:
+            assert e.valor.text() == "Editar"
+    opcao("Localizar por").setCurrentText("Ponto fixo")
+    assert e.passos[0]["ponto"] == [55, 90]
+    e.duplicar()
+    app.processEvents()
+    opcao("Localizar por").setCurrentText("Texto (OCR)")
+    assert e.passos[1]["texto"] == "Editar" and e.passos[0]["tipo"] == "click"
+    with TemporaryDirectory() as temp:
+        caminho = str(Path(temp) / "clique.json")
+        with patch.object(QFileDialog, "getSaveFileName", return_value=(caminho, "")):
+            e.salvar()
+        esperado = e.passos
+        e.novo()
+        with patch.object(QFileDialog, "getOpenFileName", return_value=(caminho, "")):
+            e.abrir()
+        assert esperado == e.passos
     for tipo in NOMES:
         e.definir("Teste", [novo(tipo)])
         app.processEvents()

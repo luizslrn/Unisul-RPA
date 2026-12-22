@@ -33,8 +33,8 @@ from fluxo import NOMES, TECLAS, expandir, ler, novo, validar
 from janelas import Formulario, Seletor, tabela
 from logica import NOVOS, iterar, por_linha, titulo_grupo
 from propriedades import Propriedades, detalhe_novo
-from inteligente import recorte
-from painel_inteligente import PainelInteligente
+from inteligente import recorte, PERFIS
+from painel_inteligente import PainelInteligente, METODOS, metodo_atual
 from tela import captura, confirmar_nota, detectar, reconhecer
 
 EXEMPLO = Path(__file__).resolve().parent / "exemplos" / "contatos.csv"
@@ -66,24 +66,27 @@ def resumo(p):
             + "   ·   "
             + ("1 vez" if p["uma_vez"] else "Por registro")
         )
-    if t == "ocr":
-        return (p["texto"] or "Defina um texto") + "   ·   OCR"
-    if t == "smart":
-        return (
-            (
-                p["texto"]
-                or p["identificador"]
-                or ("Imagem" if p["imagem"] else "Defina o alvo")
+    if t in METODOS.values():
+        metodo = metodo_atual(p)
+        if t == "click":
+            alvo = (
+                ("X %d   Y %d" % tuple(p["ponto"]))
+                if p["ponto"]
+                else "Selecione um ponto"
             )
-            + "   ·   "
-            + p["perfil"]
-        )
-    if t == "click":
-        return (
-            ("X   %d     Y   %d" % tuple(p["ponto"]))
-            if p["ponto"]
-            else "Selecione um ponto"
-        )
+        else:
+            alvo = (
+                p["texto"]
+                or (p.get("identificador") if metodo != PERFIS[2] else "")
+                or (
+                    "Imagem"
+                    if p.get("imagem") and metodo != PERFIS[0]
+                    else "Defina o alvo"
+                )
+            )
+            if p.get("ancora"):
+                alvo += f"   ·   Âncora {p['ancora']}"
+        return f"{metodo}   ·   {alvo}"
     if t == "fill":
         return p["texto"] or "Defina o valor"
     if t == "select":
@@ -218,7 +221,7 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Unisul RPA 0.8[*]  •  Estúdio de automação")
+        self.setWindowTitle("Unisul RPA 0.8.1[*]  •  Estúdio de automação")
         self.copia_passo = None
         self.setWindowIcon(icone("logo"))
         geo = QApplication.primaryScreen().availableGeometry()
@@ -513,7 +516,7 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
         for titulo, grupo in [
             (
                 "TELA E JANELAS",
-                ("app", "window", "until", "exists", "smart", "ocr", "click"),
+                ("app", "window", "until", "exists", "smart"),
             ),
             ("LÓGICA", ("group", "if", "each", "nfe", "set")),
             ("ENTRADA E TEMPO", ("fill", "key", "select", "wait")),
@@ -535,8 +538,7 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
 
             termo = normal(texto.strip()).replace("-", "")
             termos = {
-                "smart": "seletor âncora imagem rdp firefox fuzzy estrito ocr",
-                "ocr": "ocr",
+                "smart": "clique inteligente clicar em texto clicar no ponto fixo elemento seletor âncora imagem rdp firefox fuzzy estrito ocr automático windows uia",
                 "until": "ocr esperar",
                 "exists": "ocr",
                 "app": "abrir programa",
@@ -697,9 +699,9 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
     def detalhe(self, p):
         if self.demo.isChecked():
             if p["tipo"] == "click" and not p["ponto"]:
-                return "Campo Nome   ·   Teste"
+                return "Ponto fixo   ·   Campo Nome (teste)"
             if p["tipo"] == "ocr" and not p["area"]:
-                return curto(p["texto"], 22) + "   ·   OCR local"
+                return "Texto (OCR)   ·   " + curto(p["texto"], 22)
         return resumo(p)
 
     def escolher_programa(self):
@@ -852,11 +854,14 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
         def combo(titulo, itens, idx, fn):
             l.addWidget(label(titulo, "title"))
             w = QComboBox()
+            w.setAccessibleName(titulo)
             w.addItems(itens)
             w.setCurrentIndex(idx)
             w.currentIndexChanged.connect(fn)
             l.addWidget(w)
 
+        if t in METODOS.values():
+            self.configurar_clique(l, p, combo)
         if t == "app":
             self.propriedades_app(l, p)
         if t in ("ocr", "fill", "until", "exists", "nfe"):
@@ -949,12 +954,6 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
                 l.addWidget(
                     botao("Limpar ponto", None, lambda: self.limpar("ponto"), "flat")
                 )
-            combo(
-                "Tipo de clique",
-                ["Simples", "Duplo", "Botão direito"],
-                p["modo"],
-                lambda i: self.atualizar_campo("modo", i),
-            )
         elif t == "fill":
             check = QCheckBox("Substituir texto existente")
             check.setChecked(p["substituir"])

@@ -1,10 +1,10 @@
 {
   "versao": 2,
-  "nome": "Clique inteligente no Firefox",
+  "nome": "Clique no Firefox",
   "passos": [
     {
       "tipo": "smart",
-      "perfil": "Estrutura (Linux)",
+      "perfil": "Elemento",
       "aplicativo": "",
       "papel": "button",
       "identificador": "bt1",

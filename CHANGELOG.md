@@ -18,6 +18,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 21/12/2026 | [Unisul RPA 0.7.1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.7.1) | Diagnóstico de importação de planilhas | [Comparar com v0.7](https://github.com/luizslrn/Unisul-RPA/compare/v0.7...v0.7.1) |
 | 21/12/2026 | [Unisul RPA 0.7.2](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.7.2) | Importação de CSV do Excel em Windows-1252 | [Comparar com v0.7.1](https://github.com/luizslrn/Unisul-RPA/compare/v0.7.1...v0.7.2) |
 | 22/12/2026 | [Unisul RPA 0.8](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.8) | Clique inteligente no Firefox e busca visual para RDP | [Comparar com v0.7.2](https://github.com/luizslrn/Unisul-RPA/compare/v0.7.2...v0.8) |
+| 22/12/2026 | [Unisul RPA 0.8.1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.8.1) | Clique unificado e UI Automation no Windows | [Comparar com v0.8](https://github.com/luizslrn/Unisul-RPA/compare/v0.8...v0.8.1) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 
@@ -117,3 +118,12 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - O pacote inclui uma página local e um fluxo de exemplo para Firefox. Os testes no Linux cobriram o Firefox ESR, dois botões Editar e um botão que mudou de posição. A validação visual foi feita localmente, sem conexão RDP real nem acesso ao Sankhya.
 
 [Unisul-RPA-0.8.zip](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.8.zip?raw=true)
+
+## Unisul RPA 0.8.1 — Clique unificado e UI Automation no Windows
+
+- A paleta agora oferece uma única ação **Clique**. Em **Propriedades → Localizar por**, escolha **Elemento**, **Texto (OCR)**, **Ponto fixo**, **Visual (RDP)** ou **Automático**. Os cinco métodos permitem clique simples, duplo ou com o botão direito.
+- Em **Elemento**, o editor seleciona Microsoft UI Automation no Windows e AT-SPI no Linux X11. É possível indicar o controle, restringir a busca por atributos, aceitar nome aproximado, usar uma âncora e testar sem clicar.
+- Os fluxos anteriores continuam abrindo com o método correspondente. O cartão mostra o alvo e a âncora para distinguir passos semelhantes.
+- A validação no Linux inclui trocas de método, duplicação, salvamento e reabertura, seleção por estrutura, imagem e OCR. O leitor Windows foi testado com respostas simuladas. O pacote inclui `teste_windows.py` para validação nativa sem enviar cliques.
+
+[Unisul-RPA-0.8.1.zip](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.8.1.zip?raw=true)
