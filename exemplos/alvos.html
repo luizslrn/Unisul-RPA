@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Exemplo local • Unisul RPA</title>
+<style>
+  body { background:#f6f6f6; color:#191919; font:18px system-ui,sans-serif; margin:6vh auto; width:min(90%,540px) }
+  header { font-weight:750; font-size:19px; margin-bottom:32px }
+  header span { color:#c81928 }
+  h1 { font-size:28px; margin-bottom:8px }
+  p { font-size:16px; line-height:1.5; color:#444 }
+  section { background:white; border:1px solid #ddd; padding:8px 24px; margin:24px 0; border-radius:12px }
+  div,footer { display:flex; align-items:center; justify-content:space-between; padding:16px 0 }
+  div+div { border-top:1px solid #eee }
+  button { font:600 19px system-ui,sans-serif; border:1px solid #bbb; padding:10px 24px; border-radius:7px; color:#191919; background:white; cursor:pointer }
+  #bt1 { background:#bd1425; border-color:#bd1425; color:white }
+  output { font-size:16px }
+</style>
+<header>Unisul <span>RPA</span></header>
+<main>
+<h1>Teste de clique</h1>
+<p>Escolha uma das linhas ou clique em Cadastrar. A página funciona localmente e não envia nem grava dados.</p>
+<section aria-label="Contatos de exemplo">
+  <div><span role="group" aria-label="Alpha">Alpha</span><button onclick="mostrar('Linha Alpha selecionada')">Editar</button></div>
+  <div><span role="group" aria-label="Beta">Beta</span><button onclick="mostrar('Linha Beta selecionada')">Editar</button></div>
+</section>
+<footer><button id="bt1" onclick="this.textContent='Pronto';mostrar('Cadastro simulado')">Cadastrar</button>
+<output id="estado">Aguardando clique</output></footer>
+<p>Para recomeçar, recarregue a página.</p>
+</main>
+<script>
+function mostrar(texto) {
+  const estado = document.getElementById("estado")
+  estado.textContent = texto
+  estado.setAttribute("aria-label", texto)
+}
+</script>
+</html>

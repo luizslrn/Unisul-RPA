@@ -7,6 +7,13 @@ from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtWidgets import QApplication
 
 from aplicativo import abrir_programa
+from inteligente import (
+    localizar as localizar_inteligente,
+    preparar_alvo,
+    resolver_variaveis,
+    ponto_final,
+    verificar_alvo,
+)
 from controle import controle, localizar_janela
 from fluxo import NOMES, expandir, validar
 from logica import (
@@ -49,7 +56,10 @@ class Execucao(QObject):
         if not any(p["tipo"] in NOVOS and p["tipo"] != "group" for p in planos):
             for row in dados:
                 for p in sem_grupos(passos):
-                    expandir(p, row)
+                    if p["tipo"] == "smart":
+                        resolver_variaveis(p, row)
+                    else:
+                        expandir(p, row)
         self.numeros = {id(p): i for i, p in enumerate(planos, 1)}
         self.registros = 0
         self.variaveis = {}
@@ -258,7 +268,10 @@ class Execucao(QObject):
                     if planilha:
                         self.registros += 1
                 continue
-            valor = expandir(p, contexto)
+            if t == "smart":
+                alvo = resolver_variaveis(p, contexto)
+            else:
+                valor = expandir(p, contexto)
             if t == "if":
                 direito = (
                     ""
@@ -299,6 +312,17 @@ class Execucao(QObject):
                 yield p["segundos"]
                 if p["pronto"].strip():
                     yield from self.esperar_texto(p["pronto"].strip())
+            elif t == "smart":
+                self.verificar_foco()
+                img, area, info = preparar_alvo(alvo)
+                futuro = OCR.submit(localizar_inteligente, alvo, img, area, info)
+                while not futuro.done():
+                    yield 0.03
+                pos, metodo = ponto_final(alvo, futuro.result(), area)
+                self.verificar(pos.toTuple())
+                verificar_alvo(img, area, info, pos)
+                self.pos += f" • {metodo} • ({pos.x()}, {pos.y()})"
+                self.entrada.clicar(pos.x(), pos.y(), p["modo"])
             elif t in ("click", "ocr"):
                 if t == "click":
                     x, y = p["ponto"]

@@ -33,6 +33,8 @@ from fluxo import NOMES, TECLAS, expandir, ler, novo, validar
 from janelas import Formulario, Seletor, tabela
 from logica import NOVOS, iterar, por_linha, titulo_grupo
 from propriedades import Propriedades, detalhe_novo
+from inteligente import recorte
+from painel_inteligente import PainelInteligente
 from tela import captura, confirmar_nota, detectar, reconhecer
 
 EXEMPLO = Path(__file__).resolve().parent / "exemplos" / "contatos.csv"
@@ -66,6 +68,16 @@ def resumo(p):
         )
     if t == "ocr":
         return (p["texto"] or "Defina um texto") + "   ·   OCR"
+    if t == "smart":
+        return (
+            (
+                p["texto"]
+                or p["identificador"]
+                or ("Imagem" if p["imagem"] else "Defina o alvo")
+            )
+            + "   ·   "
+            + p["perfil"]
+        )
     if t == "click":
         return (
             ("X   %d     Y   %d" % tuple(p["ponto"]))
@@ -198,7 +210,7 @@ class Cartao(Origem, Destino, QFrame):
             self.clicar()
 
 
-class Editor(Arvore, Propriedades, QMainWindow):
+class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
     tipo_cartao = Cartao
 
     def substituir_lista(self, area):
@@ -206,7 +218,7 @@ class Editor(Arvore, Propriedades, QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Unisul RPA 0.7.2[*]  •  Estúdio de automação")
+        self.setWindowTitle("Unisul RPA 0.8[*]  •  Estúdio de automação")
         self.copia_passo = None
         self.setWindowIcon(icone("logo"))
         geo = QApplication.primaryScreen().availableGeometry()
@@ -499,7 +511,10 @@ class Editor(Arvore, Propriedades, QMainWindow):
         l.addWidget(busca)
         grupos = []
         for titulo, grupo in [
-            ("TELA E JANELAS", ("app", "window", "until", "exists", "ocr", "click")),
+            (
+                "TELA E JANELAS",
+                ("app", "window", "until", "exists", "smart", "ocr", "click"),
+            ),
             ("LÓGICA", ("group", "if", "each", "nfe", "set")),
             ("ENTRADA E TEMPO", ("fill", "key", "select", "wait")),
         ]:
@@ -520,6 +535,7 @@ class Editor(Arvore, Propriedades, QMainWindow):
 
             termo = normal(texto.strip()).replace("-", "")
             termos = {
+                "smart": "seletor âncora imagem rdp firefox fuzzy estrito ocr",
                 "ocr": "ocr",
                 "until": "ocr esperar",
                 "exists": "ocr",
@@ -917,6 +933,8 @@ class Editor(Arvore, Propriedades, QMainWindow):
                     r.addWidget(w)
                 l.addWidget(a)
             l.addWidget(botao(" Testar sem clicar", "target", self.testar))
+        elif t == "smart":
+            self.configurar_inteligente(l, p, combo)
         elif t == "click":
             l.addWidget(label(self.detalhe(p), "hint"))
             l.addWidget(
@@ -1005,6 +1023,12 @@ class Editor(Arvore, Propriedades, QMainWindow):
         self.voltar()
         if v is None:
             return
+        if k == "imagem":
+            try:
+                v = recorte(img.copy(*v))
+            except ValueError as exc:
+                self.aviso(exc)
+                return
         if k != "texto":
             self.atualizar_campo(k, v)
             self.propriedades()
@@ -1038,7 +1062,7 @@ class Editor(Arvore, Propriedades, QMainWindow):
         try:
             callback(futuro.result())
         except Exception as exc:
-            self.estado.setText("Verifique o alvo de OCR")
+            self.estado.setText("Verifique o alvo")
             self.aviso(exc)
 
     def preparar(self, fn):

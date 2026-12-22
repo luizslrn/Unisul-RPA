@@ -41,7 +41,8 @@ def teste():
     for termo, esperado in [
         ("LOGICA-NENHUMA", set()),
         ("NF-e", {"nfe"}),
-        ("OCR", {"ocr", "until", "exists"}),
+        ("OCR", {"ocr", "until", "exists", "smart"}),
+        ("ancora", {"smart"}),
         ("senao", {"if"}),
         ("", set(NOMES)),
     ]:

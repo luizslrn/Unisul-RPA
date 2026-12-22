@@ -17,6 +17,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 21/12/2026 | [Unisul RPA 0.7](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.7) | Grupos de Atividades | [Comparar com v0.6.1](https://github.com/luizslrn/Unisul-RPA/compare/v0.6.1...v0.7) |
 | 21/12/2026 | [Unisul RPA 0.7.1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.7.1) | Diagnóstico de importação de planilhas | [Comparar com v0.7](https://github.com/luizslrn/Unisul-RPA/compare/v0.7...v0.7.1) |
 | 21/12/2026 | [Unisul RPA 0.7.2](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.7.2) | Importação de CSV do Excel em Windows-1252 | [Comparar com v0.7.1](https://github.com/luizslrn/Unisul-RPA/compare/v0.7.1...v0.7.2) |
+| 22/12/2026 | [Unisul RPA 0.8](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.8) | Clique inteligente no Firefox e busca visual para RDP | [Comparar com v0.7.2](https://github.com/luizslrn/Unisul-RPA/compare/v0.7.2...v0.8) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 
@@ -107,3 +108,12 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - Para o bloco Para cada NF-e, continue usando XLSX para gravar a coluna Registro.
 
 [Unisul-RPA-0.7.2.zip](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.7.2.zip?raw=true)
+
+## Unisul RPA 0.8 — Clique inteligente no Firefox e busca visual para RDP
+
+- A ação **Clique inteligente** identifica controles da janela ativa no Linux X11 por aplicativo, tipo acessível, ID e nome. A opção de nome aproximado preserva os números e mantém o ID e o tipo exatos.
+- As âncoras distinguem controles repetidos por um texto à esquerda, à direita, acima ou abaixo. A prévia **Testar sem clicar** mostra o método e o ponto final. Se a busca continuar ambígua, a execução para.
+- **Visual (RDP)** usa recorte exato e OCR local. **Automático** prioriza a estrutura e permite recorrer a esses métodos visuais quando o alvo está ausente. O recorte é salvo no JSON do fluxo.
+- O pacote inclui uma página local e um fluxo de exemplo para Firefox. Os testes no Linux cobriram o Firefox ESR, dois botões Editar e um botão que mudou de posição. A validação visual foi feita localmente, sem conexão RDP real nem acesso ao Sankhya.
+
+[Unisul-RPA-0.8.zip](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.8.zip?raw=true)

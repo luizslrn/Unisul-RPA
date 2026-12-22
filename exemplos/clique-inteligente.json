@@ -1,0 +1,25 @@
+{
+  "versao": 2,
+  "nome": "Clique inteligente no Firefox",
+  "passos": [
+    {
+      "tipo": "smart",
+      "perfil": "Estrutura (Linux)",
+      "aplicativo": "",
+      "papel": "button",
+      "identificador": "bt1",
+      "texto": "Cadastrar",
+      "aproximar": false,
+      "ancora": "",
+      "lado": "À esquerda",
+      "area": null,
+      "imagem": null,
+      "dx": 0,
+      "dy": 0,
+      "modo": 0
+    }
+  ],
+  "teste": false,
+  "planilha": null,
+  "todos": false
+}

@@ -5,6 +5,7 @@ from codecs import BOM_UTF8, BOM_UTF16_LE, BOM_UTF16_BE
 from pathlib import Path
 
 from aplicativo import executavel
+from inteligente import novo_alvo, validar_alvo
 from planilha import conferir_nome, primeira_aba
 from logica import (
     MAX_NIVEL,
@@ -20,6 +21,7 @@ NOMES = {
     **NOVOS,
     "app": "Usar aplicativo",
     "click": "Clicar no ponto",
+    "smart": "Clique inteligente",
     "ocr": "Clicar em texto",
     "fill": "Preencher campo",
     "key": "Pressionar tecla",
@@ -46,6 +48,8 @@ TECLAS = [
 
 
 def novo(tipo):
+    if tipo == "smart":
+        return novo_alvo()
     if tipo in NOVOS:
         return criar(tipo)
     if tipo == "app":
@@ -119,6 +123,12 @@ def _validar(passos, completo, nivel, prefixo, total):
             or set(p) != set(novo(p["tipo"]))
         ):
             erro("Formato inválido.")
+        if p["tipo"] == "smart":
+            try:
+                validar_alvo(p, completo)
+            except ValueError as exc:
+                erro(str(exc))
+            continue
         if p["tipo"] in NOVOS:
             validar_novo(p, completo, erro)
             for ramo in RAMOS.get(p["tipo"], ()):
