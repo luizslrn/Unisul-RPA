@@ -8,6 +8,16 @@ PREFIXO = "org.a11y.atspi."
 PROPRIEDADES = "org.freedesktop.DBus.Properties"
 
 
+def parte_visivel(caixa, limite):
+    """O Firefox pode expor a caixa inteira de um item só parcialmente visível."""
+    if limite is None:
+        return caixa
+    x, y, w, h = caixa
+    a, b, l, t = limite
+    esquerda, topo = max(a, x), max(b, y)
+    return (esquerda, topo, min(a + l, x + w) - esquerda, min(b + t, y + h) - topo)
+
+
 def ler(pid):
     from gi.repository import Gio, GLib
 
@@ -63,9 +73,9 @@ def ler(pid):
     app, topo = janelas[0]
     itens = []
     vistos = set()
-    pilha = [topo]
+    pilha = [(topo, None)]
     while pilha:
-        ref = pilha.pop()
+        ref, limite = pilha.pop()
         if ref in vistos:
             continue
         vistos.add(ref)
@@ -87,6 +97,28 @@ def ler(pid):
             continue
         if papel in ("password text", "password"):
             continue
+        box = None
+        if (
+            visivel
+            and papel
+            in (
+                "scroll pane",
+                "viewport",
+                "list",
+                "list box",
+                "landmark",
+                "section",
+                "panel",
+                "document web",
+                "table",
+            )
+            and PREFIXO + "Component" in chamar(ref, "GetInterfaces")
+        ):
+            box = chamar(
+                ref, "GetExtents", PREFIXO + "Component", GLib.Variant("(u)", (0,))
+            )
+            if min(box[2:]) > 0:
+                limite = parte_visivel(box, limite)
         if (
             visivel
             and ref != topo
@@ -107,21 +139,28 @@ def ler(pid):
             if (nome or ident) and PREFIXO + "Component" in chamar(
                 ref, "GetInterfaces"
             ):
-                box = chamar(
+                box = box or chamar(
                     ref, "GetExtents", PREFIXO + "Component", GLib.Variant("(u)", (0,))
                 )
-                if min(box[2:]) > 0:
+                recorte = parte_visivel(box, limite)
+                if (
+                    min(box[2:]) > 0
+                    and recorte[2] >= min(12, box[2])
+                    and recorte[3] >= min(12, box[3])
+                ):
                     itens.append(
                         dict(
                             texto=nome,
                             papel=papel,
                             identificador=ident,
-                            caixa=box,
+                            caixa=recorte,
                             ativo=bool(estado & (1 << 8)),
                         )
                     )
         if propriedade(ref, "ChildCount") > 0:
-            pilha.extend(reversed(chamar(ref, "GetChildren")))
+            pilha.extend(
+                (filho, limite) for filho in reversed(chamar(ref, "GetChildren"))
+            )
     return dict(aplicativo=propriedade(app, "Name"), itens=itens)
 
 

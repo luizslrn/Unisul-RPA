@@ -115,11 +115,17 @@ def janela():
         d.close()
 
 
+class SemEstrutura(Ausente):
+    """O provedor não retornou uma árvore consultável."""
+
+
 def estrutura(info):
     windows = sys.platform == "win32"
     leitor = "UI Automation" if windows else "AT-SPI"
     if not info or not info[1]:
-        raise Ausente("Janela inacessível. Confira o foco ou selecione Visual (RDP).")
+        raise SemEstrutura(
+            "Janela inacessível. Confira o foco ou selecione Visual (RDP)."
+        )
     if windows:
         script = "acessibilidade_windows.py"
         comando = [
@@ -131,7 +137,7 @@ def estrutura(info):
         ]
     else:
         if not Path("/usr/bin/python3").is_file():
-            raise Ausente("Estrutura indisponível. Confira o AT-SPI no Linux.")
+            raise SemEstrutura("Estrutura indisponível. Confira o AT-SPI no Linux.")
         comando = [
             "/usr/bin/python3",
             "-I",
@@ -154,7 +160,7 @@ def estrutura(info):
     if dados.get("erro"):
         raise ValueError(dados["erro"])
     if not dados:
-        raise Ausente(
+        raise SemEstrutura(
             f"Nenhuma janela acessível. Confira {leitor} ou use Visual (RDP)."
         )
     return dados

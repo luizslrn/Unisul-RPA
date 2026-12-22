@@ -212,7 +212,7 @@ class Entrada:
                 self.send(self.d, self.x.KeyRelease, k)
             self.d.sync()
 
-    def clicar(self, x, y, modo=0):
+    def mover(self, x, y):
         s = QApplication.primaryScreen()
         if not (
             0 <= x < round(s.size().width() * s.devicePixelRatio())
@@ -222,12 +222,27 @@ class Entrada:
         if sys.platform == "win32":
             if not self.api.SetCursorPos(x, y):
                 raise RuntimeError("Falha ao posicionar o mouse.")
+        else:
+            geo = s.geometry()
+            self.send(self.d, self.x.MotionNotify, x=x + geo.x(), y=y + geo.y())
+            self.d.sync()
+
+    def rolar(self, cima):
+        if sys.platform == "win32":
+            self.api.mouse_event(0x0800, 0, 0, 120 if cima else -120, 0)
+        else:
+            btn = 4 if cima else 5
+            self.send(self.d, self.x.ButtonPress, btn)
+            self.send(self.d, self.x.ButtonRelease, btn)
+            self.d.sync()
+
+    def clicar(self, x, y, modo=0):
+        self.mover(x, y)
+        if sys.platform == "win32":
             for _ in range(2 if modo == 1 else 1):
                 for flag in [8, 16] if modo == 2 else [2, 4]:
                     self.api.mouse_event(flag, 0, 0, 0, 0)
         else:
-            geo = s.geometry()
-            self.send(self.d, self.x.MotionNotify, x=x + geo.x(), y=y + geo.y())
             btn = 3 if modo == 2 else 1
             for _ in range(2 if modo == 1 else 1):
                 self.send(self.d, self.x.ButtonPress, btn)

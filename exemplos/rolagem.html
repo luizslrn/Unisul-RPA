@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Exemplo local de rolagem • Unisul RPA</title>
+<style>
+* { box-sizing:border-box }
+body {margin:0; background:#f6f6f7; color:#19191c; font:16px system-ui,sans-serif}
+main {width:min(540px,94%); margin:0 auto; height:95vh; display:flex; flex-direction:column; justify-content:center}
+header {font-weight:750; font-size:18px}
+span {color:#c81928}
+h1 {font-size:25px; margin:18px 0 6px}
+p {margin:0 0 16px; line-height:1.5; color:#444}
+section {background:white; overflow-y:scroll; border:1px solid #ccc; border-radius:9px; padding:6px 18px; height:42vh}
+button {display:block; background:white; cursor:pointer; text-align:left; font:600 18px system-ui; color:#202026; padding:14px 8px; border:0; border-bottom:1px solid #eee; width:100%}
+button:hover {background:#fff1f1}
+output {display:block; font-weight:600; margin:18px 0 0; color:#b71120}
+</style>
+<main>
+<header>Unisul <span>RPA</span></header>
+<h1>Teste de rolagem</h1>
+<p>Procure Recife na lista abaixo. O exemplo é local e não envia dados. Recarregue a página para repetir.</p>
+<section aria-label="Lista de cidades" id="cidades"></section>
+<output id="estado">Aguardando seleção</output>
+</main>
+<script>
+const lista = document.getElementById("cidades")
+const estado = document.getElementById("estado")
+for (const nome of ["Aracaju","Belém","Belo Horizonte","Boa Vista","Brasília","Campo Grande","Cuiabá","Curitiba","Florianópolis","Fortaleza","Goiânia","João Pessoa","Macapá","Maceió","Manaus","Natal","Palmas","Porto Alegre","Porto Velho","Recife","Rio Branco","Rio de Janeiro","Salvador","São Luís","São Paulo","Teresina","Vitória"]) {
+  const botao = document.createElement("button")
+  botao.textContent = nome
+  botao.addEventListener("click", () => {
+    estado.textContent = "Cidade selecionada • " + nome
+    estado.setAttribute("aria-label", estado.textContent)
+  })
+  lista.appendChild(botao)
+}
+window.addEventListener("pageshow", () => {lista.scrollTop = 0})
+</script>
+</html>

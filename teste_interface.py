@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QPushButton, QMenu, QFileDialog, QComboBox
+from PySide6.QtWidgets import QPushButton, QMenu, QFileDialog, QComboBox, QDoubleSpinBox
 from blocos import Acao
 from fluxo import NOMES, novo
 from unisul_rpa import criar_app, Editor
@@ -45,6 +45,7 @@ def teste():
         ("Clicar no ponto", {"smart"}),
         ("Clicar em texto", {"smart"}),
         ("Clique", {"smart"}),
+        ("scroll", {"scroll"}),
         ("ancora", {"smart"}),
         ("senao", {"if"}),
         ("", set(NOMES) - {"click", "ocr"}),
@@ -159,6 +160,37 @@ def teste():
         with patch.object(QFileDialog, "getOpenFileName", return_value=(caminho, "")):
             e.abrir()
         assert esperado == e.passos
+    e.definir("Rolagem", [dict(novo("smart"), texto="Recife")])
+    app.processEvents()
+    opcao("Se não encontrar").setCurrentText("Aguardar")
+    app.processEvents()
+    tempo = next(
+        w
+        for w in e.direita.findChildren(QDoubleSpinBox)
+        if w.accessibleName() == "Tempo limite"
+    )
+    tempo.setValue(27)
+    opcao("Se não encontrar").setCurrentText("Rolar até encontrar")
+    app.processEvents()
+    opcao("Onde rolar").setCurrentText("Ponto indicado")
+    app.processEvents()
+    from painel_rolagem import registrar_ponto
+
+    registrar_ponto(e, [331, 240])
+    app.processEvents()
+    opcao("Direção").setCurrentText("Para cima")
+    app.processEvents()
+    opcao("Localizar por").setCurrentText("Texto (OCR)")
+    app.processEvents()
+    busca = e.passos[0]["busca"]
+    assert (
+        busca["ponto"] == [331, 240]
+        and busca["limite"] == 27
+        and busca["direcao"] == "Para cima"
+    )
+    opcao("Se não encontrar").setCurrentText("Interromper")
+    app.processEvents()
+    assert "busca" not in e.passos[0]
     for tipo in NOMES:
         e.definir("Teste", [novo(tipo)])
         app.processEvents()

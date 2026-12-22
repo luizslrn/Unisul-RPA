@@ -1,8 +1,36 @@
-# Unisul RPA 0.8.1
+# Unisul RPA 0.9
 
 Editor visual em português para Linux X11 e Windows. A versão foi exercitada no Linux. O leitor UI Automation foi verificado com respostas simuladas e ainda precisa de validação em uma instalação real do Windows. O Unisul RPA roda na máquina em que você abre o aplicativo. Para controlar janelas do Linux, instale-o dentro da VM Linux.
 
-[Baixar a versão 0.8.1](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.8.1.zip?raw=true) · [Histórico de versões](CHANGELOG.md) · [Todas as publicações](https://github.com/luizslrn/Unisul-RPA/releases)
+[Baixar a versão 0.9](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.9.zip?raw=true) · [Histórico de versões](CHANGELOG.md) · [Todas as publicações](https://github.com/luizslrn/Unisul-RPA/releases)
+
+## Rolagem
+
+Use **Rolar mouse** quando souber quantos movimentos da roda precisa enviar. Para achar uma opção que pode mudar de posição, use **Clique → Se não encontrar → Rolar até encontrar**. O robô procura antes de rolar. Se o alvo já estiver visível, ele pode clicar sem mexer na roda.
+
+![Configuração do Clique com rolagem no editor](exemplos/rolagem-09.png)
+
+### Como selecionar uma opção no fim de uma lista
+
+1. Crie um fluxo em **Novo**. Deixe **Usar formulário de teste** desmarcado. Se a lista começar fechada, adicione um **Clique** para abri-la e aguarde a abertura.
+2. Adicione outro **Clique**. Em **Localizar por**, escolha **Elemento** e informe o nome da opção. Se a opção não estiver acessível pela estrutura, experimente **Texto (OCR)** ou **Visual (RDP)**. Use **Delimitar área** para limitar a busca à parte da lista em que as opções aparecem, especialmente se o texto também existir fora dela.
+3. Em **Se não encontrar**, escolha **Rolar até encontrar**. Comece com **Para baixo**, pausa de **0,5 s** e limite de **30 s**. Se o alvo estiver acima, use **Para cima**. Em **Automática**, a busca tenta descer primeiro e depois sobe quando a imagem para de mudar ou passa um terço do tempo.
+4. Em **Onde rolar**, escolha **Ponto indicado → Indicar onde rolar**. O editor se oculta por três segundos para você abrir a lista. Quando a tela de seleção aparecer, marque um ponto no meio das opções, dentro da área de busca. O robô posiciona o ponteiro ali e envia a roda sem clicar na barra. Se a janela mudar de lugar, marque o ponto e a área novamente.
+5. Volte ao estado inicial do fluxo. Ao **Executar**, ative a janela de destino na contagem de três segundos. **Testar sem clicar** só inspeciona o que já está visível. Segure **Esc** para interromper a execução.
+
+**Centro da área** usa o centro da região delimitada ou da janela ativa no monitor principal. **Posição do mouse** usa o local do ponteiro no início da rolagem. Em uma lista com rolagem própria, confirme que o ponteiro estará dentro dela. Aplicativos e sessões remotas podem encaminhar a roda ao controle em foco ou à página externa quando a lista chega ao fim.
+
+### Teste local
+
+Abra `exemplos/rolagem.html` no Firefox maximizado e depois `exemplos/rolagem.json` no Unisul RPA. O exemplo espera que o centro da janela fique sobre a lista. Execute com o navegador em foco. A página deve mostrar **Cidade selecionada • Recife**. Para testar a volta, troque o alvo por **Aracaju** e a direção por **Para cima**. A página funciona sem internet e não grava dados.
+
+### Quantidade fixa, espera e limites
+
+- Em **Tela e janelas → Rolar mouse**, escolha a direção, de 1 a 100 movimentos da roda, o intervalo e a posição. Essa ação não seleciona um item. A distância de cada movimento depende da configuração do sistema e do aplicativo.
+- Se **Ctrl + Home** já resolve o caso, use **Pressionar tecla → Ctrl+Home** antes do clique. **Ctrl+End** vai ao fim em aplicativos que aceitam esse atalho. Deixe o foco no conteúdo desejado.
+- No **Clique**, **Aguardar** repete a busca sem usar a roda. **Interromper** mantém o comportamento de uma tentativa dos fluxos anteriores. Essas opções se aplicam a Elemento, Automático, Visual (RDP) e Texto (OCR). Ponto fixo não tem alvo para procurar.
+- A busca com rolagem avança um movimento por vez. O limite é de 1 a 120 segundos, com no máximo 100 movimentos. Se a região deixar de mudar, o robô pode aguardar conteúdo novo até o limite. Ele cancela o clique se detectar troca de janela, ambiguidade ou tempo esgotado. Ao terminar, consulte o **Histórico** para conferir as buscas e rolagens.
+- A busca considera o que o aplicativo expõe. O robô pode pular itens se a roda avançar uma distância maior que a parte visível da lista. Ajuste o tamanho da janela ou a configuração de rolagem do sistema nesse caso. Teste primeiro em uma tela sem ações irreversíveis.
 
 ## Clique
 
@@ -184,7 +212,7 @@ O fluxo **Cadastro com verificação** vem aberto. Mantenha **Usar formulário d
 4. Quando houver **Para cada** de planilha, o fluxo principal roda uma vez e cada bloco desse tipo percorre todas as linhas quando alcançado. A opção antiga **Repetir por registro** fica desativada para evitar repetição dupla. Variáveis definidas no corpo persistem entre iterações. No modo antigo, cada repetição do fluxo inteiro começa com variáveis vazias.
 5. Arraste uma ação ou bloco para a faixa **Então**, **Senão**, **Repetir** ou **Fluxo principal** para colocar no final. Solte sobre a metade superior ou inferior de uma linha para inserir antes ou depois. Também é possível selecionar uma faixa e clicar na ação ou usar o menu de três pontos do passo. Há suporte para até oito níveis e 500 ações. Um bloco não pode entrar dentro de si mesmo.
 
-**Compatibilidade.** A versão 0.8.1 abre fluxos JSON do Unisul RPA 0.5 a 0.8 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. Para abrir novos fluxos com o método Elemento, use a versão 0.8.1 ou posterior. As versões anteriores à 0.7 não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
+**Compatibilidade.** A versão 0.9 abre fluxos JSON do Unisul RPA 0.5 a 0.8.1 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. Para abrir fluxos com rolagem, espera integrada ou os novos atalhos, use a versão 0.9 ou posterior. Para abrir novos fluxos com o método Elemento, use a versão 0.8.1 ou posterior. As versões anteriores à 0.7 não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
 
 ## Controlar uma janela
 
@@ -200,7 +228,7 @@ Exemplo de ordem para uma aplicação externa — **Usar aplicativo → Controla
 
 ## Usar aplicativo
 
-Extraia a versão 0.8.1 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
+Extraia a versão 0.9 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
 
 **Para um teste rápido**, clique em **Abrir** e selecione `exemplos/abrir-windows.json` (Bloco de Notas) ou `exemplos/abrir-linux.json` (Mousepad). Os dois exemplos têm apenas o passo de abertura. Confira o caminho, clique em **Executar** e confirme. Se o programa não estiver instalado nesse local, escolha outro executável na sua máquina.
 
@@ -269,11 +297,12 @@ Se a versão anterior falhou com a mensagem `No matching distribution found for 
 
 A versão foi exercitada em Debian 13, Xorg virtual com XTEST e Xfwm, Python 3.12 e 3.15, Tesseract 5.5 em português e escala de 100%. A demonstração preencheu três registros do CSV. O teste em outro processo usou a seleção por arraste, mudou a posição do botão e verificou o valor recebido e a interrupção com Esc. Os testes também cobrem a espera por um rótulo que aparece com atraso, o tempo limite, as duas decisões, janelas, arraste de blocos e a leitura de um XLSX temporário.
 
-Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo test_app test_logica test_notas test_atividades test_importacao test_inteligente test_clique`. O ensaio de Clique no Linux usa também GTK 3 (pacote `gir1.2-gtk-3.0`) e AT-SPI ativo. Os comandos abaixo movimentam o mouse e enviam teclas. Use-os apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
+Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo test_app test_logica test_notas test_atividades test_importacao test_inteligente test_clique test_rolagem`. O ensaio de Clique no Linux usa também GTK 3 (pacote `gir1.2-gtk-3.0`) e AT-SPI ativo. Os comandos abaixo movimentam o mouse e enviam teclas. Use-os apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
 
 ```bash
 .venv/bin/python teste_interface.py
 .venv/bin/python teste_inteligente.py --sessao-isolada
+.venv/bin/python teste_rolagem.py --sessao-isolada
 .venv/bin/python teste_atividades.py --sessao-isolada
 .venv/bin/python teste_menu.py --sessao-isolada
 .venv/bin/python teste_tela.py --sessao-isolada

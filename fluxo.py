@@ -6,6 +6,7 @@ from pathlib import Path
 
 from aplicativo import executavel
 from inteligente import novo_alvo, validar_alvo
+from rolagem import nova_rolagem, validar_rolagem
 from planilha import conferir_nome, primeira_aba
 from logica import (
     MAX_NIVEL,
@@ -20,6 +21,7 @@ from logica import (
 NOMES = {
     **NOVOS,
     "app": "Usar aplicativo",
+    "scroll": "Rolar mouse",
     "click": "Clique",
     "smart": "Clique",
     "ocr": "Clique",
@@ -41,6 +43,8 @@ TECLAS = [
     "End",
     "Backspace",
     "Delete",
+    "Ctrl+Home",
+    "Ctrl+End",
     "Ctrl+A",
     "Ctrl+C",
     "Ctrl+V",
@@ -48,6 +52,8 @@ TECLAS = [
 
 
 def novo(tipo):
+    if tipo == "scroll":
+        return nova_rolagem()
     if tipo == "smart":
         return novo_alvo()
     if tipo in NOVOS:
@@ -120,9 +126,18 @@ def _validar(passos, completo, nivel, prefixo, total):
             not isinstance(p, dict)
             or not isinstance(p.get("tipo"), str)
             or p.get("tipo") not in NOMES
-            or set(p) != set(novo(p["tipo"]))
+            or (set(p) - ({"busca"} if p["tipo"] in ("smart", "ocr") else set()))
+            != set(novo(p["tipo"]))
         ):
             erro("Formato inválido.")
+        try:
+            if p["tipo"] == "scroll":
+                validar_rolagem(p, completo)
+                continue
+            if "busca" in p:
+                validar_rolagem(p["busca"], completo, busca=True)
+        except ValueError as exc:
+            erro(str(exc))
         if p["tipo"] == "smart":
             try:
                 validar_alvo(p, completo)
@@ -258,6 +273,8 @@ def _ler_csv(path, formato):
 
 
 def expandir(p, row):
+    if p["tipo"] == "scroll":
+        return ""
     if p["tipo"] == "app":
         return p["caminho"]
 

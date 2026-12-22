@@ -6,13 +6,11 @@ from time import monotonic
 from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtWidgets import QApplication
 
+from rolagem import ACOES, Rolagem
 from aplicativo import abrir_programa
 from inteligente import (
     localizar as localizar_inteligente,
-    preparar_alvo,
     resolver_variaveis,
-    ponto_final,
-    verificar_alvo,
 )
 from controle import controle, localizar_janela
 from fluxo import NOMES, expandir, validar
@@ -30,7 +28,12 @@ from tela import Ausente, Entrada, captura, confirmar_nota, detectar
 OCR = ThreadPoolExecutor(max_workers=1)
 
 
-class Execucao(QObject):
+def localizar_ocr(p, img, area, info):
+    ret, conf = detectar(img, p["texto"])
+    return ret.translated(area.topLeft()), f"OCR {conf}%"
+
+
+class Execucao(QObject, Rolagem):
     fim = Signal(bool, str)
     progresso = Signal(str)
 
@@ -41,6 +44,13 @@ class Execucao(QObject):
         if protecao and any(p["tipo"] in ("app", "window") for p in planos):
             raise ValueError(
                 "O formulário de teste não permite controlar outros programas."
+            )
+        if protecao and any(
+            p["tipo"] == "scroll" or p.get("busca", {}).get("acao") == ACOES[2]
+            for p in planos
+        ):
+            raise ValueError(
+                "Para rolar, desmarque Usar formulário de teste e abra a janela de destino."
             )
         self.lote = lote
         if any(p["tipo"] == "nfe" for p in planos):
@@ -312,17 +322,14 @@ class Execucao(QObject):
                 yield p["segundos"]
                 if p["pronto"].strip():
                     yield from self.esperar_texto(p["pronto"].strip())
+            elif t == "scroll":
+                yield from self.rolar_mouse(p)
             elif t == "smart":
-                self.verificar_foco()
-                img, area, info = preparar_alvo(alvo)
-                futuro = OCR.submit(localizar_inteligente, alvo, img, area, info)
-                while not futuro.done():
-                    yield 0.03
-                pos, metodo = ponto_final(alvo, futuro.result(), area)
-                self.verificar(pos.toTuple())
-                verificar_alvo(img, area, info, pos)
-                self.pos += f" • {metodo} • ({pos.x()}, {pos.y()})"
-                self.entrada.clicar(pos.x(), pos.y(), p["modo"])
+                yield from self.procurar_e_clicar(alvo, OCR, localizar_inteligente)
+            elif t == "ocr" and p.get("busca"):
+                yield from self.procurar_e_clicar(
+                    dict(p, texto=valor), OCR, localizar_ocr
+                )
             elif t in ("click", "ocr"):
                 if t == "click":
                     x, y = p["ponto"]

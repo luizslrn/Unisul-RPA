@@ -55,6 +55,9 @@ class CliqueEmEdicao(dict):
             self["perfil"] = metodo
         self["modo"] = anterior["modo"]
         if tipo != "click" and anterior["tipo"] != "click":
+            self.pop("busca", None)
+            if "busca" in anterior:
+                self["busca"] = dict(anterior["busca"])
             for campo in ("texto", "dx", "dy", "area"):
                 self[campo] = anterior[campo]
 

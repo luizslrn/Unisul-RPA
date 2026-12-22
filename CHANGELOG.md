@@ -19,6 +19,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 21/12/2026 | [Unisul RPA 0.7.2](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.7.2) | Importação de CSV do Excel em Windows-1252 | [Comparar com v0.7.1](https://github.com/luizslrn/Unisul-RPA/compare/v0.7.1...v0.7.2) |
 | 22/12/2026 | [Unisul RPA 0.8](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.8) | Clique inteligente no Firefox e busca visual para RDP | [Comparar com v0.7.2](https://github.com/luizslrn/Unisul-RPA/compare/v0.7.2...v0.8) |
 | 22/12/2026 | [Unisul RPA 0.8.1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.8.1) | Clique unificado e UI Automation no Windows | [Comparar com v0.8](https://github.com/luizslrn/Unisul-RPA/compare/v0.8...v0.8.1) |
+| 22/12/2026 | [Unisul RPA 0.9](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.9) | Rolar mouse e procurar o alvo durante a rolagem | [Comparar com v0.8.1](https://github.com/luizslrn/Unisul-RPA/compare/v0.8.1...v0.9) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 
@@ -127,3 +128,12 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - A validação no Linux inclui trocas de método, duplicação, salvamento e reabertura, seleção por estrutura, imagem e OCR. O leitor Windows foi testado com respostas simuladas. O pacote inclui `teste_windows.py` para validação nativa sem enviar cliques.
 
 [Unisul-RPA-0.8.1.zip](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.8.1.zip?raw=true)
+
+## Unisul RPA 0.9 — Rolar mouse e procurar o alvo durante a rolagem
+
+- **Rolar mouse** simula a roda para cima ou para baixo. Escolha a quantidade, o intervalo e onde posicionar o ponteiro. A ação pode atuar dentro de uma lista sem clicar na barra.
+- **Clique → Se não encontrar** oferece **Interromper**, **Aguardar** ou **Rolar até encontrar**. A busca verifica primeiro o que está visível. O histórico registra buscas e movimentos, com interrupção por tempo limite ou mudança de janela.
+- **Pressionar tecla** inclui `Ctrl+Home` e `Ctrl+End`. No Linux, a detecção de controles parcialmente visíveis considera os limites informados pelos painéis de acessibilidade.
+- O pacote inclui o exemplo local de uma lista de cidades. Os testes foram feitos no Linux X11, inclusive no Firefox ESR. Os eventos da roda no Windows foram verificados com simulação. A versão não foi testada em Windows ou RDP reais.
+
+[Unisul-RPA-0.9.zip](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.9.zip?raw=true)

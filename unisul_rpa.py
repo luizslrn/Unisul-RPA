@@ -34,6 +34,7 @@ from janelas import Formulario, Seletor, tabela
 from logica import NOVOS, iterar, por_linha, titulo_grupo
 from propriedades import Propriedades, detalhe_novo
 from inteligente import recorte, PERFIS
+from painel_rolagem import configurar_rolagem, registrar_ponto
 from painel_inteligente import PainelInteligente, METODOS, metodo_atual
 from tela import captura, confirmar_nota, detectar, reconhecer
 
@@ -66,6 +67,8 @@ def resumo(p):
             + "   ·   "
             + ("1 vez" if p["uma_vez"] else "Por registro")
         )
+    if t == "scroll":
+        return f"{p['direcao']}   ·   {p['quantidade']}×   ·   {p['onde']}"
     if t in METODOS.values():
         metodo = metodo_atual(p)
         if t == "click":
@@ -86,7 +89,8 @@ def resumo(p):
             )
             if p.get("ancora"):
                 alvo += f"   ·   Âncora {p['ancora']}"
-        return f"{metodo}   ·   {alvo}"
+        extra = "   ·   " + p["busca"]["acao"] if p.get("busca") else ""
+        return f"{metodo}   ·   {alvo}{extra}"
     if t == "fill":
         return p["texto"] or "Defina o valor"
     if t == "select":
@@ -221,7 +225,7 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Unisul RPA 0.8.1[*]  •  Estúdio de automação")
+        self.setWindowTitle("Unisul RPA 0.9[*]  •  Estúdio de automação")
         self.copia_passo = None
         self.setWindowIcon(icone("logo"))
         geo = QApplication.primaryScreen().availableGeometry()
@@ -516,7 +520,7 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
         for titulo, grupo in [
             (
                 "TELA E JANELAS",
-                ("app", "window", "until", "exists", "smart"),
+                ("app", "window", "until", "exists", "smart", "scroll"),
             ),
             ("LÓGICA", ("group", "if", "each", "nfe", "set")),
             ("ENTRADA E TEMPO", ("fill", "key", "select", "wait")),
@@ -539,6 +543,7 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
             termo = normal(texto.strip()).replace("-", "")
             termos = {
                 "smart": "clique inteligente clicar em texto clicar no ponto fixo elemento seletor âncora imagem rdp firefox fuzzy estrito ocr automático windows uia",
+                "scroll": "rolar rolagem roda scroll mouse para cima para baixo",
                 "until": "ocr esperar",
                 "exists": "ocr",
                 "app": "abrir programa",
@@ -862,6 +867,8 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
 
         if t in METODOS.values():
             self.configurar_clique(l, p, combo)
+        if t in ("scroll", "smart", "ocr"):
+            configurar_rolagem(self, l, p, combo)
         if t == "app":
             self.propriedades_app(l, p)
         if t in ("ocr", "fill", "until", "exists", "nfe"):
@@ -1006,7 +1013,7 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
         def iniciar():
             try:
                 img = captura()
-                self.seletor = Seletor(img, k == "ponto")
+                self.seletor = Seletor(img, k in ("ponto", "onde_rolar"))
                 self.seletor.pronto.connect(lambda v: self.receber(k, v, img))
                 self.seletor.show()
                 self.seletor.raise_()
@@ -1015,12 +1022,15 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
                 self.voltar()
                 self.aviso(erro)
 
-        QTimer.singleShot(420, iniciar)
+        QTimer.singleShot(3000 if k == "onde_rolar" else 420, iniciar)
 
     def receber(self, k, v, img):
         self.seletor.deleteLater()
         self.voltar()
         if v is None:
+            return
+        if k == "onde_rolar":
+            registrar_ponto(self, v)
             return
         if k == "imagem":
             try:
