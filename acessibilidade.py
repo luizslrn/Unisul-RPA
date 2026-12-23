@@ -18,7 +18,7 @@ def parte_visivel(caixa, limite):
     return (esquerda, topo, min(a + l, x + w) - esquerda, min(b + t, y + h) - topo)
 
 
-def ler(pid):
+def ler(pid, consulta=None):
     from gi.repository import Gio, GLib
 
     sessao = Gio.bus_get_sync(Gio.BusType.SESSION, None)
@@ -71,6 +71,38 @@ def ler(pid):
     if len(janelas) != 1:
         return {}
     app, topo = janelas[0]
+    if consulta:
+        alvo = tuple(consulta["alvo"]["ref"])
+
+        def contem(x, y):
+            atual = topo
+            vistos = set()
+            # Alguns aplicativos retornam o filho direto, outros o descendente final.
+            while atual and atual not in vistos and len(vistos) < 48:
+                if atual == alvo:
+                    return True
+                vistos.add(atual)
+                filho = chamar(
+                    atual,
+                    "GetAccessibleAtPoint",
+                    PREFIXO + "Component",
+                    GLib.Variant("(iiu)", (x, y, 0)),
+                )
+                if not filho[0] or filho[1].endswith("/null"):
+                    break
+                atual = filho
+            # Um ícone ou texto dentro de um link também recebe o clique.
+            while atual and atual != topo and len(vistos) < 64:
+                if atual == alvo:
+                    return True
+                pai = propriedade(atual, "Parent")
+                if not pai[0] or pai in vistos or pai[1].endswith("/null"):
+                    break
+                vistos.add(pai)
+                atual = pai
+            return False
+
+        return {"livre": all(contem(x, y) for x, y in consulta["pontos"])}
     itens = []
     vistos = set()
     pilha = [(topo, None)]
@@ -150,6 +182,7 @@ def ler(pid):
                 ):
                     itens.append(
                         dict(
+                            ref=ref,
                             texto=nome,
                             papel=papel,
                             identificador=ident,
@@ -166,7 +199,8 @@ def ler(pid):
 
 if __name__ == "__main__":
     try:
-        print(json.dumps(ler(int(sys.argv[1]))))
+        consulta = json.load(sys.stdin) if sys.argv[-1] == "--ponto" else None
+        print(json.dumps(ler(int(sys.argv[1]), consulta)))
     except ImportError:
         print(
             json.dumps(

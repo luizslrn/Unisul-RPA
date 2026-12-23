@@ -116,7 +116,45 @@ def aplicativo(pid):
         k.CloseHandle(proc)
 
 
-def ler(hwnd, pid):
+def conferir_ponto(uia, hwnd, pid, consulta):
+    """Compara o controle sob o cursor com o alvo, incluindo texto/ícones filhos."""
+    raiz = uia.ElementFromHandle(hwnd)
+    if not raiz or raiz.CurrentProcessId != pid:
+        raise ValueError("Janela diferente da esperada.")
+    alvo = consulta["alvo"]
+    walker = uia.RawViewWalker
+
+    def pertence(x, y):
+        atual = uia.ElementFromPoint(win.POINT(x, y))
+        for _ in range(32):
+            if not atual or uia.CompareElements(atual, raiz) or atual.CurrentIsPassword:
+                return False
+            tipo = atual.CurrentControlType
+            papel = PAPEIS.get(tipo, f"uia-{tipo}")
+            if (
+                papel == alvo["papel"]
+                and (atual.CurrentName or "") == alvo["texto"]
+                and (atual.CurrentAutomationId or "") == alvo["identificador"]
+            ):
+                r = atual.CurrentBoundingRectangle
+                if [r.left, r.top, r.right - r.left, r.bottom - r.top] == alvo["caixa"]:
+                    return bool(atual.CurrentIsEnabled and not atual.CurrentIsOffscreen)
+            if papel in (
+                "link",
+                "button",
+                "menu item",
+                "entry",
+                "check box",
+                "radio button",
+            ):
+                return False
+            atual = walker.GetParentElement(atual)
+        return False
+
+    return all(pertence(x, y) for x, y in consulta["pontos"])
+
+
+def ler(hwnd, pid, consulta=None):
     # UIA fornece coordenadas físicas. O processo auxiliar não compartilha a GUI do Qt.
     ctypes.windll.user32.SetProcessDPIAware()
     sys.coinit_flags = 0  # COINIT_MULTITHREADED, antes de importar comtypes
@@ -125,6 +163,8 @@ def ler(hwnd, pid):
     biblioteca = Path(os.environ["SystemRoot"]) / "System32" / "UIAutomationCore.dll"
     modulo = client.GetModule(str(biblioteca))
     uia = client.CreateObject(modulo.CUIAutomation, interface=modulo.IUIAutomation)
+    if consulta:
+        return {"livre": conferir_ponto(uia, hwnd, pid, consulta)}
     app = aplicativo(pid)
     itens = coletar(uia, hwnd, pid)
     if isinstance(itens, dict):
@@ -134,7 +174,8 @@ def ler(hwnd, pid):
 
 if __name__ == "__main__":
     try:
-        resposta = ler(int(sys.argv[1]), int(sys.argv[2]))
+        consulta = json.load(sys.stdin) if sys.argv[-1] == "--ponto" else None
+        resposta = ler(int(sys.argv[1]), int(sys.argv[2]), consulta)
     except ImportError:
         resposta = {
             "erro": "Falta o suporte à UI Automation. Execute iniciar.bat na pasta desta versão."

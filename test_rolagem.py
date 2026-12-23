@@ -10,7 +10,7 @@ from PySide6.QtGui import QImage
 from acessibilidade import parte_visivel
 from executar import Execucao
 from fluxo import validar, novo
-from inteligente import SemEstrutura
+from inteligente import SemEstrutura, Encoberto
 from rolagem import ACOES, POSICOES, nova_busca, destino, sentido
 from tela import Ausente, Entrada
 
@@ -129,6 +129,25 @@ class Busca(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "janela mudou"):
             list(self.job(Ausente()).fluxo)
         self.entrada.rolar.assert_not_called()
+        self.entrada.clicar.assert_not_called()
+
+    def test_cabecalho_na_direcao_automatica(self):
+        self.p["busca"].update(direcao="Automática", limite=30, intervalo=0.30)
+        job = self.job(Encoberto(True), self.ok)
+        list(job.fluxo)
+        self.entrada.rolar.assert_called_once_with(True)
+        self.entrada.clicar.assert_called_once_with(29, 39, 0)
+        self.assertIn("Alvo encoberto", job.historico[-1])
+
+    def test_rodape_e_limite(self):
+        self.p["busca"]["direcao"] = "Automática"
+        job = self.job(Encoberto(False))
+        while not self.entrada.rolar.called:
+            next(job.fluxo)
+        self.entrada.rolar.assert_called_once_with(False)
+        self.hora.return_value = 16
+        with self.assertRaisesRegex(TimeoutError, "encoberto"):
+            list(job.fluxo)
         self.entrada.clicar.assert_not_called()
 
     def test_tempo_esgotado(self):

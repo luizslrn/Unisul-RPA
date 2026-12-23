@@ -4,7 +4,14 @@ from time import monotonic
 from PySide6.QtCore import QPoint, QRect
 from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import QApplication
-from inteligente import janela, preparar_alvo, ponto_final, verificar_alvo, SemEstrutura
+from inteligente import (
+    Encoberto,
+    janela,
+    preparar_alvo,
+    ponto_final,
+    verificar_alvo,
+    SemEstrutura,
+)
 from tela import Ausente
 
 DIRECOES = ("Para baixo", "Para cima", "Automática")
@@ -141,7 +148,7 @@ class Rolagem:
         inicio = monotonic()
         fim = inicio + cfg["limite"] if cfg else None
         janela_inicial = anterior = ponto = None
-        tentativas = movimentos = iguais = 0
+        tentativas = movimentos = iguais = bloqueados = 0
         subindo = False
         motivo = "A consulta não terminou a tempo."
 
@@ -167,6 +174,7 @@ class Rolagem:
                     conferir_tempo()
                 yield 0.03
             conferir_tempo()
+            cobertura = None
             try:
                 resultado = futuro.result()
             except SemEstrutura:
@@ -177,6 +185,9 @@ class Rolagem:
                         f"{exc} Confira a parte visível da janela ou escolha Rolar até encontrar."
                     ) from exc
                 motivo = str(exc)
+                if isinstance(exc, Encoberto):
+                    cobertura = exc.acima
+                    bloqueados += 1
             else:
                 pos, metodo = ponto_final(p, resultado, area)
                 self.verificar(pos.toTuple())
@@ -185,6 +196,8 @@ class Rolagem:
                 self.pos += f" • {metodo} • ({pos.x()}, {pos.y()})"
                 if cfg:
                     self.pos += f" • {tentativas} busca(s) • {movimentos} rolagem(ns)"
+                if bloqueados:
+                    self.pos += f" • Alvo encoberto em {bloqueados} busca(s)"
                 self.entrada.clicar(pos.x(), pos.y(), p["modo"])
                 return
             if janela() != info:
@@ -195,6 +208,11 @@ class Rolagem:
                 iguais = iguais + 1 if anterior is not None and anterior == img else 0
                 anterior = img
                 direcao = sentido(cfg, monotonic() - inicio, iguais)
+                if cfg["direcao"] == DIRECOES[2] and cobertura is not None:
+                    # Borda superior sob um cabeçalho fixo ou inferior sob um rodapé.
+                    direcao = DIRECOES[1] if cobertura else DIRECOES[0]
+                    if direcao == DIRECOES[0]:
+                        subindo = False
                 if direcao == DIRECOES[1] and not subindo:
                     subindo = True
                     iguais = 0

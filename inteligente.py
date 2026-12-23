@@ -119,7 +119,15 @@ class SemEstrutura(Ausente):
     """O provedor não retornou uma árvore consultável."""
 
 
-def estrutura(info):
+class Encoberto(Ausente):
+    def __init__(self, acima):
+        super().__init__(
+            "Controle encontrado, mas o ponto de clique está encoberto ou parcialmente visível."
+        )
+        self.acima = acima
+
+
+def estrutura(info, consulta=None):
     windows = sys.platform == "win32"
     leitor = "UI Automation" if windows else "AT-SPI"
     if not info or not info[1]:
@@ -144,9 +152,14 @@ def estrutura(info):
             str(Path(__file__).with_name("acessibilidade.py")),
             str(info[1]),
         ]
+    if consulta:
+        comando.append("--ponto")
     try:
         r = subprocess.run(
             comando,
+            input=json.dumps(consulta, ensure_ascii=True).encode("ascii")
+            if consulta
+            else None,
             capture_output=True,
             timeout=10 if windows else 6,
             check=True,
@@ -315,7 +328,16 @@ def escolher(caixas, ancoras, lado):
     return caixas[0]
 
 
-def por_estrutura(dados, p, area):
+def pontos_de_teste(ret, p):
+    pos = ret.center() + QPoint(p["dx"], p["dy"])
+    # Um ajuste externo é intencional (ex. clicar no campo ao lado do rótulo).
+    if not ret.contains(pos):
+        pos = ret.center()
+    folga = min(5, ret.height() // 4, pos.y() - ret.top(), ret.bottom() - pos.y())
+    return [(pos.x(), pos.y() + dy) for dy in ((0, -folga, folga) if folga else (0,))]
+
+
+def por_estrutura(dados, p, area, info=None):
     itens = [i for i in dados["itens"] if area.contains(QRect(*i["caixa"]).center())]
     candidatos = [
         i
@@ -338,6 +360,21 @@ def por_estrutura(dados, p, area):
     ret = escolher([QRect(*i["caixa"]) for i in exatos], ancoras, p["lado"])
     if any(not i["ativo"] and QRect(*i["caixa"]) == ret for i in exatos):
         raise ValueError("O controle está desabilitado.")
+    if info:
+        item = next(i for i in exatos if QRect(*i["caixa"]) == ret)
+        pontos = pontos_de_teste(ret, p)
+        # Alguns provedores já devolvem somente a estreita faixa visível.
+        faixa = (
+            item["papel"] in ("link", "button", "push button")
+            and ret.height() < 12
+            and p.get("busca")
+        )
+        if (
+            faixa
+            or not all(area.contains(x, y) for x, y in pontos)
+            or not estrutura(info, {"alvo": item, "pontos": pontos}).get("livre")
+        ):
+            raise Encoberto(ret.center().y() < area.center().y())
     return ret, metodo
 
 
@@ -369,7 +406,10 @@ def localizar(p, img, area, info):
             if p["aplicativo"] and p["aplicativo"] != arvore["aplicativo"]:
                 raise ValueError("O aplicativo ativo não corresponde ao seletor.")
             if p["texto"].strip() or p["identificador"]:
-                return por_estrutura(arvore, p, area)
+                return por_estrutura(arvore, p, area, info)
+        except Encoberto:
+            # Evita que OCR/imagem contornem um controle que está coberto.
+            raise
         except Ausente:
             if p["aplicativo"] and not arvore:
                 raise ValueError("Não foi possível confirmar o aplicativo ativo.")

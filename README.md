@@ -1,8 +1,25 @@
-# Unisul RPA 0.9
+# Unisul RPA 0.9.1
 
 Editor visual em português para Linux X11 e Windows. A versão foi exercitada no Linux. O leitor UI Automation foi verificado com respostas simuladas e ainda precisa de validação em uma instalação real do Windows. O Unisul RPA roda na máquina em que você abre o aplicativo. Para controlar janelas do Linux, instale-o dentro da VM Linux.
 
-[Baixar a versão 0.9](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.9.zip?raw=true) · [Histórico de versões](CHANGELOG.md) · [Todas as publicações](https://github.com/luizslrn/Unisul-RPA/releases)
+[Baixar a versão 0.9.1](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.9.1.zip?raw=true) · [Histórico de versões](CHANGELOG.md) · [Todas as publicações](https://github.com/luizslrn/Unisul-RPA/releases)
+
+## Clique sob um cabeçalho fixo
+
+Em **Clique → Elemento**, o navegador pode informar que um link está visível mesmo quando só aparece a borda. A versão 0.9.1 consulta a acessibilidade no ponto de clique e logo acima e abaixo. Se outro controle ocupa esses pontos, o robô evita o clique. A mesma proteção vale para o resultado estrutural de **Automático**, sem recorrer a imagem ou OCR para ignorar a cobertura.
+
+- **Rolar até encontrar** refaz a busca após rolar. Com direção **Automática**, um alvo encoberto na metade superior faz o robô rolar para cima. Na metade inferior, ele rola para baixo. Ele só envia o clique depois de verificar novamente o alvo.
+- **Aguardar** dá tempo para o obstáculo desaparecer. Se o alvo continuar coberto até o limite, o passo termina com erro sem clicar. **Interromper** avisa na primeira tentativa.
+- **Testar sem clicar** confere a situação atual sem rolar. Na execução, consulte **Histórico** para ver quantas buscas encontraram o alvo encoberto antes do clique.
+
+### Teste local no Chrome ou Firefox
+
+1. Extraia o ZIP em uma pasta nova. Execute `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux X11.
+2. Abra `exemplos/cabecalho.html` no navegador. A página deixa uma faixa do link **Minhas disciplinas** aparecendo sob a barra superior. Mantenha essa posição.
+3. Abra `exemplos/cabecalho.json` no editor. O exemplo usa **Elemento**, direção **Automática**, limite de 30 s e pausa de 0,30 s. Deixe a página ativa durante a execução.
+4. Confira se o link saiu de trás da barra e a página exibiu **Disciplinas abertas**. Recarregue a página para repetir.
+
+A proteção depende do que o aplicativo informa ao Windows UI Automation ou ao AT-SPI. Não se aplica a Ponto fixo, Texto (OCR) ou Visual (RDP). Se um ajuste X/Y levar o clique para fora do controle, a verificação de cobertura se refere ao centro do controle usado como referência. Para clicar no próprio link, mantenha X e Y em zero. Um resultado de execução concluída indica que os passos terminaram, sem comprovar que o destino abriu. Para validar a navegação, acrescente **Aguardar elemento aparecer** com um texto exclusivo da página seguinte.
 
 ## Rolagem
 
@@ -212,7 +229,7 @@ O fluxo **Cadastro com verificação** vem aberto. Mantenha **Usar formulário d
 4. Quando houver **Para cada** de planilha, o fluxo principal roda uma vez e cada bloco desse tipo percorre todas as linhas quando alcançado. A opção antiga **Repetir por registro** fica desativada para evitar repetição dupla. Variáveis definidas no corpo persistem entre iterações. No modo antigo, cada repetição do fluxo inteiro começa com variáveis vazias.
 5. Arraste uma ação ou bloco para a faixa **Então**, **Senão**, **Repetir** ou **Fluxo principal** para colocar no final. Solte sobre a metade superior ou inferior de uma linha para inserir antes ou depois. Também é possível selecionar uma faixa e clicar na ação ou usar o menu de três pontos do passo. Há suporte para até oito níveis e 500 ações. Um bloco não pode entrar dentro de si mesmo.
 
-**Compatibilidade.** A versão 0.9 abre fluxos JSON do Unisul RPA 0.5 a 0.8.1 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. Para abrir fluxos com rolagem, espera integrada ou os novos atalhos, use a versão 0.9 ou posterior. Para abrir novos fluxos com o método Elemento, use a versão 0.8.1 ou posterior. As versões anteriores à 0.7 não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
+**Compatibilidade.** A versão 0.9.1 abre fluxos JSON do Unisul RPA 0.5 a 0.9 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. Para abrir fluxos com rolagem, espera integrada ou os novos atalhos, use a versão 0.9 ou posterior. Para abrir novos fluxos com o método Elemento, use a versão 0.8.1 ou posterior. As versões anteriores à 0.7 não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
 
 ## Controlar uma janela
 
@@ -228,7 +245,7 @@ Exemplo de ordem para uma aplicação externa — **Usar aplicativo → Controla
 
 ## Usar aplicativo
 
-Extraia a versão 0.9 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
+Extraia a versão 0.9.1 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
 
 **Para um teste rápido**, clique em **Abrir** e selecione `exemplos/abrir-windows.json` (Bloco de Notas) ou `exemplos/abrir-linux.json` (Mousepad). Os dois exemplos têm apenas o passo de abertura. Confira o caminho, clique em **Executar** e confirme. Se o programa não estiver instalado nesse local, escolha outro executável na sua máquina.
 
@@ -297,7 +314,7 @@ Se a versão anterior falhou com a mensagem `No matching distribution found for 
 
 A versão foi exercitada em Debian 13, Xorg virtual com XTEST e Xfwm, Python 3.12 e 3.15, Tesseract 5.5 em português e escala de 100%. A demonstração preencheu três registros do CSV. O teste em outro processo usou a seleção por arraste, mudou a posição do botão e verificou o valor recebido e a interrupção com Esc. Os testes também cobrem a espera por um rótulo que aparece com atraso, o tempo limite, as duas decisões, janelas, arraste de blocos e a leitura de um XLSX temporário.
 
-Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo test_app test_logica test_notas test_atividades test_importacao test_inteligente test_clique test_rolagem`. O ensaio de Clique no Linux usa também GTK 3 (pacote `gir1.2-gtk-3.0`) e AT-SPI ativo. Os comandos abaixo movimentam o mouse e enviam teclas. Use-os apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
+Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo test_app test_logica test_notas test_atividades test_importacao test_inteligente test_clique test_rolagem test_cobertura`. O ensaio de Clique no Linux usa também GTK 3 (pacote `gir1.2-gtk-3.0`) e AT-SPI ativo. Os comandos abaixo movimentam o mouse e enviam teclas. Use-os apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
 
 ```bash
 .venv/bin/python teste_interface.py

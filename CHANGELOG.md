@@ -20,6 +20,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 22/12/2026 | [Unisul RPA 0.8](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.8) | Clique inteligente no Firefox e busca visual para RDP | [Comparar com v0.7.2](https://github.com/luizslrn/Unisul-RPA/compare/v0.7.2...v0.8) |
 | 22/12/2026 | [Unisul RPA 0.8.1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.8.1) | Clique unificado e UI Automation no Windows | [Comparar com v0.8](https://github.com/luizslrn/Unisul-RPA/compare/v0.8...v0.8.1) |
 | 22/12/2026 | [Unisul RPA 0.9](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.9) | Rolar mouse e procurar o alvo durante a rolagem | [Comparar com v0.8.1](https://github.com/luizslrn/Unisul-RPA/compare/v0.8.1...v0.9) |
+| 23/12/2026 | [Unisul RPA 0.9.1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.9.1) | Verificação de controles encobertos antes do clique | [Comparar com v0.9](https://github.com/luizslrn/Unisul-RPA/compare/v0.9...v0.9.1) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 
@@ -137,3 +138,12 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - O pacote inclui o exemplo local de uma lista de cidades. Os testes foram feitos no Linux X11, inclusive no Firefox ESR. Os eventos da roda no Windows foram verificados com simulação. A versão não foi testada em Windows ou RDP reais.
 
 [Unisul-RPA-0.9.zip](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.9.zip?raw=true)
+
+## Unisul RPA 0.9.1 — Verificação de controles encobertos antes do clique
+
+- Corrige o clique em um controle que aparece na árvore de acessibilidade mas fica atrás de um cabeçalho ou rodapé. O robô confere o ponto e a margem vertical antes de clicar.
+- Com **Rolar até encontrar** e direção **Automática**, a posição do controle encoberto orienta a próxima rolagem. Se a cobertura persistir, o fluxo para ao atingir o limite. O histórico indica quando o robô precisou descartar um ponto encoberto.
+- **Elemento** e a busca estrutural de **Automático** recebem a proteção. Os fluxos da 0.9 continuam compatíveis.
+- Inclui uma reprodução local em `exemplos/cabecalho.html` e `exemplos/cabecalho.json`. No Firefox ESR em Linux X11, a página confirmou o clique após a rolagem. O leitor Windows foi testado com respostas simuladas. A validação no Chrome em Windows e no SUAP real permanece pendente.
+
+[Unisul-RPA-0.9.1.zip](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.9.1.zip?raw=true)

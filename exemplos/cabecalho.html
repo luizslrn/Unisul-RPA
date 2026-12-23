@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Exemplo local • Cabeçalho fixo</title>
+<style>
+body{font:18px system-ui,sans-serif;margin:0;background:#edf0f4;min-height:3000px}
+header{position:fixed;left:0;top:0;right:0;height:78px;z-index:2;background:white;display:flex;align-items:center;justify-content:space-between;padding:0 5%;border-bottom:1px solid #d8d8d8}
+b{color:#b91121}
+main{margin:0 auto;width:min(540px,90%);padding-top:550px}
+a{display:inline-block;padding:0 14px;color:#254b86;line-height:34px;border:2px solid;border-radius:22px;background:white}
+</style>
+<header><b>Unisul RPA</b><output id="estado">Aguardando</output></header>
+<main><a href="#disciplinas">Minhas disciplinas</a>
+<p>Deixe a página nesta posição e execute o fluxo cabecalho.json. O robô deve rolar para cima antes de clicar no link.</p></main>
+<script>
+const estado = document.getElementById("estado")
+const link = document.querySelector("a")
+function mostrar(valor) {
+  if (estado.textContent.startsWith("Clique incorreto")) return
+  estado.textContent = valor
+  estado.setAttribute("aria-label", valor)
+}
+document.querySelector("header").onclick = () => mostrar("Clique incorreto no cabeçalho")
+link.onclick = e => {e.preventDefault(); mostrar("Disciplinas abertas")}
+window.addEventListener("pageshow", () => {window.scrollTo(0,link.offsetTop - 48)})
+</script>
+</html>

@@ -37,16 +37,20 @@ def ensaio():
         info = janela()
         if info[0] != int(w.winId()):
             raise RuntimeError("Ative a janela de teste e tente novamente.")
-        with ThreadPoolExecutor(max_workers=1) as pool:
-            futuro = pool.submit(estrutura, info)
-            limite = monotonic() + 13
-            while not futuro.done() and monotonic() < limite:
-                QTest.qWait(35)
-            dados = futuro.result(timeout=1)
+
+        def consultar(funcao, *args):
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                futuro = pool.submit(funcao, *args)
+                limite = monotonic() + 13
+                while not futuro.done() and monotonic() < limite:
+                    QTest.qWait(35)
+                return futuro.result(timeout=1)
+
+        dados = consultar(estrutura, info)
         if info != janela():
             raise RuntimeError("A janela perdeu o foco durante o teste.")
         p = dict(novo_alvo(), texto="Editar", papel="button", ancora="Beta")
-        caixa, metodo = por_estrutura(dados, p, info[2])
+        caixa, metodo = consultar(por_estrutura, dados, p, info[2], info)
         ponto = b.mapToGlobal(b.rect().center())
         escala = w.devicePixelRatioF()
         if not caixa.contains(round(ponto.x() * escala), round(ponto.y() * escala)):
@@ -54,10 +58,26 @@ def ensaio():
         atributos = indicar(dados, caixa.center().toTuple())
         p.update(atributos)
         p.update(texto="Editar.", aproximar=True)
-        if por_estrutura(dados, p, QRect(info[2])) != (caixa, "Aproximado"):
+        if consultar(por_estrutura, dados, p, QRect(info[2]), info) != (
+            caixa,
+            "Aproximado",
+        ):
             raise RuntimeError("Falha ao localizar o botão pelo nome aproximado.")
+        from inteligente import Encoberto
+
+        tampa = QPushButton("Cabeçalho", w)
+        tampa.setGeometry(b.geometry())
+        tampa.show()
+        tampa.raise_()
+        QTest.qWait(350)
+        try:
+            consultar(por_estrutura, dados, p, info[2], info)
+        except Encoberto:
+            pass
+        else:
+            raise RuntimeError("O controle coberto foi considerado livre.")
         print(
-            f"OK • UI Automation • {metodo} e Aproximado • linha Beta • nenhum clique enviado"
+            f"OK • UI Automation • {metodo} e Aproximado • linha Beta • cobertura detectada • nenhum clique enviado"
         )
     finally:
         w.close()

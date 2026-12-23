@@ -1,0 +1,33 @@
+{
+  "versao": 2,
+  "nome": "Link sob cabeçalho fixo",
+  "passos": [
+    {
+      "tipo": "smart",
+      "perfil": "Elemento",
+      "aplicativo": "",
+      "papel": "link",
+      "identificador": "",
+      "texto": "Minhas disciplinas",
+      "aproximar": false,
+      "ancora": "",
+      "lado": "À esquerda",
+      "area": null,
+      "imagem": null,
+      "dx": 0,
+      "dy": 0,
+      "modo": 0,
+      "busca": {
+        "acao": "Rolar até encontrar",
+        "limite": 30.0,
+        "intervalo": 0.3,
+        "direcao": "Automática",
+        "onde": "Centro da área",
+        "ponto": null
+      }
+    }
+  ],
+  "teste": false,
+  "planilha": null,
+  "todos": false
+}
