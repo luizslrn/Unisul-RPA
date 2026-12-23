@@ -127,7 +127,7 @@ class Encoberto(Ausente):
         self.acima = acima
 
 
-def estrutura(info, consulta=None):
+def estrutura(info, consulta=None, *, estado=False):
     windows = sys.platform == "win32"
     leitor = "UI Automation" if windows else "AT-SPI"
     if not info or not info[1]:
@@ -152,7 +152,9 @@ def estrutura(info, consulta=None):
             str(Path(__file__).with_name("acessibilidade.py")),
             str(info[1]),
         ]
-    if consulta:
+    if estado:
+        comando.append("--estado")
+    elif consulta:
         comando.append("--ponto")
     try:
         r = subprocess.run(
@@ -179,7 +181,7 @@ def estrutura(info, consulta=None):
     return dados
 
 
-def indicar(dados, ponto):
+def item_indicado(dados, ponto):
     candidatos = [
         i for i in dados["itens"] if QRect(*i["caixa"]).contains(QPoint(*ponto))
     ]
@@ -209,7 +211,11 @@ def indicar(dados, ponto):
     candidatos.sort(key=ordem)
     if len(candidatos) > 1 and ordem(candidatos[0]) == ordem(candidatos[1]):
         raise ValueError("Dois controles sobrepostos. Indique outro ponto.")
-    i = candidatos[0]
+    return candidatos[0]
+
+
+def indicar(dados, ponto):
+    i = item_indicado(dados, ponto)
     if not i["ativo"]:
         raise ValueError("O controle está desabilitado.")
     return dict(

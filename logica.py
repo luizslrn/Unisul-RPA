@@ -6,7 +6,8 @@ from decimal import Decimal, InvalidOperation
 NOVOS = {
     "group": "Atividades",
     "nfe": "Para cada NF-e",
-    "until": "Aguardar elemento aparecer",
+    "until": "Aguardar texto (OCR)",
+    "wait_element": "Aguardar Elemento",
     "exists": "Verificar elemento",
     "set": "Definir variável",
     "if": "Se / Senão",
@@ -14,12 +15,15 @@ NOVOS = {
     "window": "Controlar janela",
 }
 RAMOS = {
+    "wait_element": ("encontrado", "nao_encontrado"),
     "group": ("acoes",),
     "if": ("entao", "senao"),
     "each": ("corpo",),
     "nfe": ("corpo",),
 }
 ROTULOS = {
+    "encontrado": "Encontrado",
+    "nao_encontrado": "Não Encontrado",
     "acoes": "Adicionar ao grupo",
     "entao": "Então",
     "senao": "Senão",
@@ -47,6 +51,20 @@ MAX_NIVEL = 8
 def criar(tipo):
     return {
         "group": dict(tipo=tipo, titulo="Atividades", recolhido=False, acoes=[]),
+        "wait_element": dict(
+            tipo=tipo,
+            target={},
+            options=dict(
+                condition="appear",
+                timeout_ms=10000,
+                poll_interval_ms=200,
+                require_visible=True,
+                require_stable=True,
+                on_timeout="branch_else",
+            ),
+            encontrado=[],
+            nao_encontrado=[],
+        ),
         "until": dict(
             tipo=tipo, texto="", area=None, segundos=20, nome="encontrado", parar=True
         ),
@@ -100,6 +118,43 @@ def altura(passos):
     )
 
 
+def validar_espera(p, completo, erro):
+    op = p["options"]
+    if (
+        set(op) != set(criar("wait_element")["options"])
+        or op["condition"] not in ("appear", "vanish")
+        or op["on_timeout"] not in ("branch_else", "fail")
+        or any(type(op[k]) != bool for k in ("require_visible", "require_stable"))
+        or any(
+            type(op[k]) != int or not 1 <= op[k] <= 600000
+            for k in ("timeout_ms", "poll_interval_ms")
+        )
+    ):
+        erro("Opções de espera inválidas. Use tempos de 1 a 600000 ms.")
+    alvo = p["target"]
+    img = alvo.get("fallback_image", "")
+    if (
+        set(alvo) - {"win", "linux", "fallback_image"}
+        or not isinstance(img, str)
+        or len(img) > 8 * 1024 * 1024
+    ):
+        erro("Alvo ou recorte inválido.")
+    indicado = bool(img)
+    for sistema, papel in (("win", "control_type"), ("linux", "role")):
+        sel = alvo.get(sistema, {})
+        if (
+            not isinstance(sel, dict)
+            or set(sel) - {"app", "name", "automation_id", papel}
+            or any(not isinstance(v, str) or len(v) > 512 for v in sel.values())
+        ):
+            erro("Seletor inválido.")
+        indicado |= bool(
+            sel.get("name", "").strip() or sel.get("automation_id", "").strip()
+        )
+    if completo and not indicado:
+        erro("Indique um elemento na tela ou informe o nome ou ID.")
+
+
 def validar_novo(p, completo, erro):
     t = p["tipo"]
     for k, padrao in criar(t).items():
@@ -117,6 +172,8 @@ def validar_novo(p, completo, erro):
                 erro("Limite de tempo inválido.")
         elif type(v) != type(padrao) or (isinstance(v, str) and len(v) > 4096):
             erro("Propriedade inválida.")
+    if t == "wait_element":
+        validar_espera(p, completo, erro)
     if t == "group" and (
         len(p["titulo"]) > 100 or any(c in p["titulo"] for c in "\r\n\x00")
     ):

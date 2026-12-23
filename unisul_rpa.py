@@ -31,6 +31,7 @@ from estilo import CSS, Alternador, botao, box, icone, label, linha as divisoria
 from executar import OCR, Execucao
 from fluxo import NOMES, TECLAS, expandir, ler, novo, validar
 from janelas import Formulario, Seletor, tabela
+from contrato import serializar, desserializar
 from logica import NOVOS, iterar, por_linha, titulo_grupo
 from propriedades import Propriedades, detalhe_novo
 from inteligente import recorte, PERFIS
@@ -225,7 +226,7 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Unisul RPA 0.9.1[*]  •  Estúdio de automação")
+        self.setWindowTitle("Unisul RPA 0.10[*]  •  Estúdio de automação")
         self.copia_passo = None
         self.setWindowIcon(icone("logo"))
         geo = QApplication.primaryScreen().availableGeometry()
@@ -417,7 +418,7 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
             data = dict(
                 versao=2,
                 nome=self.nome.text(),
-                passos=self.passos,
+                passos=serializar(self.passos),
                 teste=self.demo.isChecked(),
                 planilha=arq,
                 todos=self.todos,
@@ -446,6 +447,7 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
                 or not isinstance(d["nome"], str)
             ):
                 raise ValueError("Formato incompatível.")
+            d["passos"] = desserializar(d["passos"], Path(path).parent)
             validar(d["passos"], False)
             arq = None
             if d["planilha"]:
@@ -520,7 +522,7 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
         for titulo, grupo in [
             (
                 "TELA E JANELAS",
-                ("app", "window", "until", "exists", "smart", "scroll"),
+                ("app", "window", "wait_element", "until", "exists", "smart", "scroll"),
             ),
             ("LÓGICA", ("group", "if", "each", "nfe", "set")),
             ("ENTRADA E TEMPO", ("fill", "key", "select", "wait")),
@@ -545,6 +547,7 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
                 "smart": "clique inteligente clicar em texto clicar no ponto fixo elemento seletor âncora imagem rdp firefox fuzzy estrito ocr automático windows uia",
                 "scroll": "rolar rolagem roda scroll mouse para cima para baixo",
                 "until": "ocr esperar",
+                "wait_element": "aparecer desaparecer esperar controle imagem estado",
                 "exists": "ocr",
                 "app": "abrir programa",
                 "nfe": "nota fiscal notas planilha xml",

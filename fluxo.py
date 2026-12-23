@@ -4,6 +4,7 @@ import csv
 from codecs import BOM_UTF8, BOM_UTF16_LE, BOM_UTF16_BE
 from pathlib import Path
 
+from contrato import desserializar
 from aplicativo import executavel
 from inteligente import novo_alvo, validar_alvo
 from rolagem import nova_rolagem, validar_rolagem
@@ -75,6 +76,7 @@ def novo(tipo):
 
 
 def validar(passos, completo=True):
+    passos = desserializar(passos)
     _validar(passos, completo, 0, "", [0])
     if completo:
         from logica import iterar
@@ -105,6 +107,8 @@ def validar(passos, completo=True):
                     raise ValueError(
                         "Use um nome de variável diferente das colunas de NF-e."
                     )
+
+    return passos
 
 
 def _validar(passos, completo, nivel, prefixo, total):
@@ -273,7 +277,7 @@ def _ler_csv(path, formato):
 
 
 def expandir(p, row):
-    if p["tipo"] == "scroll":
+    if p["tipo"] in ("scroll", "wait_element"):
         return ""
     if p["tipo"] == "app":
         return p["caminho"]

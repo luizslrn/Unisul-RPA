@@ -1,0 +1,29 @@
+{
+  "versao": 2,
+  "nome": "Esperar pelo botão Editar",
+  "teste": false,
+  "todos": false,
+  "planilha": null,
+  "passos": [
+    {
+      "id": "step_1",
+      "action": "wait_element",
+      "target": {
+        "win": {"name": "Editar", "control_type": "Button"},
+        "linux": {"name": "Editar", "role": "push button"}
+      },
+      "options": {
+        "condition": "appear",
+        "timeout_ms": 10000,
+        "poll_interval_ms": 200,
+        "require_visible": true,
+        "require_stable": true,
+        "on_timeout": "branch_else"
+      },
+      "next_if_found": "step_2",
+      "next_if_timeout": "step_3"
+    },
+    {"id": "step_2", "action": "set", "nome": "resultado", "texto": "Pronto"},
+    {"id": "step_3", "action": "set", "nome": "resultado", "texto": "Tempo esgotado"}
+  ]
+}

@@ -1,8 +1,42 @@
-# Unisul RPA 0.9.1
+# Unisul RPA 0.10
 
 Editor visual em português para Linux X11 e Windows. A versão foi exercitada no Linux. O leitor UI Automation foi verificado com respostas simuladas e ainda precisa de validação em uma instalação real do Windows. O Unisul RPA roda na máquina em que você abre o aplicativo. Para controlar janelas do Linux, instale-o dentro da VM Linux.
 
-[Baixar a versão 0.9.1](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.9.1.zip?raw=true) · [Histórico de versões](CHANGELOG.md) · [Todas as publicações](https://github.com/luizslrn/Unisul-RPA/releases)
+[Baixar a versão 0.10](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.10.zip?raw=true) · [Histórico de versões](CHANGELOG.md) · [Todas as publicações](https://github.com/luizslrn/Unisul-RPA/releases)
+
+## Aguardar Elemento
+
+Use **Tela e janelas → Aguardar Elemento** para esperar sem clicar. O bloco tem dois ramos. Depois de executar um deles, o robô retoma o fluxo logo abaixo do bloco.
+
+| Condição | Encontrado | Não Encontrado |
+|---|---|---|
+| Aparecer | O alvo atende aos critérios de presença e estabilidade | O prazo terminou antes da confirmação |
+| Desaparecer | O alvo está ausente, mesmo que já estivesse ausente na primeira consulta | O prazo terminou sem confirmar a ausência |
+
+Para uma tela de carregamento que ainda pode demorar a surgir, use primeiro **Aparecer** e, no ramo **Encontrado**, inclua **Desaparecer**. A opção **Interromper com erro** lança `TimeoutError` e impede a execução de **Não Encontrado**. O histórico registra o caminho seguido.
+
+### Testar sem usar o ERP
+
+1. Abra [espera.html](exemplos/espera.html) no Firefox ou Chrome e abra [espera.json](exemplos/espera.json) no Studio. Mantenha **Usar formulário de teste** desligado.
+2. Execute e volte à janela do navegador na contagem regressiva. Com **Editar** visível, confira `resultado = Pronto` em **Variáveis**. O fluxo só lê a tela e define uma variável.
+3. Na página, pressione **Ocultar alvo** e repita. Após 10 segundos, o valor deve ser `Tempo esgotado`.
+4. Com o alvo oculto, troque a condição para **Desaparecer** e execute de novo. O valor deve voltar a `Pronto`. Para testar uma transição, use **Inverter em 6 segundos** na página.
+
+### Indicar e ajustar o alvo
+
+- Deixe a janela de destino atrás do Studio. Selecione **Indicar na tela** e aponte para o controle. O Studio preenche a aba do sistema atual e grava no JSON um PNG em base64. Ele pode incluir informações privadas. Confira o recorte antes de compartilhar o arquivo ou use **Remover imagem de reserva**. A captura de um novo controle substitui a imagem comum aos dois sistemas.
+- Edite separadamente as abas **Windows** e **Linux** se o mesmo fluxo for usado nos dois sistemas. Nome, tipo, ID e aplicativo restringem a pesquisa quando preenchidos. Use pelo menos um nome ou ID para consultar a árvore. Se alterar o alvo manualmente, retire ou recapture a imagem anterior. Se só houver imagem para o sistema atual, a consulta visual começa na metade do prazo.
+- O prazo inicial é 10000 ms e o intervalo é 200 ms. O motor usa um relógio monotônico. Cada leitura consulta a janela ativa uma vez, sem repetir a busca dentro do driver. A duração da consulta ao sistema e a resolução do temporizador do Studio podem espaçar as leituras.
+- **Exigir visibilidade** considera os estados de acessibilidade e o tamanho positivo. Desmarque para contar controles presentes na árvore mesmo que ocultos. Um controle desabilitado pode estar visível. A confirmação de presença não garante um clique livre de sobreposições. A ação **Clique** mantém a verificação própria.
+- **Exigir posição e tamanho estáveis** só vale para **Aparecer**. Duas leituras seguidas precisam devolver o mesmo retângulo. Uma ausência ou leitura inconclusiva reinicia a contagem.
+- Se a árvore não confirmar a presença, o OpenCV procura a imagem na parte da janela ativa que está no monitor principal, a partir de 50% do prazo. Com imagem, **Desaparecer** também aguarda essa verificação antes de confirmar a ausência. Mantenha o mesmo zoom, escala e tema. A comparação usa o tamanho original. No RDP é possível fornecer um recorte pelo JSON quando a sessão não expõe controles.
+- No Linux, use X11. No Lubuntu, instale `sudo apt install python3-pyatspi python3-gi at-spi2-core`. A espera pode consultar o AT-SPI2 pelo Gio se o módulo pyatspi não estiver disponível. Se o sistema bloquear coordenadas, o controle pode ser identificado sem ter visibilidade confirmada. O Studio completo continua exigindo X11. No Windows a consulta usa UI Automation via comtypes.
+
+### Contrato JSON
+
+O arquivo de exemplo mostra `action: wait_element` dentro de `passos`. A primeira ação inicia o nível. `next_if_found` e `next_if_timeout` apontam para IDs no mesmo nível. Nas demais ações ligadas por ID, `next` indica a continuação. Um destino nulo encerra o nível. O Studio converte os destinos em ramos ao abrir, reúne continuações comuns e renumera as ações ao salvar. Use blocos **Para cada** para repetições. Ciclos, referências ausentes e ramos incompatíveis com blocos estruturados são rejeitados.
+
+Os seletores aceitam `name`, `automation_id`, `app` e `control_type` no Windows ou `role` no Linux. Podem usar variáveis como `{{Nome}}`. O campo opcional `target.fallback_image` aceita base64, uma URI de dados ou o caminho de uma imagem PNG, JPG, BMP ou WebP. Caminhos relativos são resolvidos a partir da pasta do fluxo ao abrir no Studio.
 
 ## Clique sob um cabeçalho fixo
 
@@ -19,7 +53,7 @@ Em **Clique → Elemento**, o navegador pode informar que um link está visível
 3. Abra `exemplos/cabecalho.json` no editor. O exemplo usa **Elemento**, direção **Automática**, limite de 30 s e pausa de 0,30 s. Deixe a página ativa durante a execução.
 4. Confira se o link saiu de trás da barra e a página exibiu **Disciplinas abertas**. Recarregue a página para repetir.
 
-A proteção depende do que o aplicativo informa ao Windows UI Automation ou ao AT-SPI. Não se aplica a Ponto fixo, Texto (OCR) ou Visual (RDP). Se um ajuste X/Y levar o clique para fora do controle, a verificação de cobertura se refere ao centro do controle usado como referência. Para clicar no próprio link, mantenha X e Y em zero. Um resultado de execução concluída indica que os passos terminaram, sem comprovar que o destino abriu. Para validar a navegação, acrescente **Aguardar elemento aparecer** com um texto exclusivo da página seguinte.
+A proteção depende do que o aplicativo informa ao Windows UI Automation ou ao AT-SPI. Não se aplica a Ponto fixo, Texto (OCR) ou Visual (RDP). Se um ajuste X/Y levar o clique para fora do controle, a verificação de cobertura se refere ao centro do controle usado como referência. Para clicar no próprio link, mantenha X e Y em zero. Um resultado de execução concluída indica que os passos terminaram, sem comprovar que o destino abriu. Para validar a navegação, acrescente **Aguardar texto (OCR)** com um texto exclusivo da página seguinte.
 
 ## Rolagem
 
@@ -103,7 +137,7 @@ O seletor usa os atributos que o aplicativo expõe ao sistema operacional. Não 
 - O seletor **Estrito** exige igualdade dos atributos preenchidos. **Aceitar nome aproximado** só é usado se não houver correspondência exata. Tolera variações no nome com similaridade mínima de 88%, preservando os números. Tipo e ID continuam exatos. Para operações sensíveis, prefira o modo Elemento com a aproximação desligada.
 - A âncora deve ser única e estar alinhada na linha ou coluna do alvo. No modo visual, a âncora precisa ser legível por OCR. O nome e a âncora aceitam variáveis como `{{Cliente}}`. A prévia usa a primeira linha da planilha e os resultados disponíveis.
 - Escolha clique simples, duplo ou com botão direito. O ajuste X/Y em pixels parte do centro do resultado. Por exemplo, para clicar num campo sem nome à direita de um rótulo, localize o rótulo e ajuste X. Confira o ponto final na prévia.
-- Se restarem dois alvos, o robô para. Em Elemento, Visual e Automático, ele também verifica se a janela ativa e os pixels próximos ao ponto de clique mudaram durante a busca. A detecção pode errar ou deixar de ver outros alvos. Use **Controlar janela → Ativar** com um título exclusivo e, se necessário, **Aguardar elemento aparecer** antes do clique. Segure **Esc** para interromper.
+- Se restarem dois alvos, o robô para. Em Elemento, Visual e Automático, ele também verifica se a janela ativa e os pixels próximos ao ponto de clique mudaram durante a busca. A detecção pode errar ou deixar de ver outros alvos. Use **Controlar janela → Ativar** com um título exclusivo e, se necessário, **Aguardar texto (OCR)** antes do clique. Segure **Esc** para interromper.
 
 ## Importar CSV do Excel
 
@@ -215,7 +249,7 @@ O fluxo **Cadastro com verificação** vem aberto. Mantenha **Usar formulário d
 
 ## Aguardar e verificar elementos
 
-- **Aguardar elemento aparecer** repete a leitura até detectar um texto visível. O limite inicial é 20 segundos, ajustável de 0,1 a 600 s. A ação funciona em qualquer ponto do fluxo e não clica. Com **Parar se o tempo esgotar** marcado, a ausência encerra a execução. Desmarque para poder tratar a ausência no Senão.
+- **Aguardar texto (OCR)** repete a leitura até detectar um texto visível. O limite inicial é 20 segundos, ajustável de 0,1 a 600 s. A ação funciona em qualquer ponto do fluxo e não clica. Com **Parar se o tempo esgotar** marcado, a ausência encerra a execução. Desmarque para poder tratar a ausência no Senão.
 - **Verificar elemento** faz uma única captura e devolve o resultado. Use quando quiser decidir imediatamente, sem esperar o carregamento.
 - No campo **Texto a localizar**, digite a expressão ou use **Indicar texto na tela** e arraste sobre ela. Use **Delimitar área** para buscar em uma região fixa. A busca padrão usa o monitor principal. Na demonstração, o botão Cadastrar é a região padrão. **Testar sem clicar** faz uma prévia com a primeira linha disponível e as últimas variáveis. A prévia não roda os passos anteriores.
 - O resultado é o texto `sim` ou `não`. Dê um nome distinto a cada resultado que quiser preservar. Para aguardar e depois clicar, adicione **Clique → Texto (OCR)** no ramo Então com o mesmo alvo e a mesma área. O clique procura novamente o alvo para acompanhar mudanças de posição.
@@ -229,7 +263,7 @@ O fluxo **Cadastro com verificação** vem aberto. Mantenha **Usar formulário d
 4. Quando houver **Para cada** de planilha, o fluxo principal roda uma vez e cada bloco desse tipo percorre todas as linhas quando alcançado. A opção antiga **Repetir por registro** fica desativada para evitar repetição dupla. Variáveis definidas no corpo persistem entre iterações. No modo antigo, cada repetição do fluxo inteiro começa com variáveis vazias.
 5. Arraste uma ação ou bloco para a faixa **Então**, **Senão**, **Repetir** ou **Fluxo principal** para colocar no final. Solte sobre a metade superior ou inferior de uma linha para inserir antes ou depois. Também é possível selecionar uma faixa e clicar na ação ou usar o menu de três pontos do passo. Há suporte para até oito níveis e 500 ações. Um bloco não pode entrar dentro de si mesmo.
 
-**Compatibilidade.** A versão 0.9.1 abre fluxos JSON do Unisul RPA 0.5 a 0.9 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. Para abrir fluxos com rolagem, espera integrada ou os novos atalhos, use a versão 0.9 ou posterior. Para abrir novos fluxos com o método Elemento, use a versão 0.8.1 ou posterior. As versões anteriores à 0.7 não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
+**Compatibilidade.** A versão 0.10 abre fluxos JSON do Unisul RPA 0.5 a 0.9.1 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. Fluxos com Aguardar Elemento exigem a versão 0.10 ou posterior. A espera antiga por OCR mantém o tipo `until` e aparece como Aguardar texto (OCR). Para abrir fluxos com rolagem, espera integrada ou os novos atalhos, use a versão 0.9 ou posterior. Para abrir novos fluxos com o método Elemento, use a versão 0.8.1 ou posterior. As versões anteriores à 0.7 não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
 
 ## Controlar uma janela
 
@@ -240,12 +274,12 @@ Use **Controlar janela → Escolher janela** ou informe parte do título. O cont
 - **Minimizar** recolhe a janela. **Fechar** pede um fechamento normal, sem forçar o encerramento nem aceitar mensagens de salvamento. Se um diálogo aparecer, o programa pode continuar aberto.
 - O OCR continua pesquisando na área de tela escolhida. O controle de foco não limita as coordenadas dos cliques aos limites da janela. Em Linux, use um gerenciador X11 com EWMH, como Xfwm. No Windows, o sistema pode impedir que uma janela receba foco. O Unisul RPA para se não conseguir confirmar a ativação.
 
-Exemplo de ordem para uma aplicação externa — **Usar aplicativo → Controlar janela (Ativar) → Aguardar elemento aparecer → Se / Senão**. Teste com uma janela descartável e dados fictícios antes de executar sobre registros reais.
+Exemplo de ordem para uma aplicação externa — **Usar aplicativo → Controlar janela (Ativar) → Aguardar texto (OCR) → Se / Senão**. Teste com uma janela descartável e dados fictícios antes de executar sobre registros reais.
 
 
 ## Usar aplicativo
 
-Extraia a versão 0.9.1 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
+Extraia a versão 0.10 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
 
 **Para um teste rápido**, clique em **Abrir** e selecione `exemplos/abrir-windows.json` (Bloco de Notas) ou `exemplos/abrir-linux.json` (Mousepad). Os dois exemplos têm apenas o passo de abertura. Confira o caminho, clique em **Executar** e confirme. Se o programa não estiver instalado nesse local, escolha outro executável na sua máquina.
 
@@ -269,7 +303,7 @@ O Unisul RPA apresenta os caminhos e a regra de abertura antes de executar. Só 
 
 ```bash
 sudo apt update
-sudo apt install python3 python3-venv python3-gi at-spi2-core tesseract-ocr tesseract-ocr-por libgl1 libegl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-image0 libxcb-render-util0 libxcb-xinerama0
+sudo apt install python3 python3-venv python3-gi python3-pyatspi at-spi2-core tesseract-ocr tesseract-ocr-por libgl1 libegl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-image0 libxcb-render-util0 libxcb-xinerama0
 bash iniciar.sh
 ```
 

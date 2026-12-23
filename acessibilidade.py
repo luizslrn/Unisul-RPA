@@ -18,7 +18,74 @@ def parte_visivel(caixa, limite):
     return (esquerda, topo, min(a + l, x + w) - esquerda, min(b + t, y + h) - topo)
 
 
-def ler(pid, consulta=None):
+def via_pyatspi(pid, api):
+    """Cada processo lê uma única fotografia da janela, sem cache entre sondagens."""
+    janelas = []
+    for app in api.Registry.getDesktop(0):
+        try:
+            if app.get_process_id() == pid:
+                for w in app:
+                    if w.getState().contains(api.STATE_ACTIVE):
+                        janelas.append((app, w))
+        except Exception:
+            continue  # Outro aplicativo pode ter fechado.
+    if len(janelas) != 1:
+        return {}
+    app, topo = janelas[0]
+    itens = []
+    pilha = list(topo)
+    total = 0
+    while pilha:
+        obj = pilha.pop()
+        total += 1
+        if total > 2500:
+            raise ValueError("Árvore muito grande.")
+        try:
+            st = obj.getState()
+            if st.contains(api.STATE_DEFUNCT):
+                continue
+            papel = obj.getRoleName()
+            if papel in ("password text", "password"):
+                continue
+            pilha.extend(obj)
+            nome = obj.name or ""
+            ident = (obj.get_attributes() or {}).get("id", "")
+            if not (nome or ident):
+                continue
+            visivel = st.contains(api.STATE_SHOWING) and st.contains(api.STATE_VISIBLE)
+            ativo = st.contains(api.STATE_ENABLED)
+        except Exception as exc:
+            # Uma árvore incompleta não comprova que o elemento desapareceu.
+            raise RuntimeError("Elemento removido durante a inspeção.") from exc
+        try:
+            r = obj.queryComponent().getExtents(api.DESKTOP_COORDS)
+            caixa = (r.x, r.y, r.width, r.height)
+        except Exception:
+            # Wayland e controles sem Component podem não expor a posição.
+            caixa = (0, 0, 0, 0)
+        itens.append(
+            dict(
+                texto=nome,
+                identificador=ident,
+                papel=papel,
+                caixa=caixa,
+                ativo=ativo,
+                visivel=bool(visivel and min(caixa[2:]) > 0),
+            )
+        )
+    return dict(aplicativo=app.name or "", itens=itens)
+
+
+def inspecionar(pid):
+    try:
+        import pyatspi
+    except ImportError:
+        # Compatibilidade com instalações 0.9 que têm somente Gio e AT-SPI2.
+        return ler(pid, inspecao=True)
+    return via_pyatspi(pid, pyatspi)
+
+
+def ler(pid, consulta=None, inspecao=False):
     from gi.repository import Gio, GLib
 
     sessao = Gio.bus_get_sync(Gio.BusType.SESSION, None)
@@ -119,15 +186,46 @@ def ler(pid, consulta=None):
         # ATSPI_STATE_SHOWING e VISIBLE. Ignore controles fora da tela.
         visivel = estado & (1 << 25) and estado & (1 << 30)
         papel = chamar(ref, "GetRoleName")
-        if not visivel and papel in (
-            "menu",
-            "document web",
-            "page tab list",
-            "tool bar",
-            "dialog",
+        if (
+            not inspecao
+            and not visivel
+            and papel
+            in (
+                "menu",
+                "document web",
+                "page tab list",
+                "tool bar",
+                "dialog",
+            )
         ):
             continue
         if papel in ("password text", "password"):
+            continue
+        if inspecao:
+            if ref != topo:
+                nome = propriedade(ref, "Name")
+                ident = chamar(ref, "GetAttributes").get("id", "")
+                if nome or ident:
+                    try:
+                        caixa = chamar(
+                            ref,
+                            "GetExtents",
+                            PREFIXO + "Component",
+                            GLib.Variant("(u)", (0,)),
+                        )
+                    except GLib.Error:
+                        caixa = (0, 0, 0, 0)
+                    itens.append(
+                        dict(
+                            texto=nome,
+                            identificador=ident,
+                            papel=papel,
+                            caixa=caixa,
+                            ativo=bool(estado & (1 << 8)),
+                            visivel=bool(visivel and min(caixa[2:]) > 0),
+                        )
+                    )
+            pilha.extend((f, None) for f in chamar(ref, "GetChildren"))
             continue
         box = None
         if (
@@ -200,7 +298,12 @@ def ler(pid, consulta=None):
 if __name__ == "__main__":
     try:
         consulta = json.load(sys.stdin) if sys.argv[-1] == "--ponto" else None
-        print(json.dumps(ler(int(sys.argv[1]), consulta)))
+        pid = int(sys.argv[1])
+        print(
+            json.dumps(
+                inspecionar(pid) if sys.argv[-1] == "--estado" else ler(pid, consulta)
+            )
+        )
     except ImportError:
         print(
             json.dumps(

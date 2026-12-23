@@ -15,6 +15,7 @@ def ensaio():
         QLabel,
         QPushButton,
     )
+    from drivers import WindowsDriver
     from inteligente import estrutura, janela, novo_alvo, por_estrutura, indicar
 
     app = QApplication.instance() or QApplication([])
@@ -49,6 +50,20 @@ def ensaio():
         dados = consultar(estrutura, info)
         if info != janela():
             raise RuntimeError("A janela perdeu o foco durante o teste.")
+        estado = consultar(
+            WindowsDriver().inspect_element,
+            {"name": "Editar", "control_type": "Button"},
+        )
+        assert (
+            estado.found
+            and estado.visible
+            and estado.enabled
+            and min(estado.rect[2:]) > 0
+        )
+        ausente = consultar(
+            WindowsDriver().inspect_element, {"name": "Controle inexistente"}
+        )
+        assert not ausente.found
         p = dict(novo_alvo(), texto="Editar", papel="button", ancora="Beta")
         caixa, metodo = consultar(por_estrutura, dados, p, info[2], info)
         ponto = b.mapToGlobal(b.rect().center())

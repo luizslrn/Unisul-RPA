@@ -1,6 +1,13 @@
 """Propriedades dos controles de fluxo e da busca por texto."""
 
+import sys
+from PySide6.QtCore import QByteArray, Qt
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
+    QWidget,
+    QVBoxLayout,
+    QTabWidget,
+    QSpinBox,
     QCheckBox,
     QComboBox,
     QDoubleSpinBox,
@@ -11,12 +18,23 @@ from PySide6.QtWidgets import (
 
 from controle import controle
 from estilo import botao, label
-from logica import JANELAS, OPERADORES, iterar
+from logica import ROTULOS, JANELAS, OPERADORES, iterar
 from tela import Entrada
 
 
 def detalhe_novo(p):
     t = p["tipo"]
+    if t == "wait_element":
+        op = p["options"]
+        cond = "Aparecer" if op["condition"] == "appear" else "Desaparecer"
+        alvo = p["target"]
+        sel = alvo.get("win" if sys.platform == "win32" else "linux", {})
+        nome = (
+            sel.get("name")
+            or sel.get("automation_id")
+            or ("Imagem" if alvo.get("fallback_image") else "Indique o alvo")
+        )
+        return f"{cond} · {nome} · {op['timeout_ms'] / 1000:g} s"
     if t == "group":
         n = sum(1 for _ in iterar(p["acoes"]))
         qtd = "1 passo" if n == 1 else f"{n} passos"
@@ -88,6 +106,145 @@ class Propriedades:
         except Exception as exc:
             self.aviso(exc)
 
+    def propriedades_espera(self, l, p, combo):
+        op = p["options"]
+
+        def mudar(k, v):
+            self.atualizar_campo("options", {**p["options"], k: v})
+
+        def escolha(titulo, chave, nomes, valores):
+            def trocar(i):
+                mudar(chave, valores[i])
+                self.propriedades()
+
+            combo(titulo, nomes, valores.index(op[chave]), trocar)
+
+        escolha(
+            "Condição", "condition", ["Aparecer", "Desaparecer"], ["appear", "vanish"]
+        )
+        l.addWidget(botao("Indicar na tela", None, self.indicar_controle, "accent"))
+        sistema = "win" if sys.platform == "win32" else "linux"
+        abas = QTabWidget()
+        for so in (sistema, "linux" if sistema == "win" else "win"):
+            pagina = QWidget()
+            campos = QVBoxLayout(pagina)
+            aba = "Windows" if so == "win" else "Linux"
+            abas.addTab(pagina, aba)
+            for k, titulo in (
+                ("name", "Nome do elemento"),
+                ("control_type" if so == "win" else "role", "Tipo acessível"),
+                ("automation_id", "ID do controle"),
+                ("app", "Aplicativo"),
+            ):
+                campos.addWidget(label(titulo, "title"))
+                w = QLineEdit(p["target"].get(so, {}).get(k, ""))
+                w.setMaxLength(512)
+                w.setAccessibleName(aba + " • " + titulo)
+
+                def editar(valor, so=so, k=k):
+                    alvo = dict(p["target"])
+                    seletor = {**alvo.get(so, {}), k: valor}
+                    if any(seletor.values()):
+                        alvo[so] = seletor
+                    else:
+                        alvo.pop(so, None)
+                    self.atualizar_campo("target", alvo)
+
+                w.textEdited.connect(editar)
+                campos.addWidget(w)
+        l.addWidget(abas)
+        dica = "O recorte fica no JSON. Remova-o se contiver dados privados ou se mudar de alvo."
+        if p["target"].get("fallback_image"):
+            imagem = p["target"]["fallback_image"]
+            from espera import caminho_imagem
+
+            if caminho_imagem(imagem):
+                l.addWidget(label(imagem, "hint", True))
+            else:
+                mini = QPixmap()
+                dados = QByteArray.fromBase64(
+                    imagem.split(",", 1)[-1].encode("ascii", errors="ignore")
+                )
+                if mini.loadFromData(dados):
+                    preview = label("")
+                    preview.setAlignment(Qt.AlignCenter)
+                    preview.setPixmap(
+                        mini.scaled(
+                            min(220, mini.width()),
+                            min(90, mini.height()),
+                            Qt.KeepAspectRatio,
+                            Qt.SmoothTransformation,
+                        )
+                    )
+                    l.addWidget(preview)
+                else:
+                    l.addWidget(label("Confira a imagem de reserva.", "hint", True))
+
+            def remover():
+                self.atualizar_campo(
+                    "target",
+                    {k: v for k, v in p["target"].items() if k != "fallback_image"},
+                )
+                self.propriedades()
+
+            l.addWidget(botao("Remover imagem de reserva", None, remover))
+            l.addWidget(label(dica, "hint", True))
+        else:
+            l.addWidget(
+                label(
+                    "Indicar na tela salva uma imagem de reserva no fluxo.",
+                    "hint",
+                    True,
+                )
+            )
+        for chave, titulo in (
+            ("timeout_ms", "Tempo limite"),
+            ("poll_interval_ms", "Intervalo entre buscas"),
+        ):
+            l.addWidget(label(titulo, "title"))
+            w = QSpinBox()
+            w.setAccessibleName(titulo)
+            w.setRange(1, 600000)
+            w.setSuffix(" ms")
+            w.setSingleStep(100)
+            w.setValue(op[chave])
+            w.valueChanged.connect(lambda v, k=chave: mudar(k, v))
+            l.addWidget(w)
+        for chave, titulo in (
+            ("require_visible", "Exigir visibilidade"),
+            ("require_stable", "Exigir posição e tamanho estáveis"),
+        ):
+            c = QCheckBox(titulo)
+            c.setChecked(op[chave])
+            c.setEnabled(chave != "require_stable" or op["condition"] == "appear")
+            c.clicked.connect(lambda v, k=chave: mudar(k, v))
+            l.addWidget(c)
+        escolha(
+            "Ao esgotar o tempo",
+            "on_timeout",
+            ["Seguir por Não Encontrado", "Interromper com erro"],
+            ["branch_else", "fail"],
+        )
+        msg = (
+            "Encontrado • o elemento desapareceu."
+            if op["condition"] == "vanish"
+            else "Encontrado • o elemento apareceu."
+        )
+        msg += (
+            " Não Encontrado • o tempo esgotou."
+            if op["on_timeout"] == "branch_else"
+            else " O erro interrompe o fluxo e ignora o ramo Não Encontrado."
+        )
+        l.addWidget(label(msg, "hint", True))
+        for k in ("encontrado", "nao_encontrado"):
+            l.addWidget(
+                botao(
+                    "Adicionar em " + ROTULOS[k],
+                    None,
+                    lambda checked=False, k=k: self.selecionar_ramo(k),
+                )
+            )
+
     def novas_propriedades(self, l, p, combo):
         t = p["tipo"]
 
@@ -127,7 +284,9 @@ class Propriedades:
             c.clicked.connect(lambda v: self.atualizar_campo(k, v))
             l.addWidget(c)
 
-        if t == "group":
+        if t == "wait_element":
+            self.propriedades_espera(l, p, combo)
+        elif t == "group":
             self.nome_grupo = campo("Nome do grupo", "titulo", "Atividades")
             self.nome_grupo.setMaxLength(100)
             self.nome_grupo.setAccessibleName("Nome do grupo")

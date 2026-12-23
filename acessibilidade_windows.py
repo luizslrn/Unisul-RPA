@@ -53,7 +53,7 @@ PAPEIS = {
 }
 
 
-def coletar(uia, hwnd, pid):
+def coletar(uia, hwnd, pid, estado=False):
     raiz = uia.ElementFromHandle(hwnd)
     if not raiz or raiz.CurrentProcessId != pid:
         raise ValueError("Janela diferente da esperada.")
@@ -71,13 +71,14 @@ def coletar(uia, hwnd, pid):
     itens = []
     for i in range(total):
         el = elementos.GetElement(i)
-        if el.CachedIsPassword or el.CachedIsOffscreen:
+        if el.CachedIsPassword or (not estado and el.CachedIsOffscreen):
             continue
         nome, ident = el.CachedName or "", el.CachedAutomationId or ""
         if not (nome or ident):
             continue
         r = el.CachedBoundingRectangle
-        if r.right <= r.left or r.bottom <= r.top:
+        visivel = r.right > r.left and r.bottom > r.top and not el.CachedIsOffscreen
+        if not estado and not visivel:
             continue
         tipo = el.CachedControlType
         itens.append(
@@ -87,6 +88,7 @@ def coletar(uia, hwnd, pid):
                 papel=PAPEIS.get(tipo, f"uia-{tipo}"),
                 caixa=[r.left, r.top, r.right - r.left, r.bottom - r.top],
                 ativo=bool(el.CachedIsEnabled),
+                **({"visivel": visivel} if estado else {}),
             )
         )
     return itens
@@ -154,7 +156,7 @@ def conferir_ponto(uia, hwnd, pid, consulta):
     return all(pertence(x, y) for x, y in consulta["pontos"])
 
 
-def ler(hwnd, pid, consulta=None):
+def ler(hwnd, pid, consulta=None, estado=False):
     # UIA fornece coordenadas físicas. O processo auxiliar não compartilha a GUI do Qt.
     ctypes.windll.user32.SetProcessDPIAware()
     sys.coinit_flags = 0  # COINIT_MULTITHREADED, antes de importar comtypes
@@ -166,7 +168,7 @@ def ler(hwnd, pid, consulta=None):
     if consulta:
         return {"livre": conferir_ponto(uia, hwnd, pid, consulta)}
     app = aplicativo(pid)
-    itens = coletar(uia, hwnd, pid)
+    itens = coletar(uia, hwnd, pid, estado)
     if isinstance(itens, dict):
         return itens
     return dict(aplicativo=app, itens=itens)
@@ -175,7 +177,9 @@ def ler(hwnd, pid, consulta=None):
 if __name__ == "__main__":
     try:
         consulta = json.load(sys.stdin) if sys.argv[-1] == "--ponto" else None
-        resposta = ler(int(sys.argv[1]), int(sys.argv[2]), consulta)
+        resposta = ler(
+            int(sys.argv[1]), int(sys.argv[2]), consulta, sys.argv[-1] == "--estado"
+        )
     except ImportError:
         resposta = {
             "erro": "Falta o suporte à UI Automation. Execute iniciar.bat na pasta desta versão."

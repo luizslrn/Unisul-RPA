@@ -6,6 +6,8 @@ from time import monotonic
 from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtWidgets import QApplication
 
+from drivers import driver_atual
+from espera import WaitEngine
 from rolagem import ACOES, Rolagem
 from aplicativo import abrir_programa
 from inteligente import (
@@ -39,7 +41,7 @@ class Execucao(QObject, Rolagem):
 
     def __init__(self, passos, dados, protecao=None, lote=None):
         super().__init__()
-        validar(passos)
+        passos = validar(passos)
         planos = list(iterar(passos))
         if protecao and any(p["tipo"] in ("app", "window") for p in planos):
             raise ValueError(
@@ -251,6 +253,23 @@ class Execucao(QObject, Rolagem):
             self.pos = f"{prefixo}Passo {j} • {NOMES[t]}"
             self.progresso.emit(self.pos)
             contexto = {**row, **self.variaveis, **locais}
+            if t == "wait_element":
+                driver = driver_atual()
+                alvo = dict(p["target"])
+                if driver.platform in alvo:
+                    alvo[driver.platform] = {
+                        k: substituir_vars(v, contexto)
+                        for k, v in alvo[driver.platform].items()
+                    }
+                motor = WaitEngine(driver, executor=OCR, guard=self.verificar)
+                ok = yield from motor.poll(alvo, p["options"])
+                chave = "encontrado" if ok else "nao_encontrado"
+                self.historico.append(self.pos + " • " + ROTULOS[chave])
+                yield 0
+                yield from self.bloco(
+                    p[chave], row, locais, f"{prefixo}{j} • {ROTULOS[chave]} • "
+                )
+                continue
             if t == "nfe":
                 yield from self.notas(p)
                 continue

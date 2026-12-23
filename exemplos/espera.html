@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teste de espera • Unisul RPA</title>
+<style>
+  * {box-sizing:border-box}
+  body {margin:0; font:16px/1.55 system-ui,sans-serif; color:#202024; background:#f5f5f6}
+  main {max-width:610px; margin:7vh auto; padding:30px; background:white; border:1px solid #ddd; border-radius:14px}
+  header {font-size:19px; letter-spacing:.02em; font-weight:800}
+  span {color:#c51225; font-weight:500}
+  h1 {font-size:27px; margin:25px 0 0}
+  p {color:#53535b; margin:8px 0 22px}
+  button {font:inherit; font-weight:600; padding:10px 16px; color:inherit; background:white; border:1px solid #ccc; border-radius:7px; cursor:pointer}
+  section {display:grid; place-items:center; height:120px; background:#f7f7f8; border-radius:10px; margin:20px 0}
+  #alvo {background:#ce1227; color:white; border:0; min-width:140px}
+  output {display:block; margin-top:14px}
+</style>
+<main>
+  <header>UNISUL <span>RPA</span></header>
+  <h1>Aguardar Elemento</h1>
+  <p>Abra <strong>espera.json</strong> no Studio, execute o fluxo e volte para esta janela. Confira o resultado em Variáveis.</p>
+  <section><button id="alvo">Editar</button></section>
+  <button id="alternar">Ocultar alvo</button>
+  <button id="temporizar">Inverter em 6 segundos</button>
+  <output id="estado" aria-live="polite">O alvo está visível.</output>
+</main>
+<script>
+const alvo = document.getElementById("alvo")
+const alternar = document.getElementById("alternar")
+const estado = document.getElementById("estado")
+let timer
+function inverter() {
+  clearTimeout(timer)
+  alvo.hidden = !alvo.hidden
+  alternar.textContent = alvo.hidden ? "Mostrar alvo" : "Ocultar alvo"
+  estado.textContent = alvo.hidden ? "O alvo está oculto." : "O alvo está visível."
+}
+alternar.onclick = inverter
+document.getElementById("temporizar").onclick = () => {
+  clearTimeout(timer)
+  estado.textContent = "O alvo vai " + (alvo.hidden ? "aparecer" : "desaparecer") + " em 6 segundos."
+  timer = setTimeout(inverter,6000)
+}
+alvo.onclick = () => { estado.textContent = "O botão recebeu um clique. A ação de espera sozinha não clica." }
+</script>
+</html>

@@ -21,6 +21,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 22/12/2026 | [Unisul RPA 0.8.1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.8.1) | Clique unificado e UI Automation no Windows | [Comparar com v0.8](https://github.com/luizslrn/Unisul-RPA/compare/v0.8...v0.8.1) |
 | 22/12/2026 | [Unisul RPA 0.9](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.9) | Rolar mouse e procurar o alvo durante a rolagem | [Comparar com v0.8.1](https://github.com/luizslrn/Unisul-RPA/compare/v0.8.1...v0.9) |
 | 23/12/2026 | [Unisul RPA 0.9.1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.9.1) | Verificação de controles encobertos antes do clique | [Comparar com v0.9](https://github.com/luizslrn/Unisul-RPA/compare/v0.9...v0.9.1) |
+| 23/12/2026 | [Unisul RPA 0.10](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.10) | Aguardar Elemento com dois ramos e imagem de reserva | [Comparar com v0.9.1](https://github.com/luizslrn/Unisul-RPA/compare/v0.9.1...v0.10) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 
@@ -147,3 +148,11 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - Inclui uma reprodução local em `exemplos/cabecalho.html` e `exemplos/cabecalho.json`. No Firefox ESR em Linux X11, a página confirmou o clique após a rolagem. O leitor Windows foi testado com respostas simuladas. A validação no Chrome em Windows e no SUAP real permanece pendente.
 
 [Unisul-RPA-0.9.1.zip](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.9.1.zip?raw=true)
+
+## Unisul RPA 0.10 — Aguardar Elemento
+
+- A nova ação aguarda aparecer ou desaparecer e executa **Encontrado** ou **Não Encontrado**. Permite interromper com erro em caso de tempo esgotado.
+- Os drivers consultam UI Automation no Windows e AT-SPI2 no Linux. A espera tem intervalo ajustável, verificação de visibilidade e estabilidade em duas leituras.
+- **Indicar na tela** guarda o seletor do sistema e um PNG no fluxo. O OpenCV pode procurar o recorte na segunda metade do prazo.
+- Os fluxos antigos mantêm a espera por texto (OCR). O exemplo local usa `exemplos/espera.html` e `exemplos/espera.json`.
+- Testes no Linux X11 com GTK e Firefox ESR. UI Automation verificada com respostas simuladas. O teste nativo do Windows está em `teste_windows.py`.

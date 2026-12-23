@@ -6,7 +6,15 @@ from unittest.mock import patch
 
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QPushButton, QMenu, QFileDialog, QComboBox, QDoubleSpinBox
+from PySide6.QtWidgets import (
+    QLineEdit,
+    QCheckBox,
+    QPushButton,
+    QMenu,
+    QFileDialog,
+    QComboBox,
+    QDoubleSpinBox,
+)
 from blocos import Acao
 from fluxo import NOMES, novo
 from unisul_rpa import criar_app, Editor
@@ -46,6 +54,7 @@ def teste():
         ("Clicar em texto", {"smart"}),
         ("Clique", {"smart"}),
         ("scroll", {"scroll"}),
+        ("desaparecer", {"wait_element"}),
         ("ancora", {"smart"}),
         ("senao", {"if"}),
         ("", set(NOMES) - {"click", "ocr"}),
@@ -191,6 +200,46 @@ def teste():
     opcao("Se não encontrar").setCurrentText("Interromper")
     app.processEvents()
     assert "busca" not in e.passos[0]
+    e.definir("Condição", [])
+    e.adicionar("wait_element")
+    app.processEvents()
+    p = e.passos[0]
+    assert p["options"]["poll_interval_ms"] == 200
+    opcao("Condição").setCurrentText("Desaparecer")
+    app.processEvents()
+    assert p["options"]["condition"] == "vanish"
+    assert not next(
+        c
+        for c in e.direita.findChildren(QCheckBox)
+        if "estáveis" in c.text() and c.isVisible()
+    ).isEnabled()
+    entrada = next(
+        w
+        for w in e.direita.findChildren(QLineEdit)
+        if "Nome do elemento" in w.accessibleName() and w.isVisible()
+    )
+    QTest.keyClicks(entrada, "Editar")
+    assert any(v.get("name") == "Editar" for v in p["target"].values())
+    for ramo in ("encontrado", "nao_encontrado"):
+        e.bloco = e.passos
+        e.i = 0
+        e.selecionar_ramo(ramo)
+        e.adicionar("set")
+        assert len(p[ramo]) == 1
+    with TemporaryDirectory() as pasta:
+        arq = str(Path(pasta) / "fluxo.json")
+        with (
+            patch.object(QFileDialog, "getSaveFileName", return_value=(arq, "")),
+            patch.object(e, "aviso") as aviso,
+        ):
+            e.salvar()
+            assert not aviso.called
+        with (
+            patch.object(QFileDialog, "getOpenFileName", return_value=(arq, "")),
+            patch.object(e, "aviso") as aviso,
+        ):
+            e.abrir()
+            assert not aviso.called and e.passos == [p] and e.passos[0] is not p
     for tipo in NOMES:
         e.definir("Teste", [novo(tipo)])
         app.processEvents()

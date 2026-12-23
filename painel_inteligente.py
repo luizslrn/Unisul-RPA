@@ -7,6 +7,7 @@ from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QLineEdit, QCheckBox, QSpinBox
 
 from estilo import label, botao, box
+from espera import indicar_espera
 from executar import OCR
 from fluxo import novo
 from inteligente import (
@@ -212,6 +213,15 @@ class PainelInteligente:
                         return
 
                     def preencher(dados):
+                        if p["tipo"] == "wait_element":
+                            so = "win" if sys.platform == "win32" else "linux"
+                            alvo = indicar_espera(dados, pos, img, so, p["target"])
+                            self.atualizar_campo("target", alvo)
+                            self.propriedades()
+                            self.estado.setText(
+                                "Elemento e imagem de reserva capturados"
+                            )
+                            return
                         valores = indicar(dados, pos)
                         if any(len(v) > 512 for v in valores.values()):
                             raise ValueError(
