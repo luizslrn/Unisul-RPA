@@ -274,7 +274,7 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Unisul RPA 0.12[*]  •  Estúdio de automação")
+        self.setWindowTitle("Unisul RPA 0.13[*]  •  Estúdio de automação")
         self.copia_passo = None
         self.setWindowIcon(icone("logo"))
         geo = QApplication.primaryScreen().availableGeometry()
@@ -311,6 +311,7 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
                 [
                     ("Exemplo simples", self.exemplo),
                     ("Exemplo com decisão", self.exemplo_logica),
+                    ("Tratamento de erros", self.exemplo_erros),
                     ("Atividades", self.exemplo_atividades),
                     ("Notas fiscais", self.exemplo_notas),
                 ],
@@ -779,6 +780,14 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
             )
             self.definir(d["nome"], d["passos"], True, EXEMPLO, False)
             self.escolher(0, self.passos[1]["corpo"])
+
+    def exemplo_erros(self):
+        if self.continuar():
+            d = json.loads(
+                (EXEMPLO.parent / "tratamento.json").read_text(encoding="utf-8")
+            )
+            self.definir(d["nome"], d["passos"], True)
+            self.escolher(0)
 
     def exemplo_logica(self):
         if not self.continuar():
@@ -1287,6 +1296,12 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
             self.aviso(
                 "O formulário de teste não controla janelas externas. Crie um fluxo em Novo ou desmarque Usar formulário de teste."
             )
+            return
+        capturar = any(p["tipo"] == "try" and p["capturar"] for p in plano)
+        if capturar and not self.confirmar(
+            "Salvar imagens locais em caso de falha",
+            "Este fluxo pode salvar até 10 imagens da área visível da janela ativa neste computador. Elas podem incluir dados sensíveis e permanecem no disco. O Histórico mostrará os caminhos.\n\nPermitir nesta execução? Cancele para voltar ao editor sem executar.",
+        ):
             return
         if not self.demo.isChecked():
             try:

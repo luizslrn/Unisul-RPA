@@ -30,7 +30,7 @@ GRUPOS = (
         "Tela e janelas",
         ("app", "window", "wait_element", "until", "exists", "smart", "scroll"),
     ),
-    ("Lógica", ("group", "if", "each", "nfe", "set")),
+    ("Lógica", ("group", "if", "try", "each", "nfe", "set")),
     ("Entrada e tempo", ("fill", "key", "select", "wait")),
 )
 TERMOS = {
@@ -43,6 +43,7 @@ TERMOS = {
     "nfe": "nota fiscal notas planilha xml",
     "each": "planilha repetir loop",
     "if": "if else condição",
+    "try": "try catch tentar novamente repetir falha captura de tela tentativas retry",
     "group": "agrupar organizar grupo pasta sequência",
     "fill": "digitar colar texto",
 }

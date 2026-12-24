@@ -4,6 +4,7 @@ import re
 from decimal import Decimal, InvalidOperation
 
 NOVOS = {
+    "try": "Tratar erro",
     "group": "Atividades",
     "nfe": "Para cada NF-e",
     "until": "Aguardar texto (OCR)",
@@ -15,6 +16,7 @@ NOVOS = {
     "window": "Controlar janela",
 }
 RAMOS = {
+    "try": ("tentar", "erro"),
     "wait_element": ("encontrado", "nao_encontrado"),
     "group": ("acoes",),
     "if": ("entao", "senao"),
@@ -22,6 +24,8 @@ RAMOS = {
     "nfe": ("corpo",),
 }
 ROTULOS = {
+    "tentar": "Tentar",
+    "erro": "Em caso de erro",
     "encontrado": "Encontrado",
     "nao_encontrado": "Não Encontrado",
     "acoes": "Adicionar ao grupo",
@@ -46,10 +50,20 @@ OPERADORES = [
 JANELAS = ["Ativar", "Aguardar", "Maximizar", "Minimizar", "Restaurar", "Fechar"]
 VAR = re.compile(r"{{([^{}]+)}}")
 MAX_NIVEL = 8
+CAMPOS_ERRO = ("erro", "passo_erro", "tentativa", "captura_erro")
 
 
 def criar(tipo):
     return {
+        "try": dict(
+            tipo=tipo,
+            tentar=[],
+            erro=[],
+            repeticoes=0,
+            intervalo_ms=1000,
+            capturar=False,
+            continuar=False,
+        ),
         "group": dict(tipo=tipo, titulo="Atividades", recolhido=False, acoes=[]),
         "wait_element": dict(
             tipo=tipo,
@@ -172,6 +186,11 @@ def validar_novo(p, completo, erro):
                 erro("Limite de tempo inválido.")
         elif type(v) != type(padrao) or (isinstance(v, str) and len(v) > 4096):
             erro("Propriedade inválida.")
+    if t == "try":
+        if not 0 <= p["repeticoes"] <= 5 or not 100 <= p["intervalo_ms"] <= 60000:
+            erro("Use de 0 a 5 novas tentativas e um intervalo de 100 a 60000 ms.")
+        if completo and not any(sem_grupos(p["tentar"])):
+            erro("Adicione uma ação em Tentar.")
     if t == "wait_element":
         validar_espera(p, completo, erro)
     if t == "group" and (

@@ -7,6 +7,7 @@ from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtWidgets import QApplication
 
 from drivers import driver_atual
+from tratamento import Tratamento, Interrupcao
 from espera import WaitEngine
 from rolagem import ACOES, Rolagem
 from aplicativo import abrir_programa
@@ -35,7 +36,7 @@ def localizar_ocr(p, img, area, info):
     return ret.translated(area.topLeft()), f"OCR {conf}%"
 
 
-class Execucao(QObject, Rolagem):
+class Execucao(QObject, Rolagem, Tratamento):
     fim = Signal(bool, str)
     progresso = Signal(str)
     pausa = Signal(int, str, object)
@@ -90,6 +91,7 @@ class Execucao(QObject, Rolagem):
         self.pos = "Preparação"
         self.quando = 0
         self.historico = []
+        self.iniciar_tratamento()
         self.paradas = set()
         self.passo_a_passo = self.pausado = self.cancelado = False
         self.guarda_retomada = None
@@ -116,7 +118,10 @@ class Execucao(QObject, Rolagem):
             yield 0
         guarda, self.guarda_retomada = self.guarda_retomada, None
         if guarda:
-            guarda()
+            try:
+                guarda()
+            except Exception as exc:
+                raise Interrupcao(str(exc)) from exc
 
     def iniciar(self, espera=3):
         self.quando = monotonic() + espera
@@ -149,6 +154,8 @@ class Execucao(QObject, Rolagem):
 
     def finalizar(self, sucesso, msg):
         self.timer.stop()
+        if sucesso and self.tratados:
+            msg += f" • {self.tratados} erro(s) tratado(s). Consulte o Histórico."
         self.pausado = False
         self.guarda_retomada = None
         if self.lote and self.lote.atual is not None:
@@ -163,7 +170,10 @@ class Execucao(QObject, Rolagem):
     def verificar(self, ponto=None):
         self.verificar_foco()
         if self.protecao:
-            self.protecao(ponto)
+            try:
+                self.protecao(ponto)
+            except Exception as exc:
+                raise Interrupcao(str(exc)) from exc
 
     def esperar_texto(self, alvo, segundos=20, area=None, parar=True, leitor=detectar):
         # segundos=None faz uma única captura para Verificar elemento.
@@ -195,7 +205,7 @@ class Execucao(QObject, Rolagem):
 
     def verificar_foco(self):
         if self.foco is not None and not self.janelas.ativa(self.foco):
-            raise RuntimeError(
+            raise Interrupcao(
                 "A janela ativada perdeu o foco. O fluxo foi interrompido."
             )
 
@@ -280,15 +290,26 @@ class Execucao(QObject, Rolagem):
             if not self.explicito:
                 self.registros += 1
 
+    def posicao_ocr(self, area, valor):
+        self.verificar_foco()
+        future = OCR.submit(detectar, captura(area), valor)
+        while not future.done():
+            yield 0.03
+        return future.result()
+
     def bloco(self, passos, row, locais, prefixo, *, ja_pausou=False):
         for p in sem_grupos(passos):
             j = self.numeros[id(p)]
             t = p["tipo"]
+            self.passo_atual, self.tentativa = j, 1
             self.pos = f"{prefixo}Passo {j} • {NOMES[t]}"
             if not ja_pausou:
                 yield from self.antes_do_passo(p, row, locais, prefixo)
             self.progresso.emit(self.pos)
             contexto = {**row, **self.variaveis, **locais}
+            if t == "try":
+                yield from self.tratar(p, row, locais, prefixo)
+                continue
             if t == "wait_element":
                 driver = driver_atual()
                 alvo = dict(p["target"])
@@ -298,7 +319,7 @@ class Execucao(QObject, Rolagem):
                         for k, v in alvo[driver.platform].items()
                     }
                 motor = WaitEngine(driver, executor=OCR, guard=self.verificar)
-                ok = yield from motor.poll(alvo, p["options"])
+                ok = yield from self.buscar(motor.poll, alvo, p["options"])
                 chave = "encontrado" if ok else "nao_encontrado"
                 self.historico.append(self.pos + " • " + ROTULOS[chave])
                 yield 0
@@ -352,8 +373,12 @@ class Execucao(QObject, Rolagem):
                 continue
             if t in ("until", "exists", "set"):
                 if t != "set":
-                    valor = yield from self.esperar_texto(
-                        valor, p.get("segundos"), p["area"], p.get("parar", False)
+                    valor = yield from self.buscar(
+                        self.esperar_texto,
+                        valor,
+                        p.get("segundos"),
+                        p["area"],
+                        p.get("parar", False),
                     )
                 if p["nome"] in locais:
                     raise ValueError("O nome já está em uso pelo laço atual.")
@@ -364,7 +389,10 @@ class Execucao(QObject, Rolagem):
                 yield 0
                 continue
             if t == "window":
-                yield from self.janela(p, valor)
+                if p["acao"] == "Aguardar":
+                    yield from self.buscar(self.janela, p, valor)
+                else:
+                    yield from self.janela(p, valor)
             elif t == "app":
                 if id(p) in self.abertos and p["uma_vez"]:
                     self.historico.append(
@@ -390,10 +418,7 @@ class Execucao(QObject, Rolagem):
                     x, y = p["ponto"]
                 else:
                     area = p["area"]
-                    future = OCR.submit(detectar, captura(area), valor)
-                    while not future.done():
-                        yield 0.03
-                    rect, conf = future.result()
+                    rect, conf = yield from self.buscar(self.posicao_ocr, area, valor)
                     x = rect.center().x() + (area[0] if area else 0) + p["dx"]
                     y = rect.center().y() + (area[1] if area else 0) + p["dy"]
                     self.pos += f" • OCR {conf}% • ({x}, {y})"
@@ -416,7 +441,7 @@ class Execucao(QObject, Rolagem):
                     yield 0.09
                     self.verificar()
                     if clip.text() != valor:
-                        raise RuntimeError("O conteúdo da área de transferência mudou.")
+                        raise Interrupcao("O conteúdo da área de transferência mudou.")
                     self.entrada.tecla("Ctrl+V")
                 elif p["substituir"]:
                     self.entrada.tecla("Backspace")

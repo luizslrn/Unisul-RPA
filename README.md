@@ -1,10 +1,46 @@
-# Unisul RPA 0.12
+# Unisul RPA 0.13
 
 Editor visual em português para Linux X11 e Windows. A versão foi exercitada no Linux. O leitor UI Automation foi verificado com respostas simuladas e ainda precisa de validação em uma instalação real do Windows. O Unisul RPA roda na máquina em que você abre o aplicativo. Para controlar janelas do Linux, instale-o dentro da VM Linux.
 
-[Baixar a versão 0.12](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.12.zip?raw=true) · [Histórico de versões](CHANGELOG.md) · [Todas as publicações](https://github.com/luizslrn/Unisul-RPA/releases)
+[Baixar a versão 0.13](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.13.zip?raw=true) · [Histórico de versões](CHANGELOG.md) · [Todas as publicações](https://github.com/luizslrn/Unisul-RPA/releases)
 
-## Novo editor de fluxos
+## Tratar erro
+
+![Editor com os ramos Tentar e Em caso de erro e as opções de repetição e captura](exemplos/tratamento-013.png)
+
+Abra **Exemplos → Tratamento de erros** e mantenha **Usar formulário de teste** ligado. Marque o passo **04** com F9 e pressione F5. O [exemplo](exemplos/tratamento.json) procura o texto “Exportar”, que não existe no formulário. Ele espera 1 segundo, aguarda mais 0,5 segundo e faz uma segunda busca. Durante a pausa, confira se `passo_erro` e `tentativa` valem **2**. Pressione F5. O cadastro fictício recebe o nome “Revisar passo 2”. Veja o motivo na aba **Histórico**.
+
+### Como montar o bloco
+
+1. Adicione **Lógica → Tratar erro**. Em **Tentar**, coloque os passos que dependem uns dos outros. Se todos funcionarem, o robô pula o ramo de erro e segue o fluxo.
+2. No ramo **Em caso de erro**, adicione as ações para lidar com a falha. A primeira falha interrompe os passos restantes de **Tentar**. As ações já executadas permanecem feitas.
+3. Escolha o que acontece depois do tratamento. **Interromper o fluxo** é o padrão e preserva o erro original. **Continuar após o bloco** retoma na ação seguinte ao bloco. Uma falha no próprio tratamento passa ao bloco externo, se houver.
+4. Para pular uma linha com problema, coloque **Tratar erro** dentro de **Para cada** e deixe todos os passos daquela linha dentro de **Tentar**. Selecione **Continuar após o bloco**. Se colocar o laço dentro de **Tentar**, uma falha sai do laço inteiro.
+
+### Dados disponíveis no ramo de erro
+
+| Nome | Conteúdo |
+|---|---|
+| `{{erro}}` | Mensagem da falha |
+| `{{passo_erro}}` | Número do passo no editor |
+| `{{tentativa}}` | Número da tentativa que falhou, contando a primeira como 1 |
+| `{{captura_erro}}` | Caminho do PNG local ou texto vazio se não houver captura |
+
+Esses valores aparecem no depurador e têm prioridade sobre nomes iguais da planilha enquanto o tratamento estiver em andamento. Use **Definir variável** com outro nome para manter um valor depois do bloco.
+
+### Quando repetir
+
+**Novas tentativas de busca** aceita de 0 a 5 repetições além da primeira, com intervalo de 0,1 a 60 segundos. Cada tentativa usa novamente o tempo limite da ação. A política vale para a busca do Clique por elemento, imagem ou OCR, para esperas de texto e elemento e para **Controlar janela → Aguardar**. A busca pode voltar a rolar a página se a ação estiver configurada assim. O robô não reinicia o bloco nem repete um clique já enviado, uma tecla, uma abertura de programa ou uma gravação.
+
+Se **Aguardar Elemento** estiver configurado para seguir por **Não Encontrado**, esse resultado é uma decisão normal. Para acionar as tentativas e o tratamento por tempo esgotado, selecione a opção de interromper com erro. A mesma distinção vale para uma espera OCR que devolve “não”. Dados inválidos e erros de configuração não ganham novas tentativas.
+
+**Segurança.** Esc, as proteções de foco e as falhas de validação anteriores à execução continuam interrompendo o fluxo. Em **Para cada NF-e**, o editor exige **Interromper o fluxo** após tratar uma falha. Assim, um erro no preenchimento não faz o robô avançar automaticamente à confirmação. Confira o documento no ERP antes de repetir uma operação interrompida.
+
+### Captura local opcional
+
+**Salvar imagem da janela na falha** vem desmarcada. Quando ativada, o Studio pede confirmação antes de executar e salva até 10 imagens por execução, depois de esgotar as tentativas. O PNG registra a parte da janela ativa visível no monitor principal e pode incluir sobreposições. O caminho fica no **Histórico**, na pasta local de dados do aplicativo, em `Falhas`. As imagens permanecem no computador até serem apagadas. Evite ativar a opção em telas com dados sensíveis. Se a captura falhar, o histórico informa o motivo e o tratamento recebe a falha original.
+
+## Editor de fluxos
 
 ![Editor com os painéis de ações e propriedades](exemplos/editor-012.png)
 
@@ -308,7 +344,7 @@ O fluxo **Cadastro com verificação** vem aberto. Mantenha **Usar formulário d
 4. Quando houver **Para cada** de planilha, o fluxo principal roda uma vez e cada bloco desse tipo percorre todas as linhas quando alcançado. A opção antiga **Repetir por registro** fica desativada para evitar repetição dupla. Variáveis definidas no corpo persistem entre iterações. No modo antigo, cada repetição do fluxo inteiro começa com variáveis vazias.
 5. Arraste uma ação ou bloco para a faixa **Então**, **Senão**, **Repetir** ou **Fluxo principal** para colocar no final. Solte sobre a metade superior ou inferior de uma linha para inserir antes ou depois. Também é possível selecionar uma faixa e clicar na ação ou usar o menu de três pontos do passo. Há suporte para até oito níveis e 500 ações. Um bloco não pode entrar dentro de si mesmo.
 
-**Compatibilidade.** A versão 0.12 abre fluxos JSON do Unisul RPA 0.5 a 0.11 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. Fluxos com Aguardar Elemento exigem a versão 0.10 ou posterior. A espera antiga por OCR mantém o tipo `until` e aparece como Aguardar texto (OCR). Para abrir fluxos com rolagem, espera integrada ou os novos atalhos, use a versão 0.9 ou posterior. Para abrir novos fluxos com o método Elemento, use a versão 0.8.1 ou posterior. As versões anteriores à 0.7 não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
+**Compatibilidade.** A versão 0.13 abre fluxos JSON do Unisul RPA 0.5 a 0.12 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. O bloco Tratar erro exige a versão 0.13 ou posterior. Fluxos com Aguardar Elemento exigem a versão 0.10 ou posterior. A espera antiga por OCR mantém o tipo `until` e aparece como Aguardar texto (OCR). Para abrir fluxos com rolagem, espera integrada ou os novos atalhos, use a versão 0.9 ou posterior. Para abrir novos fluxos com o método Elemento, use a versão 0.8.1 ou posterior. As versões anteriores à 0.7 não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
 
 ## Controlar uma janela
 
@@ -324,7 +360,7 @@ Exemplo de ordem para uma aplicação externa — **Usar aplicativo → Controla
 
 ## Usar aplicativo
 
-Extraia a versão 0.12 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
+Extraia a versão 0.13 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
 
 **Para um teste rápido**, clique em **Abrir** e selecione `exemplos/abrir-windows.json` (Bloco de Notas) ou `exemplos/abrir-linux.json` (Mousepad). Os dois exemplos têm apenas o passo de abertura. Confira o caminho, clique em **Executar** e confirme. Se o programa não estiver instalado nesse local, escolha outro executável na sua máquina.
 
@@ -393,12 +429,13 @@ Se a versão anterior falhou com a mensagem `No matching distribution found for 
 
 A versão foi exercitada em Debian 13, Xorg virtual com XTEST e Xfwm, Python 3.12 e 3.15, Tesseract 5.5 em português e escala de 100%. A demonstração preencheu três registros do CSV. O teste em outro processo usou a seleção por arraste, mudou a posição do botão e verificou o valor recebido e a interrupção com Esc. Os testes também cobrem a espera por um rótulo que aparece com atraso, o tempo limite, as duas decisões, janelas, arraste de blocos e a leitura de um XLSX temporário.
 
-Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo test_app test_logica test_notas test_atividades test_importacao test_inteligente test_clique test_rolagem test_cobertura test_espera test_depuracao`. O ensaio de Clique no Linux usa também GTK 3 (pacote `gir1.2-gtk-3.0`) e AT-SPI ativo. Os comandos abaixo movimentam o mouse e enviam teclas. Use-os apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
+Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo test_app test_logica test_notas test_atividades test_importacao test_inteligente test_clique test_rolagem test_cobertura test_espera test_depuracao test_tratamento`. O ensaio de Clique no Linux usa também GTK 3 (pacote `gir1.2-gtk-3.0`) e AT-SPI ativo. Os comandos abaixo movimentam o mouse e enviam teclas. Use-os apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
 
 ```bash
 .venv/bin/python teste_interface.py
 .venv/bin/python teste_estudio.py
 .venv/bin/python teste_depuracao.py --sessao-isolada
+.venv/bin/python teste_tratamento.py --sessao-isolada
 .venv/bin/python teste_espera.py --sessao-isolada
 .venv/bin/python teste_inteligente.py --sessao-isolada
 .venv/bin/python teste_rolagem.py --sessao-isolada

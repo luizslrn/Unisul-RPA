@@ -24,6 +24,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 23/12/2026 | [Unisul RPA 0.10](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.10) | Aguardar Elemento com dois ramos e imagem de reserva | [Comparar com v0.9.1](https://github.com/luizslrn/Unisul-RPA/compare/v0.9.1...v0.10) |
 | 24/12/2026 | [Unisul RPA 0.11](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.11) | Nova interface de edição e navegação pelos passos | [Comparar com v0.10](https://github.com/luizslrn/Unisul-RPA/compare/v0.10...v0.11) |
 | 24/12/2026 | [Unisul RPA 0.12](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.12) | Depuração passo a passo e editor compacto | [Comparar com v0.11](https://github.com/luizslrn/Unisul-RPA/compare/v0.11...v0.12) |
+| 24/12/2026 | [Unisul RPA 0.13](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.13) | Tratamento de erros, novas tentativas e captura local | [Comparar com v0.12](https://github.com/luizslrn/Unisul-RPA/compare/v0.12...v0.13) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 
@@ -174,3 +175,12 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - O painel destaca a próxima ação e mostra os valores da planilha, das variáveis do fluxo e do laço a cada pausa.
 - O painel se oculta ao retomar e o robô verifica a janela de destino. A pausa de confirmação de uma NF-e precede as verificações finais.
 - Inclui duas capturas da interface, testes do motor e ensaio de depuração no Linux X11. O teste nativo em Windows continua pendente.
+
+## Unisul RPA 0.13 — Tratamento de erros
+
+- O bloco Tratar erro organiza os passos em Tentar e Em caso de erro. Após o tratamento, o robô pode interromper o fluxo ou seguir depois do bloco.
+- Até cinco novas tentativas de busca, com intervalo configurável. O envio de cliques e teclas permanece fora da repetição.
+- O depurador mostra mensagem, passo, tentativa e caminho da captura no ramo de erro. O Histórico registra as tentativas e o resultado.
+- Captura opcional em PNG da janela ativa, com confirmação antes da execução. O limite é de dez imagens locais por execução.
+- As proteções de foco continuam interrompendo o fluxo. Em Para cada NF-e, uma falha tratada precisa interromper o lançamento.
+- Inclui exemplo local, prévia da interface e testes automatizados e gráficos no Linux X11. O teste nativo em Windows permanece pendente.

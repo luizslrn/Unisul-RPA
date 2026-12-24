@@ -15,13 +15,20 @@ from controle import controle
 from edicao import titulo
 from estilo import botao, box, icone, label, linha
 from inteligente import janela
-from logica import RAMOS, ROTULOS
+from logica import RAMOS, ROTULOS, CAMPOS_ERRO
 
 
 def valores(escopos):
     # A mesma precedência de Execucao.bloco. Só mostrar o valor efetivamente usado.
     return {
-        k: (str(v), origem)
+        k: (
+            str(v),
+            "Erro"
+            if origem == "Laço"
+            and k in CAMPOS_ERRO
+            and all(c in dados for c in CAMPOS_ERRO)
+            else origem,
+        )
         for origem, dados in zip(("Planilha", "Fluxo", "Laço"), escopos)
         for k, v in dados.items()
     }

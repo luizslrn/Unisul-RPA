@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 
 from controle import controle
 from estilo import botao, label, icone, box, linha
-from logica import ROTULOS, JANELAS, OPERADORES, iterar
+from logica import CAMPOS_ERRO, ROTULOS, JANELAS, OPERADORES, iterar, destino_valido
 from tela import Entrada
 
 
@@ -35,6 +35,11 @@ def detalhe_novo(p):
             or ("Imagem" if alvo.get("fallback_image") else "Indique o alvo")
         )
         return f"{cond} · {nome} · {op['timeout_ms'] / 1000:g} s"
+    if t == "try":
+        n = p["repeticoes"]
+        acao = "Continuar" if p["continuar"] else "Interromper"
+        texto = "Sem repetição" if not n else f"+{n}  ·  {p['intervalo_ms'] / 1000:g} s"
+        return f"{texto}  ·  {acao}" + ("  ·  PNG" if p["capturar"] else "")
     if t == "group":
         n = sum(1 for _ in iterar(p["acoes"]))
         qtd = "1 passo" if n == 1 else f"{n} passos"
@@ -93,6 +98,11 @@ class Propriedades:
                 refs.append(p["nome"])
             if p["tipo"] in ("each", "nfe"):
                 refs.append("indice")
+            if p["tipo"] == "try" and (
+                self.bloco is p["erro"]
+                or any(not destino_valido(f, self.bloco) for f in p["erro"])
+            ):
+                refs.extend(CAMPOS_ERRO)
         refs = list(dict.fromkeys(refs))
         if not refs:
             return
@@ -309,6 +319,62 @@ class Propriedades:
 
         if t == "wait_element":
             self.propriedades_espera(l, p, combo)
+        elif t == "try":
+            for k in ("tentar", "erro"):
+                l.addWidget(
+                    botao(
+                        "Adicionar em Tentar"
+                        if k == "tentar"
+                        else "Adicionar ao ramo de erro",
+                        None,
+                        lambda k=k: self.selecionar_ramo(k),
+                        "accent" if k == "tentar" else "",
+                    )
+                )
+            l.addWidget(label("Após tratar o erro", "title"))
+            destino = QComboBox()
+            destino.setAccessibleName("Após tratar o erro")
+            destino.addItems(["Interromper o fluxo", "Continuar após o bloco"])
+            destino.setCurrentIndex(int(p["continuar"]))
+            destino.currentIndexChanged.connect(
+                lambda i: self.atualizar_campo("continuar", bool(i))
+            )
+            l.addWidget(destino)
+            l.addWidget(linha())
+            l.addWidget(label("Novas tentativas de busca", "title"))
+            numero = QSpinBox()
+            numero.setRange(0, 5)
+            numero.setSpecialValueText("Nenhuma")
+            numero.setValue(p["repeticoes"])
+            numero.setAccessibleName("Novas tentativas de busca")
+            l.addWidget(numero)
+            l.addWidget(label("Intervalo entre tentativas", "title"))
+            intervalo = QDoubleSpinBox()
+            intervalo.setDecimals(3)
+            intervalo.setRange(0.1, 60)
+            intervalo.setSingleStep(0.1)
+            intervalo.setValue(p["intervalo_ms"] / 1000)
+            intervalo.setSuffix(" s")
+            intervalo.setAccessibleName("Intervalo entre tentativas")
+            intervalo.setEnabled(bool(numero.value()))
+            l.addWidget(intervalo)
+            numero.valueChanged.connect(lambda n: self.atualizar_campo("repeticoes", n))
+            numero.valueChanged.connect(lambda n: intervalo.setEnabled(n > 0))
+            intervalo.valueChanged.connect(
+                lambda v: self.atualizar_campo("intervalo_ms", round(v * 1000))
+            )
+            dica(
+                "Repete apenas a busca que falhou. Cliques já enviados e passos anteriores não se repetem."
+            )
+            l.addWidget(linha())
+            check("Salvar imagem da janela na falha", "capturar")
+            dica(
+                "O PNG fica neste computador e pode conter dados sensíveis. O caminho aparece no Histórico."
+            )
+            l.addWidget(label("No ramo de erro", "title"))
+            dica(
+                "Use {{erro}}, {{passo_erro}}, {{tentativa}} e {{captura_erro}} para consultar a falha."
+            )
         elif t == "group":
             self.nome_grupo = campo("Nome do grupo", "titulo", "Atividades")
             self.nome_grupo.setMaxLength(100)

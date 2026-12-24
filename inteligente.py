@@ -12,7 +12,7 @@ from PySide6.QtCore import QRect, QPoint
 from PySide6.QtGui import QImage
 
 from logica import substituir_vars
-from tela import Ausente, captura, normal, reconhecer
+from tela import DestinoAlterado, Ausente, captura, normal, reconhecer
 
 PERFIS = ["Elemento", "Automático", "Visual (RDP)"]
 LADOS = ["À esquerda", "À direita", "Acima", "Abaixo"]
@@ -457,9 +457,11 @@ def ponto_final(p, resultado, area):
 
 def verificar_alvo(img, area, info, pos):
     if info != janela():
-        raise ValueError("A janela mudou durante a busca. Clique cancelado.")
+        raise DestinoAlterado("A janela mudou durante a busca. Clique cancelado.")
     trecho = QRect(pos.x() - 10, pos.y() - 10, 21, 21).intersected(area)
     antes = img.copy(trecho.translated(-area.topLeft()))
     atual = captura(trecho.getRect())
     if atual.isNull() or rgb(antes) != rgb(atual):
-        raise ValueError("A tela mudou no ponto de clique. Aguarde a tela estabilizar.")
+        raise DestinoAlterado(
+            "A tela mudou no ponto de clique. Aguarde a tela estabilizar."
+        )

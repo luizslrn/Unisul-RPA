@@ -14,6 +14,7 @@ from logica import (
     NOVOS,
     RAMOS,
     criar,
+    iterar,
     sem_grupos,
     substituir_vars,
     validar_novo,
@@ -79,8 +80,6 @@ def validar(passos, completo=True):
     passos = desserializar(passos)
     _validar(passos, completo, 0, "", [0])
     if completo:
-        from logica import iterar
-
         notas = [p for p in iterar(passos) if p["tipo"] == "nfe"]
         if notas:
             if (
@@ -153,6 +152,11 @@ def _validar(passos, completo, nivel, prefixo, total):
             for ramo in RAMOS.get(p["tipo"], ()):
                 _validar(p[ramo], completo, nivel + 1, f"{prefixo}{i}.{ramo}.", total)
             if completo and p["tipo"] == "nfe":
+                for interno in iterar(p["corpo"]):
+                    if interno["tipo"] == "try" and interno["continuar"]:
+                        erro(
+                            "Em Para cada NF-e, escolha Interromper após tratar o erro. Uma falha não pode levar à confirmação."
+                        )
                 corpo = list(sem_grupos(p["corpo"]))
                 if not corpo:
                     erro("Inclua os passos do lançamento e termine com a confirmação.")

@@ -1,0 +1,103 @@
+{
+  "versao": 2,
+  "nome": "Cadastro com tratamento de erro",
+  "teste": true,
+  "planilha": null,
+  "todos": true,
+  "passos": [
+    {
+      "tipo": "try",
+      "tentar": [
+        {
+          "tipo": "until",
+          "texto": "Exportar",
+          "area": null,
+          "segundos": 1,
+          "nome": "encontrado",
+          "parar": true
+        },
+        {
+          "tipo": "set",
+          "nome": "status",
+          "texto": "Disponível"
+        }
+      ],
+      "erro": [
+        {
+          "tipo": "set",
+          "nome": "motivo",
+          "texto": "{{erro}}"
+        },
+        {
+          "tipo": "set",
+          "nome": "status",
+          "texto": "Revisar passo {{passo_erro}}"
+        }
+      ],
+      "repeticoes": 1,
+      "intervalo_ms": 500,
+      "capturar": false,
+      "continuar": true
+    },
+    {
+      "tipo": "click",
+      "texto": "",
+      "ponto": null,
+      "area": null,
+      "tecla": "Tab",
+      "modo": 0,
+      "substituir": true,
+      "segundos": 1,
+      "dx": 0,
+      "dy": 0
+    },
+    {
+      "tipo": "fill",
+      "texto": "{{status}}",
+      "ponto": null,
+      "area": null,
+      "tecla": "Tab",
+      "modo": 0,
+      "substituir": true,
+      "segundos": 1,
+      "dx": 0,
+      "dy": 0
+    },
+    {
+      "tipo": "key",
+      "texto": "",
+      "ponto": null,
+      "area": null,
+      "tecla": "Tab",
+      "modo": 0,
+      "substituir": true,
+      "segundos": 1,
+      "dx": 0,
+      "dy": 0
+    },
+    {
+      "tipo": "fill",
+      "texto": "Porto Alegre",
+      "ponto": null,
+      "area": null,
+      "tecla": "Tab",
+      "modo": 0,
+      "substituir": true,
+      "segundos": 1,
+      "dx": 0,
+      "dy": 0
+    },
+    {
+      "tipo": "ocr",
+      "texto": "Cadastrar",
+      "ponto": null,
+      "area": null,
+      "tecla": "Tab",
+      "modo": 0,
+      "substituir": true,
+      "segundos": 1,
+      "dx": 0,
+      "dy": 0
+    }
+  ]
+}

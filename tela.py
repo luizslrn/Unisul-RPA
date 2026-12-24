@@ -101,6 +101,10 @@ def reconhecer(img, linha=False, adaptativo=False):
     return list(grupos.values())
 
 
+class DestinoAlterado(ValueError):
+    """A tela mudou durante uma ação. Não retomar em outro destino."""
+
+
 class Ausente(ValueError):
     pass
 

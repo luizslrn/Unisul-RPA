@@ -12,7 +12,7 @@ from inteligente import (
     verificar_alvo,
     SemEstrutura,
 )
-from tela import Ausente
+from tela import DestinoAlterado, Ausente
 
 DIRECOES = ("Para baixo", "Para cima", "Automática")
 POSICOES = ("Centro da área", "Posição do mouse", "Ponto indicado")
@@ -115,13 +115,13 @@ class Rolagem:
     def mover_roda(self, info, ponto, direcao, limite=None):
         self.verificar(ponto.toTuple())
         if janela() != info:
-            raise ValueError("A janela mudou antes da rolagem.")
+            raise DestinoAlterado("A janela mudou antes da rolagem.")
         if posicao_mouse() != ponto:
             self.entrada.mover(*ponto.toTuple())
             yield 0.10
         self.verificar(ponto.toTuple())
         if janela() != info or (posicao_mouse() - ponto).manhattanLength() > 2:
-            raise ValueError("A janela ou o ponteiro mudou. Rolagem interrompida.")
+            raise DestinoAlterado("A janela ou o ponteiro mudou. Rolagem interrompida.")
         if limite is not None and monotonic() >= limite:
             return False
         self.entrada.rolar(direcao == DIRECOES[1])
@@ -143,6 +143,10 @@ class Rolagem:
         )
 
     def procurar_e_clicar(self, p, executor, localizador):
+        pos = yield from self.buscar(self.procurar_posicao, p, executor, localizador)
+        self.entrada.clicar(pos.x(), pos.y(), p["modo"])
+
+    def procurar_posicao(self, p, executor, localizador):
         cfg = p.get("busca")
         rolar = cfg and cfg["acao"] == ACOES[2]
         inicio = monotonic()
@@ -165,7 +169,9 @@ class Rolagem:
             if not tentativas:
                 janela_inicial = info
             elif info != janela_inicial:
-                raise ValueError("A janela mudou durante a procura. Clique cancelado.")
+                raise DestinoAlterado(
+                    "A janela mudou durante a procura. Clique cancelado."
+                )
             tentativas += 1
             futuro = executor.submit(localizador, p, img, area, info)
             while not futuro.done():
@@ -198,10 +204,11 @@ class Rolagem:
                     self.pos += f" • {tentativas} busca(s) • {movimentos} rolagem(ns)"
                 if bloqueados:
                     self.pos += f" • Alvo encoberto em {bloqueados} busca(s)"
-                self.entrada.clicar(pos.x(), pos.y(), p["modo"])
-                return
+                return pos
             if janela() != info:
-                raise ValueError("A janela mudou durante a procura. Clique cancelado.")
+                raise DestinoAlterado(
+                    "A janela mudou durante a procura. Clique cancelado."
+                )
             if rolar:
                 if ponto is None:
                     ponto = destino(cfg, area)
