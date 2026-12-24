@@ -1,8 +1,35 @@
-# Unisul RPA 0.10
+# Unisul RPA 0.11
 
 Editor visual em português para Linux X11 e Windows. A versão foi exercitada no Linux. O leitor UI Automation foi verificado com respostas simuladas e ainda precisa de validação em uma instalação real do Windows. O Unisul RPA roda na máquina em que você abre o aplicativo. Para controlar janelas do Linux, instale-o dentro da VM Linux.
 
-[Baixar a versão 0.10](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.10.zip?raw=true) · [Histórico de versões](CHANGELOG.md) · [Todas as publicações](https://github.com/luizslrn/Unisul-RPA/releases)
+[Baixar a versão 0.11](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.11.zip?raw=true) · [Histórico de versões](CHANGELOG.md) · [Todas as publicações](https://github.com/luizslrn/Unisul-RPA/releases)
+
+## Novo editor de fluxos
+
+![Editor com os painéis de ações e propriedades](exemplos/editor-011.png)
+
+Escolha **Exemplos → Exemplo com decisão** para explorar o editor sem abrir outro programa. Mantenha o formulário de teste ligado. Em janelas estreitas, esse controle se chama **Modo de teste**.
+
+| O que você quer fazer | Como fazer |
+|---|---|
+| Adicionar uma ação | Use **Ctrl+F** para pesquisar na aba **Ações**. Pressione Enter para inserir o primeiro resultado. |
+| Inserir em uma posição específica | Clique no **+** do passo para inserir logo depois dele, ou no **+** de um ramo para adicionar ao fim desse ramo. Use **Ctrl+Shift+T** para abrir a busca na seleção atual. O menu do botão direito também permite inserir antes ou depois. |
+| Localizar um passo existente | Use **Ctrl+J** na aba **Estrutura**. Pesquise pelo nome, número, tipo ou resumo. Clique no resultado ou use Enter. O editor expande os blocos necessários. |
+| Dar um nome à ação | Com o passo em foco, pressione **F2** ou escolha **Renomear** no menu do botão direito. Deixe vazio para restaurar o nome padrão. |
+| Ver menos detalhes | Use a seta do bloco para recolher os passos internos ou o botão **Recolher tudo** ao lado do título do fluxo. A execução inclui os passos ocultos. |
+| Ajustar um valor | Selecione a ação e edite o painel **Propriedades**. Ao clicar no resumo do passo já selecionado, o editor procura o primeiro campo editável visível. |
+| Desfazer e refazer | Use as setas do cabeçalho, **Ctrl+Z** e **Ctrl+Y**. Dentro de uma caixa de texto, os atalhos podem editar apenas aquele campo. |
+| Ajustar os painéis | Arraste as divisórias. No menu **Organizar painéis**, ao lado de Recolher tudo, oculte ou restaure os painéis laterais. |
+
+### Conferir o fluxo
+
+![Navegação até um passo com conteúdo ausente](exemplos/estrutura-011.png)
+
+Abra **Validação** no rodapé para verificar a configuração sem executar o robô. O painel aponta a primeira pendência. Quando ela corresponde a um passo, use **Ir ao passo**. Corrija o campo para atualizar a verificação. A validação não confirma a existência dos elementos na tela nem verifica os valores de todas as linhas da planilha.
+
+**Variáveis** e **Histórico** mostram o resultado da última execução. Clique de novo na aba ativa para fechar o painel. Ainda não há depuração passo a passo.
+
+O editor guarda até 40 edições na sessão. Abrir outro fluxo ou trocar ou remover a planilha reinicia esse histórico. Desfazer não reverte ações executadas em programas externos ou gravações na planilha. Nomes personalizados e o estado dos blocos são salvos com o JSON. Os dados de apresentação novos ficam no campo opcional `editor` e não alteram as ações do executor. O tamanho dos painéis vale para a sessão atual.
 
 ## Aguardar Elemento
 
@@ -181,7 +208,7 @@ O arquivo `instalador/pip-26.3-py3-none-any.whl` vem do pacote ensurepip do CPyt
 
 Extraia o ZIP em uma pasta nova. No Windows, abra **iniciar.bat**. No Linux, abra a pasta **Unisul-RPA** no terminal de uma sessão X11 e execute **bash iniciar.sh**. A primeira instalação precisa de internet. Mantenha os arquivos SVG na pasta do programa.
 
-![Editor do Unisul RPA com o fluxo de cadastro](exemplos/editor-05.png)
+[Ver a interface atual](#novo-editor-de-fluxos)
 
 - O cabeçalho reúne **Novo**, **Abrir**, **Salvar** e o menu **Exemplos**. O botão vermelho **Executar** inicia o fluxo. Deixe **Usar formulário de teste** ligado para a demonstração com contatos.
 - Use **Ctrl+F** para buscar uma ação por nome, inclusive sem acentos. Clique para inserir depois do passo selecionado ou arraste para a posição desejada. **Ctrl+N**, **Ctrl+O** e **Ctrl+S** criam, abrem e salvam fluxos.
@@ -192,7 +219,7 @@ Extraia o ZIP em uma pasta nova. No Windows, abra **iniciar.bat**. No Linux, abr
 
 Clique com o botão direito em um passo já inserido. O menu atua na linha clicada, mesmo que outra estivesse selecionada. Os mesmos comandos aparecem no menu de três pontos em **Propriedades**.
 
-![Menu de edição de um bloco Se / Senão](exemplos/menu-06.png)
+[Ver a interface atual](#novo-editor-de-fluxos)
 
 | Comando | Atalho | Resultado |
 |---|---|---|
@@ -263,7 +290,7 @@ O fluxo **Cadastro com verificação** vem aberto. Mantenha **Usar formulário d
 4. Quando houver **Para cada** de planilha, o fluxo principal roda uma vez e cada bloco desse tipo percorre todas as linhas quando alcançado. A opção antiga **Repetir por registro** fica desativada para evitar repetição dupla. Variáveis definidas no corpo persistem entre iterações. No modo antigo, cada repetição do fluxo inteiro começa com variáveis vazias.
 5. Arraste uma ação ou bloco para a faixa **Então**, **Senão**, **Repetir** ou **Fluxo principal** para colocar no final. Solte sobre a metade superior ou inferior de uma linha para inserir antes ou depois. Também é possível selecionar uma faixa e clicar na ação ou usar o menu de três pontos do passo. Há suporte para até oito níveis e 500 ações. Um bloco não pode entrar dentro de si mesmo.
 
-**Compatibilidade.** A versão 0.10 abre fluxos JSON do Unisul RPA 0.5 a 0.9.1 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. Fluxos com Aguardar Elemento exigem a versão 0.10 ou posterior. A espera antiga por OCR mantém o tipo `until` e aparece como Aguardar texto (OCR). Para abrir fluxos com rolagem, espera integrada ou os novos atalhos, use a versão 0.9 ou posterior. Para abrir novos fluxos com o método Elemento, use a versão 0.8.1 ou posterior. As versões anteriores à 0.7 não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
+**Compatibilidade.** A versão 0.11 abre fluxos JSON do Unisul RPA 0.5 a 0.10 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. Fluxos com Aguardar Elemento exigem a versão 0.10 ou posterior. A espera antiga por OCR mantém o tipo `until` e aparece como Aguardar texto (OCR). Para abrir fluxos com rolagem, espera integrada ou os novos atalhos, use a versão 0.9 ou posterior. Para abrir novos fluxos com o método Elemento, use a versão 0.8.1 ou posterior. As versões anteriores à 0.7 não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
 
 ## Controlar uma janela
 
@@ -279,7 +306,7 @@ Exemplo de ordem para uma aplicação externa — **Usar aplicativo → Controla
 
 ## Usar aplicativo
 
-Extraia a versão 0.10 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
+Extraia a versão 0.11 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
 
 **Para um teste rápido**, clique em **Abrir** e selecione `exemplos/abrir-windows.json` (Bloco de Notas) ou `exemplos/abrir-linux.json` (Mousepad). Os dois exemplos têm apenas o passo de abertura. Confira o caminho, clique em **Executar** e confirme. Se o programa não estiver instalado nesse local, escolha outro executável na sua máquina.
 
@@ -352,6 +379,8 @@ Após a instalação no Linux, rode os testes de dados e validação com `.venv/
 
 ```bash
 .venv/bin/python teste_interface.py
+.venv/bin/python teste_estudio.py
+.venv/bin/python teste_espera.py --sessao-isolada
 .venv/bin/python teste_inteligente.py --sessao-isolada
 .venv/bin/python teste_rolagem.py --sessao-isolada
 .venv/bin/python teste_atividades.py --sessao-isolada

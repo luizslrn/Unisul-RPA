@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from controle import controle
-from estilo import botao, label
+from estilo import botao, label, icone, box, linha
 from logica import ROTULOS, JANELAS, OPERADORES, iterar
 from tela import Entrada
 
@@ -62,6 +62,26 @@ def detalhe_novo(p):
 
 
 class Propriedades:
+    def secao_propriedade(self, pai, nome, aberta=True):
+        chave = (self.bloco[self.i]["tipo"], nome)
+        pai.addSpacing(3)
+        pai.addWidget(linha())
+        b = botao(nome, None, None, "fold")
+        b.setCheckable(True)
+        pai.addWidget(b)
+        painel, coluna = box(False, (0, 0, 0, 4), 8)
+        pai.addWidget(painel)
+
+        def mostrar(valor):
+            painel.setVisible(valor)
+            self.secoes[chave] = valor
+            b.setIcon(icone("down" if valor else "right"))
+
+        b.setChecked(self.secoes.get(chave, aberta))
+        mostrar(b.isChecked())
+        b.toggled.connect(mostrar)
+        return coluna
+
     def inserir_variavel(self, l, entrada):
         refs = list(self.dados[0]) if self.dados else []
         for p in iterar(self.passos):
@@ -197,6 +217,8 @@ class Propriedades:
                     True,
                 )
             )
+        pai = l
+        l = self.secao_propriedade(l, "Tempo e condições")
         for chave, titulo in (
             ("timeout_ms", "Tempo limite"),
             ("poll_interval_ms", "Intervalo entre buscas"),
@@ -219,6 +241,7 @@ class Propriedades:
             c.setEnabled(chave != "require_stable" or op["condition"] == "appear")
             c.clicked.connect(lambda v, k=chave: mudar(k, v))
             l.addWidget(c)
+        l = pai
         escolha(
             "Ao esgotar o tempo",
             "on_timeout",

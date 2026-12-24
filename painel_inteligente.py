@@ -3,15 +3,17 @@
 import sys
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
+from PySide6.QtGui import QImage, QColor, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QLineEdit, QCheckBox, QSpinBox
 
 from estilo import label, botao, box
+from edicao import PassoVisual
 from espera import indicar_espera
 from executar import OCR
 from fluxo import novo
 from inteligente import (
     PERFIS,
+    decodificar,
     perfil_atual,
     LADOS,
     preparar_alvo,
@@ -43,12 +45,13 @@ def metodo_atual(p):
     return next(nome for nome, tipo in METODOS.items() if tipo == p["tipo"])
 
 
-class CliqueEmEdicao(dict):
+class CliqueEmEdicao(PassoVisual):
     """Rascunhos ficam na memória do editor. O JSON contém só o passo em uso."""
 
     def __init__(self, anterior, metodo):
         tipo = METODOS[metodo]
         super().__init__(novo(tipo))
+        self.apelido = getattr(anterior, "apelido", "")
         self.rascunhos = dict(getattr(anterior, "rascunhos", {}))
         self.rascunhos[anterior["tipo"]] = dict(anterior)
         self.update(self.rascunhos.get(tipo, {}))
@@ -118,6 +121,8 @@ class PainelInteligente:
         self.valor = campo("Nome ou texto do alvo", "texto", "Ex. Editar")
         self.inserir_variavel(l, self.valor)
         if i != 2:
+            base = l
+            l = self.secao_propriedade(base, "Seletor avançado", False)
             campo("Aplicativo", "aplicativo", "Opcional")
             campo("Tipo acessível", "papel", "Ex. button")
             campo(
@@ -129,6 +134,7 @@ class PainelInteligente:
             c.setChecked(p["aproximar"])
             c.clicked.connect(lambda v: self.atualizar_campo("aproximar", v))
             l.addWidget(c)
+            l = base
         if i != 0:
             l.addWidget(
                 botao("Indicar texto na tela", None, lambda: self.selecionar("texto"))
@@ -141,7 +147,21 @@ class PainelInteligente:
                 )
             )
             if p["imagem"]:
-                w, h, _ = p["imagem"]
+                w, h, pixels = decodificar(p["imagem"])
+                preview = label("")
+                preview.setAlignment(Qt.AlignCenter)
+                img = QImage(pixels, w, h, QImage.Format_RGB32)
+                preview.setPixmap(
+                    QPixmap.fromImage(
+                        img.scaled(
+                            min(w, 216),
+                            min(h, 84),
+                            Qt.KeepAspectRatio,
+                            Qt.SmoothTransformation,
+                        )
+                    )
+                )
+                l.addWidget(preview)
                 l.addWidget(
                     botao(
                         f"Remover imagem ({w} × {h})",
@@ -156,6 +176,9 @@ class PainelInteligente:
                     True,
                 )
             )
+        l = self.secao_propriedade(
+            l, "Âncora e posição", bool(p["ancora"] or p["area"] or p["dx"] or p["dy"])
+        )
         a = campo("Texto da âncora", "ancora", "Opcional, ex. nome na linha")
         self.inserir_variavel(l, a)
         combo(
@@ -163,6 +186,7 @@ class PainelInteligente:
             LADOS,
             LADOS.index(p["lado"]),
             lambda i: self.atualizar_campo("lado", LADOS[i]),
+            layout=l,
         )
         l.addWidget(
             botao("Delimitar área de busca", None, lambda: self.selecionar("area"))

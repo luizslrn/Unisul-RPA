@@ -195,3 +195,46 @@ QMenu::separator {height:1px;background:#E6E6EA;margin:5px}
 """.replace("ARROW", '"' + str(LOGO.with_name("seta.svg").as_posix()) + '"')
 
 CSS = CSS.replace("UPICON", chr(34) + LOGO.with_name("subir.svg").as_posix() + chr(34))
+
+PATHS.update(
+    {
+        "right": "M9 6l6 6-6 6",
+        "undo": "M8 5l-5 5 5 5M3 10h10c5 0 8 3 8 9",
+        "redo": "M16 5l5 5-5 5M21 10H11c-5 0-8 3-8 9",
+        "panels": "M3 4h18v16H3z M8 4v16M16 4v16",
+        "collapse": "M7 3l5 5 5-5 M7 21l5-5 5 5",
+        "expand": "M7 8l5-5 5 5 M7 16l5 5 5-5",
+        "plus": "M12 5v14M5 12h14",
+    }
+)
+CSS += """
+QLabel#brand,QLabel#rpa {font-size:20px}
+QFrame#side,QFrame#right {border:0;background:white}
+QFrame#trilha,QStackedWidget{background:transparent;border:none}
+QFrame#central {background:#F6F7F9}
+QSplitter::handle {background:#E6E7EB}
+QSplitter::handle:hover {background:#E45C64}
+QPushButton#tool {border:0;padding:0;background:transparent;border-radius:5px}
+QPushButton#tool:hover {background:#EDEEF2}
+QPushButton#cat, QPushButton#fold {border:none;padding:6px 2px;text-align:left;background:transparent;color:#35363B;font-weight:650}
+QPushButton#cat:hover,QPushButton#fold:hover {color:#C11321;background:#F7F7F8}
+QPushButton#item {padding:4px 4px 4px 23px;color:#414249}
+QPushButton#nav,QPushButton#tab {background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 8px;color:#585961;font-size:13px;font-weight:550}
+QPushButton#nav {font-size:14px;border-bottom:2px solid #EBECEF}
+QPushButton#nav:checked,QPushButton#tab:checked {color:#C21523;border-bottom:2px solid #D71928;font-weight:700}
+QPushButton#nav:hover,QPushButton#tab:hover {background:#F8F8F9}
+QPushButton#tab {padding:11px 10px}
+QLabel#count {color:#5F606A;font-size:12px;font-weight:550}
+QLabel#step {color:#BA1324;background:#FFF0F1;border-radius:5px;padding:3px 7px;font-size:12px}
+QLabel#section {font-size:11px;color:#686970;font-weight:600;letter-spacing:1px}
+QLineEdit#name {font-size:21px}
+QPushButton#flat {padding:6px 9px}
+QListWidget,QTreeWidget {outline:0;border:0;background:white}
+QTreeWidget::item,QListWidget::item {height:30px;border-radius:0;padding-left:3px}
+QTreeWidget::item:selected,QListWidget::item:selected {background:#FFEDEF;color:#B21020}
+QTreeWidget::item:hover,QListWidget::item:hover {background:#F4F5F7}
+QDialog#popup {border:1px solid #D8D9DC;background:white}
+QTabWidget::pane{border:1px solid #E2E3E6;background:white}
+QTabBar::tab {background:#F4F5F6;padding:6px 13px;color:#424349;border:1px solid #E2E3E6}
+QTabBar::tab:selected {background:#FFF1F2;color:#B81020}
+"""

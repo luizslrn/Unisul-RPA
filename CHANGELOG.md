@@ -22,6 +22,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 22/12/2026 | [Unisul RPA 0.9](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.9) | Rolar mouse e procurar o alvo durante a rolagem | [Comparar com v0.8.1](https://github.com/luizslrn/Unisul-RPA/compare/v0.8.1...v0.9) |
 | 23/12/2026 | [Unisul RPA 0.9.1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.9.1) | Verificação de controles encobertos antes do clique | [Comparar com v0.9](https://github.com/luizslrn/Unisul-RPA/compare/v0.9...v0.9.1) |
 | 23/12/2026 | [Unisul RPA 0.10](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.10) | Aguardar Elemento com dois ramos e imagem de reserva | [Comparar com v0.9.1](https://github.com/luizslrn/Unisul-RPA/compare/v0.9.1...v0.10) |
+| 24/12/2026 | [Unisul RPA 0.11](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.11) | Nova interface de edição e navegação pelos passos | [Comparar com v0.10](https://github.com/luizslrn/Unisul-RPA/compare/v0.10...v0.11) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 
@@ -156,3 +157,11 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - **Indicar na tela** guarda o seletor do sistema e um PNG no fluxo. O OpenCV pode procurar o recorte na segunda metade do prazo.
 - Os fluxos antigos mantêm a espera por texto (OCR). O exemplo local usa `exemplos/espera.html` e `exemplos/espera.json`.
 - Testes no Linux X11 com GTK e Firefox ESR. UI Automation verificada com respostas simuladas. O teste nativo do Windows está em `teste_windows.py`.
+
+## Unisul RPA 0.11 — Novo editor de fluxos
+
+- Abas Ações e Estrutura, pesquisa de passos e inserção por contexto.
+- Passos com nome personalizável, resumo e comandos para recolher blocos. As preferências novas ficam separadas dos parâmetros que o robô executa.
+- Painéis ajustáveis, opções avançadas recolhíveis e prévia da imagem no Clique visual.
+- Desfazer e refazer até 40 edições na sessão. As abas inferiores permitem consultar variáveis, histórico e a primeira pendência da validação.
+- Inclui duas capturas reais do editor e o ensaio `teste_estudio.py`. Testado em Linux X11. A verificação nativa no Windows continua pendente.

@@ -4,7 +4,7 @@ import os
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, Qt, QTimer
+from PySide6.QtCore import QPoint, Qt, QTimer, QRectF
 from PySide6.QtGui import QColor, QPainter, QPalette, QPen, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
@@ -17,14 +17,21 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMainWindow,
     QMessageBox,
-    QPlainTextEdit,
     QScrollArea,
-    QSizePolicy,
     QSpinBox,
+    QSplitter,
     QToolButton,
     QVBoxLayout,
 )
 
+from edicao import (
+    HistoricoEdicao,
+    aplicar_preferencias,
+    preferencias,
+    titulo as titulo_passo,
+    fechado,
+)
+from estudio import Estudio, ferramenta, GRUPOS, corresponde
 from aplicativo import abrir_programa, executavel
 from blocos import Acao, Arvore, Destino, Origem
 from estilo import CSS, Alternador, botao, box, icone, label, linha as divisoria, menu
@@ -115,11 +122,11 @@ class Cartao(Origem, Destino, QFrame):
         super().__init__()
         self.clicar = clicar
         self.setCursor(Qt.PointingHandCursor)
-        self.setFixedHeight(54)
+        self.setFixedHeight(55)
         self.setObjectName("card")
         self.ativo = atual
         self.numero = f"{indice + 1:02}"
-        self.titulo = NOMES[p["tipo"]]
+        self.titulo = titulo_passo(p)
         self.detalhe = resumo(p)
         self.setAccessibleName(f"Passo {self.numero}, {self.titulo}")
         self.setAttribute(Qt.WA_Hover)
@@ -135,18 +142,20 @@ class Cartao(Origem, Destino, QFrame):
         )
 
     def configurar_grupo(self, p):
-        self.detalhe = resumo(p)
-        self.atualizar_titulo(p)
+        if p["tipo"] == "group":
+            self.atualizar_titulo(p)
+        elif fechado(p):
+            self.detalhe += f"  ·  {sum(1 for _ in iterar([p])) - 1} dentro"
         self.seta = b = QToolButton(self)
         b.setFixedSize(24, 26)
-        b.move(53 + 20 * len(self.trilhos), 14)
+        b.move(46 + 22 * len(self.trilhos), 14)
         b.setStyleSheet(
             "QToolButton{background:transparent;border:0;border-radius:5px;color:#46464C;} QToolButton:hover{background:#F3D8DC;color:#B7101E;}"
         )
         b.setCursor(Qt.PointingHandCursor)
         b.setFocusPolicy(Qt.NoFocus)
-        b.setArrowType(Qt.RightArrow if p["recolhido"] else Qt.DownArrow)
-        b.setToolTip("Expandir grupo" if p["recolhido"] else "Recolher grupo")
+        b.setIcon(icone("right" if fechado(p) else "down"))
+        b.setToolTip("Expandir bloco" if fechado(p) else "Recolher bloco")
         b.setAccessibleName(b.toolTip())
         b.clicked.connect(lambda: self.editor.alternar_em(self.bloco, self.indice))
 
@@ -159,66 +168,93 @@ class Cartao(Origem, Destino, QFrame):
     def paintEvent(self, event):
         p = QPainter(self)
         w, h = self.width(), self.height()
-        p.fillRect(
-            self.rect(),
-            QColor(
-                "#FFF1F2"
-                if self.ativo
-                else "#F6F6F7"
-                if self.underMouse() or self.hasFocus()
-                else "white"
-            ),
-        )
-        p.setPen(QColor("#EBEBED"))
-        p.drawLine(0, h - 1, w, h - 1)
-        if self.ativo:
-            p.fillRect(0, 0, 3, h, QColor("#DC1626"))
+        p.setRenderHint(QPainter.Antialiasing)
+        x = 40 + 22 * len(self.trilhos)
+        realce = self.ativo or self.underMouse() or self.hasFocus()
+        cor = "#D51A2B" if self.ativo else "#BBBEC6" if realce else "#DEDFE4"
+        p.setPen(QPen(QColor(cor), 1.4 if self.ativo else 1))
+        p.setBrush(QColor("#FFF8F8" if self.ativo else "#FFFFFF"))
+        p.drawRoundedRect(QRectF(x + 0.5, 3.5, w - x - 2, h - 7), 8, 8)
         self.guias(p)
         fonte = p.font()
+        alinhamento = Qt.AlignLeft | Qt.AlignVCenter
         fonte.setPixelSize(12)
-        fonte.setWeight(fonte.Weight.DemiBold if self.ativo else fonte.Weight.Medium)
+        fonte.setWeight(fonte.Weight.Medium)
         p.setFont(fonte)
-        p.setPen(QColor("#CD1222" if self.ativo else "#77777D"))
-        p.drawText(0, 0, 54, h, Qt.AlignCenter, self.numero)
-        x = 56 + 20 * len(self.trilhos) + (26 if hasattr(self, "seta") else 0)
-        estreito = w < 515 + 18 * len(self.trilhos)
-        col = max(280 + 20 * len(self.trilhos), int(w * 0.46))
-        fonte.setPixelSize(14 if w > 565 else 13)
+        p.setPen(QColor("#C81826" if self.ativo else "#81838D"))
+        if (
+            self.editor.problema is not None
+            and self.editor.posicoes.get(id(self.editor.problema))
+            == int(self.numero) - 1
+        ):
+            p.setBrush(QColor("#BE1423"))
+            p.setPen(Qt.NoPen)
+            p.drawRoundedRect(QRectF(1, 15, 28, 25), 6, 6)
+            p.setPen(QColor("#FFFFFF"))
+        p.drawText(0, 0, 30, h, Qt.AlignCenter, self.numero)
+        x += 32 if hasattr(self, "seta") else 15
+        fim = w - 40
+        espaco = fim - x
+        estreito = espaco < 380
+        fonte.setPixelSize(13 if estreito else 14)
         fonte.setWeight(fonte.Weight.DemiBold)
         p.setFont(fonte)
-        p.setPen(QColor("#B7101E" if self.ativo else "#202024"))
-        alinhamento = Qt.AlignVCenter | Qt.AlignLeft
-        largura = max(0, (w if estreito else col) - x - 12)
-        p.drawText(
-            x,
-            5 if estreito else 0,
-            largura,
-            22 if estreito else h,
-            alinhamento,
-            p.fontMetrics().elidedText(self.titulo, Qt.ElideRight, largura),
-        )
-        fonte.setPixelSize(12 if estreito else 13)
+        p.setPen(QColor("#AC1320" if self.ativo else "#22232A"))
+        larg = max(0, espaco if estreito else int(espaco * 0.51))
+        t = p.fontMetrics().elidedText(self.titulo, Qt.ElideRight, larg)
+        p.drawText(x, 7 if estreito else 0, larg, 20 if estreito else h, alinhamento, t)
+        inicio = x if estreito else x + p.fontMetrics().horizontalAdvance(t) + 15
+        fonte.setPixelSize(12)
         fonte.setWeight(fonte.Weight.Normal)
         p.setFont(fonte)
-        p.setPen(QColor("#5E5E65"))
-        cx = x if estreito else col
-        largura = max(0, w - cx - 14)
-        p.drawText(
-            cx,
-            26 if estreito else 0,
-            largura,
-            22 if estreito else h,
-            alinhamento,
-            p.fontMetrics().elidedText(self.detalhe, Qt.ElideRight, largura),
+        larg = max(0, fim - inicio - (0 if estreito else 16))
+        detalhe = p.fontMetrics().elidedText(self.detalhe, Qt.ElideRight, larg)
+        if not estreito and detalhe:
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor("#FBE5E7" if self.ativo else "#F2F3F6"))
+            p.drawRoundedRect(
+                QRectF(inicio, 16, p.fontMetrics().horizontalAdvance(detalhe) + 16, 23),
+                5,
+                5,
+            )
+            inicio += 8
+        p.setPen(QColor("#8E2831" if self.ativo else "#565965"))
+        self.valor_rect = QRectF(
+            inicio,
+            26 if estreito else 12,
+            p.fontMetrics().horizontalAdvance(detalhe),
+            20 if estreito else 30,
         )
+        p.drawText(
+            inicio,
+            26 if estreito else 0,
+            larg,
+            20 if estreito else h,
+            alinhamento,
+            detalhe,
+        )
+        if realce:
+            icone("plus", "#C31220" if self.ativo else "#60636C").paint(
+                p, w - 32, (h - 18) // 2, 18, 18
+            )
         p.end()
 
     def mouseReleaseEvent(self, e):
         if e.button() == Qt.LeftButton and not getattr(self, "arrastando", False):
-            self.clicar()
+            if e.position().x() > self.width() - 39:
+                self.editor.inserir_rapido(self.bloco, self.indice + 1, self)
+            else:
+                editar_valor = (
+                    self.ativo
+                    and hasattr(self, "valor_rect")
+                    and self.valor_rect.contains(e.position())
+                )
+                self.clicar()
+                if editar_valor:
+                    self.editor.focar_valor()
 
 
-class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
+class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
     tipo_cartao = Cartao
 
     def substituir_lista(self, area):
@@ -226,7 +262,7 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Unisul RPA 0.10[*]  •  Estúdio de automação")
+        self.setWindowTitle("Unisul RPA 0.11[*]  •  Estúdio de automação")
         self.copia_passo = None
         self.setWindowIcon(icone("logo"))
         geo = QApplication.primaryScreen().availableGeometry()
@@ -239,7 +275,7 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
         self.form = None
         raiz, layout = box(gap=0)
         self.setCentralWidget(raiz)
-        topo, barra = box(True, (22, 14, 23, 14), 5, "top")
+        topo, barra = box(True, (18, 11, 20, 11), 4, "top")
         brand = label("")
         brand.setPixmap(icone("logo").pixmap(36, 36))
         barra.addWidget(brand)
@@ -268,6 +304,9 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
                 ],
             )
         )
+        barra.addSpacing(6)
+        barra.addWidget(divisoria(True))
+        self.configurar_edicao(barra)
         barra.addStretch()
         self.demo = Alternador("Usar formulário de teste")
         self.demo.setToolTip("Abre o formulário local e limita a automação a ele.")
@@ -277,45 +316,81 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
         self.run = botao("Executar", "run", self.executar, "primary")
         barra.addWidget(self.run)
         layout.addWidget(topo)
-        corpo, main = box(True, gap=0)
-        layout.addWidget(corpo, 1)
-        self.esquerda = rolagem()
-        self.esquerda.setFixedWidth(255)
-        main.addWidget(self.esquerda)
-        centro, self.meio = box(False, (23, 18, 19, 0), 17, "central")
-        main.addWidget(centro, 1)
+        self.vertical = QSplitter(Qt.Vertical)
+        layout.addWidget(self.vertical, 1)
+        self.divisor = main = QSplitter(Qt.Horizontal)
+        self.vertical.addWidget(main)
+        self.vertical.setCollapsible(0, False)
+        main.setChildrenCollapsible(False)
+        main.setHandleWidth(4)
+        self.vertical.setHandleWidth(4)
+        self.montar_navegacao(rolagem)
+        main.addWidget(self.navegacao)
+        centro, self.meio = box(False, (22, 15, 18, 0), 12, "central")
+        centro.setMinimumWidth(337)
+        main.addWidget(centro)
         titulo, linha = box(True, gap=5)
         self.nome = QLineEdit()
         self.nome.setMaxLength(80)
         self.nome.setObjectName("name")
         self.nome.setPlaceholderText("Nome do fluxo")
-        self.nome.textEdited.connect(self.alterado)
+        self.nome.textEdited.connect(lambda _: self.alterado(chave="nome"))
         self.nome.textEdited.connect(self.nome.setToolTip)
         self.nome.editingFinished.connect(lambda: self.nome.setCursorPosition(0))
         linha.addWidget(self.nome, 1)
         self.contagem = label("", "count")
         linha.addWidget(self.contagem)
         linha.addSpacing(6)
+        self.dobrar = ferramenta("collapse", "Recolher tudo", self.todos_blocos)
+        linha.addWidget(self.dobrar)
+        self.layout_menu = menu(
+            "",
+            [
+                (
+                    "Mostrar ou ocultar ações",
+                    lambda: self.navegacao.setVisible(self.navegacao.isHidden()),
+                ),
+                (
+                    "Mostrar ou ocultar propriedades",
+                    lambda: self.direita.setVisible(self.direita.isHidden()),
+                ),
+                ("Localizar passo    Ctrl+J", self.buscar_passo),
+                (
+                    "Inserir ação    Ctrl+Shift+T",
+                    lambda: self.inserir_rapido(
+                        self.bloco, self.i + 1 if self.i >= 0 else len(self.bloco)
+                    ),
+                ),
+                ("Restaurar painéis", self.restaurar_paineis),
+            ],
+            "Organizar painéis",
+        )
+        self.layout_menu.setIcon(icone("panels"))
+        self.layout_menu.setObjectName("tool")
+        linha.addWidget(self.layout_menu)
         self.meio.addWidget(titulo)
         self.lista = rolagem()
         self.meio.addWidget(self.lista, 1)
         self.direita = rolagem()
-        self.direita.setFixedWidth(324)
+        self.direita.setMinimumWidth(286)
+        self.direita.setMaximumWidth(540)
         main.addWidget(self.direita)
-        base, rodape = box(True, (19, 4, 15, 4), 12, "foot")
-        self.estado = label("Pronto", "green")
-        self.estado.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
-        rodape.addWidget(self.estado, 1)
-        rodape.addWidget(label("Segure Esc para parar", "sub"))
-        rodape.addWidget(divisoria(True))
-        rodape.addWidget(botao(" Variáveis", "set", self.ver_variaveis, "flat"))
-        rodape.addWidget(botao(" Histórico", "log", self.historico, "flat"))
-        layout.addWidget(base)
+        main.setStretchFactor(1, 1)
+        self.restaurar_paineis()
+        self.montar_rodape(layout)
+        self.secoes = {}
         self.exemplo_logica()
         QShortcut("Ctrl+F", self, activated=self.buscar_acao)
         self.setFocus()
 
+    def restaurar_paineis(self):
+        self.navegacao.show()
+        self.direita.show()
+        self.divisor.setSizes([246, max(337, self.width() - 582), 328])
+
     def buscar_acao(self):
+        self.navegacao.show()
+        self.abas_navegacao.button(0).click()
         self.esquerda.ensureWidgetVisible(self.busca)
         self.busca.setFocus()
         self.busca.selectAll()
@@ -325,9 +400,8 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
         if not hasattr(self, "contagem"):
             return
         compacto = self.width() < 1080
+        self.demo.setText("Modo de teste" if compacto else "Usar formulário de teste")
         self.contagem.setVisible(not compacto)
-        self.esquerda.setFixedWidth(232 if compacto else 255)
-        self.direita.setFixedWidth(292 if compacto else 324)
         self.nome.setStyleSheet("QLineEdit#name {font-size:18px}" if compacto else "")
         self.meio.setContentsMargins(*((12, 12, 9, 0) if compacto else (23, 18, 19, 0)))
 
@@ -338,9 +412,9 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
         m.setText(str(texto))
         m.exec()
 
-    def alterado(self, *_):
-        self.sujo = True
-        self.setWindowModified(True)
+    def alterado(self, *_, chave=None):
+        self.marcar_edicao()
+        self.historico_edicao.registrar(chave)
 
     def continuar(self):
         return (
@@ -375,6 +449,10 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
         self.i = len(passos) - 1
         self.sujo = False
         self.setWindowModified(False)
+        self.historico_edicao = HistoricoEdicao(self)
+        self.abrir_saida(None)
+        self.abas_navegacao.button(0).click()
+        self.procurar.clear()
         self.lateral()
         self.atualizar()
         self.estado.setText("Pronto")
@@ -423,10 +501,14 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
                 planilha=arq,
                 todos=self.todos,
             )
+            detalhes = preferencias(self.passos)
+            if detalhes:
+                data["editor"] = detalhes
             Path(path).write_text(
                 json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
             )
             self.sujo = False
+            self.historico_edicao.grupo = None
             self.setWindowModified(False)
             self.estado.setText("Fluxo salvo")
         except Exception as exc:
@@ -449,6 +531,7 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
                 raise ValueError("Formato incompatível.")
             d["passos"] = desserializar(d["passos"], Path(path).parent)
             validar(d["passos"], False)
+            aplicar_preferencias(d["passos"], d.get("editor"))
             arq = None
             if d["planilha"]:
                 p = Path(path).parent / d["planilha"]
@@ -477,7 +560,8 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
                 self.dados = ler(path)
                 self.arquivo = Path(path)
                 self.todos = False
-                self.alterado()
+                self.marcar_edicao()
+                self.historico_edicao = HistoricoEdicao(self)
                 self.lateral()
                 self.propriedades()
             except Exception as exc:
@@ -488,7 +572,8 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
 
     def remover_dados(self):
         self.dados, self.arquivo = [], None
-        self.alterado()
+        self.marcar_edicao()
+        self.historico_edicao = HistoricoEdicao(self)
         self.lateral()
         self.propriedades()
 
@@ -500,7 +585,7 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
             )
 
     def lateral(self):
-        painel, l = box(False, (15, 23, 14, 20), 0, "side")
+        painel, l = box(False, (14, 8, 14, 16), 0, "white")
 
         def secao(texto, estilo="section"):
             w = label(texto, estilo)
@@ -508,8 +593,6 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
             l.addWidget(w)
             return w
 
-        secao("Ações", "heading")
-        l.addSpacing(15)
         self.busca = busca = QLineEdit()
         busca.setToolTip("Buscar ação (Ctrl+F)")
         busca.setPlaceholderText("Buscar ação")
@@ -519,61 +602,54 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
         busca.setAccessibleName("Buscar ação")
         l.addWidget(busca)
         grupos = []
-        for titulo, grupo in [
-            (
-                "TELA E JANELAS",
-                ("app", "window", "wait_element", "until", "exists", "smart", "scroll"),
-            ),
-            ("LÓGICA", ("group", "if", "each", "nfe", "set")),
-            ("ENTRADA E TEMPO", ("fill", "key", "select", "wait")),
-        ]:
-            titulo_widget = secao(titulo)
-            titulo_widget.setContentsMargins(9, 19, 0, 7)
+        for titulo, grupo in GRUPOS:
+            l.addSpacing(10)
+            titulo_widget = botao(titulo, None, None, "cat")
+            titulo_widget.setCheckable(True)
+            titulo_widget.setIcon(icone("down"))
+            l.addWidget(titulo_widget)
             botoes = []
             for k in grupo:
                 b = Acao(self, k)
                 botoes.append(b)
                 l.addWidget(b)
+
+            def abrir(fechou, btn=titulo_widget):
+                btn.setIcon(icone("right" if fechou else "down"))
+                filtrar(busca.text())
+
+            titulo_widget.clicked.connect(abrir)
             grupos.append((titulo_widget, botoes))
         vazio = secao("Nenhuma ação encontrada", "hint")
         vazio.setContentsMargins(9, 14, 0, 12)
         vazio.hide()
 
         def filtrar(texto):
-            from tela import normal
-
-            termo = normal(texto.strip()).replace("-", "")
-            termos = {
-                "smart": "clique inteligente clicar em texto clicar no ponto fixo elemento seletor âncora imagem rdp firefox fuzzy estrito ocr automático windows uia",
-                "scroll": "rolar rolagem roda scroll mouse para cima para baixo",
-                "until": "ocr esperar",
-                "wait_element": "aparecer desaparecer esperar controle imagem estado",
-                "exists": "ocr",
-                "app": "abrir programa",
-                "nfe": "nota fiscal notas planilha xml",
-                "each": "planilha repetir loop",
-                "if": "if else condição",
-                "group": "agrupar organizar grupo pasta sequência",
-                "fill": "digitar colar texto",
-            }
             tem_resultado = False
             for titulo, botoes in grupos:
                 encontrado = False
                 for bot in botoes:
-                    mostrar = termo in normal(
-                        bot.text() + " " + termos.get(bot.origem, "")
-                    ).replace("-", "")
-                    bot.setVisible(mostrar)
+                    mostrar = corresponde(bot.origem, texto)
+                    bot.setVisible(mostrar and (bool(texto) or not titulo.isChecked()))
                     encontrado |= mostrar
                 titulo.setVisible(encontrado)
                 tem_resultado |= encontrado
             vazio.setVisible(not tem_resultado)
 
         busca.textChanged.connect(filtrar)
-        l.addSpacing(21)
+
+        def inserir():
+            for _, botoes in grupos:
+                for bot in botoes:
+                    if not bot.isHidden():
+                        bot.click()
+                        return
+
+        busca.returnPressed.connect(inserir)
+        l.addSpacing(13)
         l.addWidget(divisoria())
-        l.addSpacing(18)
-        secao("PLANILHA")
+        l.addSpacing(11)
+        secao("Planilha", "title")
         l.addSpacing(6)
         if self.arquivo:
             a, r = box(True, (9, 0, 2, 0), 2)
@@ -671,23 +747,6 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
         l.addWidget(conteudo, 1)
         l.addWidget(botao("Fechar", None, d.accept), 0, Qt.AlignRight)
         d.exec()
-
-    def ver_variaveis(self):
-        if not self.resultados:
-            self.aviso("Nenhuma variável foi definida na última execução deste fluxo.")
-            return
-        self.dialogo(
-            "Variáveis da última execução",
-            tabela(
-                [{"Variável": k, "Valor": str(v)} for k, v in self.resultados.items()]
-            ),
-        )
-
-    def historico(self):
-        w = QPlainTextEdit()
-        w.setReadOnly(True)
-        w.setPlainText("\n".join(self.logs) or "Nenhuma execução nesta sessão.")
-        self.dialogo("Histórico da última execução", w)
 
     def exemplo_atividades(self):
         if self.continuar():
@@ -825,11 +884,11 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
         l.addWidget(info)
 
     def propriedades(self):
-        painel, l = box(False, (21, 18, 20, 22), 10, "right")
-        titulo, barra = box(True, gap=6)
+        painel, l = box(False, (18, 14, 18, 18), 9, "right")
+        cabecalho, barra = box(True, gap=6)
         barra.addWidget(label("PROPRIEDADES", "section"))
         barra.addStretch()
-        l.addWidget(titulo)
+        l.addWidget(cabecalho)
         if self.i < 0:
             self.menu_passo = self.criar_menu_passo(painel)
             l.addWidget(label(self.titulos[id(self.bloco)], "heading", True))
@@ -845,7 +904,9 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
             return
         p = self.bloco[self.i]
         t = p["tipo"]
-        l.addWidget(label(NOMES[t], "heading", True))
+        l.addWidget(label(titulo_passo(p), "heading", True))
+        if getattr(p, "apelido", ""):
+            l.addWidget(label(NOMES[t], "sub"))
         barra.addWidget(label(f"Passo {self.posicoes[id(p)] + 1:02}", "step"))
         opcoes = botao("", "more", None, "flat", "Opções do passo")
         self.menu_passo = self.criar_menu_passo(opcoes)
@@ -855,22 +916,22 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
             )
         )
         barra.addWidget(opcoes)
-        l.addSpacing(5)
         l.addWidget(divisoria())
-        l.addSpacing(6)
+        principal = l
 
-        def combo(titulo, itens, idx, fn):
-            l.addWidget(label(titulo, "title"))
+        def combo(titulo, itens, idx, fn, layout=None):
+            destino = layout if layout is not None else l
+            destino.addWidget(label(titulo, "title"))
             w = QComboBox()
             w.setAccessibleName(titulo)
             w.addItems(itens)
             w.setCurrentIndex(idx)
             w.currentIndexChanged.connect(fn)
-            l.addWidget(w)
+            destino.addWidget(w)
 
         if t in METODOS.values():
             self.configurar_clique(l, p, combo)
-        if t in ("scroll", "smart", "ocr"):
+        if t == "scroll":
             configurar_rolagem(self, l, p, combo)
         if t == "app":
             self.propriedades_app(l, p)
@@ -897,19 +958,26 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
             self.valor.textChanged.connect(lambda s: self.atualizar_campo("texto", s))
             l.addWidget(self.valor)
             self.inserir_variavel(l, self.valor)
-        if t in NOVOS:
-            self.novas_propriedades(l, p, combo)
         if t in ("ocr", "until", "exists", "nfe"):
             l.addWidget(
                 botao(
-                    " Indicar texto na tela",
+                    "Indicar texto na tela",
                     "target",
                     lambda: self.selecionar("texto"),
                     "accent",
                 )
             )
-            l.addSpacing(7)
-            l.addWidget(label("Área de busca", "title"))
+            l.addWidget(botao("Testar sem clicar", "target", self.testar))
+        if t in ("until", "exists"):
+            l = self.secao_propriedade(
+                principal, "Espera e resultado" if t == "until" else "Resultado"
+            )
+        if t in NOVOS:
+            self.novas_propriedades(l, p, combo)
+        if t in ("ocr", "until", "exists", "nfe"):
+            l = self.secao_propriedade(
+                principal, "Área de busca", bool(p["area"]) or t == "nfe"
+            )
             l.addWidget(
                 label(
                     ("%d, %d   ·   %d × %d px" % tuple(p["area"]))
@@ -947,7 +1015,7 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
                     w.valueChanged.connect(lambda v, k=k: self.atualizar_campo(k, v))
                     r.addWidget(w)
                 l.addWidget(a)
-            l.addWidget(botao(" Testar sem clicar", "target", self.testar))
+
         elif t == "smart":
             self.configurar_inteligente(l, p, combo)
         elif t == "click":
@@ -996,7 +1064,10 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
             w.setSuffix(" s")
             w.valueChanged.connect(lambda v: self.atualizar_campo("segundos", v))
             l.addWidget(w)
-        l.addStretch()
+        if t in ("smart", "ocr"):
+            l = self.secao_propriedade(principal, "Espera e rolagem")
+            configurar_rolagem(self, l, p, combo)
+        principal.addStretch()
         substituir(self.direita, painel)
 
     def limpar(self, k):
@@ -1248,6 +1319,8 @@ class Editor(Arvore, Propriedades, PainelInteligente, QMainWindow):
         self.logs = self.job.historico + [msg]
         self.resultados = dict(self.job.variaveis)
         self.voltar()
+        if self.aba_saida is not None:
+            self.exibir_saida(self.aba_saida)
         self.estado.setText(("" if ok else "⚠   ") + msg)
         self.estado.setStyleSheet("color:" + ("#252528" if ok else "#BE1320"))
         if not ok:

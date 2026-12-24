@@ -6,6 +6,7 @@ from PySide6.QtCore import QMimeData, QPoint, Qt
 from PySide6.QtGui import QColor, QContextMenuEvent, QDrag, QPainter, QPen
 from PySide6.QtWidgets import QApplication, QInputDialog, QMenu, QPushButton
 
+from edicao import fechado, recolher
 from estilo import box, label
 from fluxo import NOMES, novo
 from logica import (
@@ -99,18 +100,14 @@ class Destino:
         if ctrl and tecla == Qt.Key_V:
             comando = self.editor.colar
         elif self.indice is not None:
-            if (
-                self.grupo()
-                and evento.modifiers() == Qt.NoModifier
-                and tecla == Qt.Key_F2
-            ):
-                comando = self.editor.renomear_grupo
+            if evento.modifiers() == Qt.NoModifier and tecla == Qt.Key_F2:
+                comando = self.editor.renomear_passo
             elif (
-                self.grupo()
+                self.bloco[self.indice]["tipo"] in RAMOS
                 and evento.modifiers() == Qt.NoModifier
                 and tecla in (Qt.Key_Left, Qt.Key_Right)
             ):
-                if self.grupo()["recolhido"] == (tecla == Qt.Key_Right):
+                if fechado(self.bloco[self.indice]) == (tecla == Qt.Key_Right):
                     comando = self.editor.alternar_grupo
             elif ctrl and tecla == Qt.Key_D:
                 comando = self.editor.duplicar
@@ -189,7 +186,7 @@ class Faixa(Destino, QPushButton):
         self.trilhos = trilhos
         self.setAccessibleName(titulo)
         self.setCursor(Qt.PointingHandCursor)
-        self.setToolTip("Solte aqui ou clique e escolha uma ação à esquerda.")
+        self.setToolTip("Solte aqui ou use + para inserir uma ação.")
         self.setFixedHeight(39 if not trilhos else 32)
         self.ativo = bloco is editor.bloco and editor.i < 0
         self.preparar_destino(editor, bloco)
@@ -204,39 +201,49 @@ class Faixa(Destino, QPushButton):
             or self.hasFocus()
             or self.soltar is not None
         )
-        p.fillRect(
-            self.rect(),
-            QColor("#FFF0F1" if destaque else "#F9F9FA" if self.trilhos else "#FFFFFF"),
-        )
-        p.setPen(QColor("#EBEBED"))
-        if self.trilhos:
-            p.drawLine(0, h - 1, self.width(), h - 1)
-        cor = QColor("#C31322" if destaque else "#55555C")
-        if self.trilhos:
-            x = self.trilhos[-1] + 15
-            p.setPen(QPen(QColor("#CBCBD0"), 1))
-            p.drawLine(self.trilhos[-1], h // 2, x - 5, h // 2)
-            self.guias(p)
-        else:
-            x = 18
-            self.guias(p)
-        font = p.font()
-        font.setPixelSize(12)
-        font.setWeight(font.Weight.DemiBold)
-        p.setFont(font)
+        p.setRenderHint(QPainter.Antialiasing)
+        self.guias(p)
+        cor = QColor("#BD1320" if destaque else "#585B66")
         p.setPen(cor)
-        mensagem = self.titulo if self.trilhos else "Adicionar ao fluxo principal"
-        p.drawText(
-            self.rect().adjusted(x if self.trilhos else x + 23, 0, -18, 0),
-            Qt.AlignLeft | Qt.AlignVCenter,
-            mensagem,
-        )
-        if destaque or not self.trilhos:
-            centro = QPoint(self.width() - 24 if self.trilhos else 24, h // 2)
-            p.setPen(QPen(cor, 1.5))
-            p.drawLine(centro - QPoint(5, 0), centro + QPoint(5, 0))
-            p.drawLine(centro - QPoint(0, 5), centro + QPoint(0, 5))
+        fonte = p.font()
+        fonte.setPixelSize(12)
+        fonte.setWeight(fonte.Weight.DemiBold)
+        p.setFont(fonte)
+        if self.trilhos:
+            x = self.trilhos[-1] + 14
+            p.setPen(QPen(QColor("#CACCD1"), 1))
+            p.drawLine(x - 14, h // 2, x - 4, h // 2)
+            p.setPen(cor)
+            msg = p.fontMetrics().elidedText(
+                self.titulo, Qt.ElideRight, max(0, self.width() - x - 40)
+            )
+            p.drawText(
+                self.rect().adjusted(x, 0, -32, 0), Qt.AlignLeft | Qt.AlignVCenter, msg
+            )
+            centro = QPoint(self.width() - 23, h // 2)
+        else:
+            p.setPen(QPen(QColor("#D51A2B" if destaque else "#C7C9D0"), 1, Qt.DashLine))
+            p.drawRoundedRect(self.rect().adjusted(41, 4, -1, -1), 7, 7)
+            p.setPen(cor)
+            msg = "Adicionar ação"
+            p.drawText(self.rect().adjusted(60, 4, 0, 0), Qt.AlignCenter, msg)
+            centro = QPoint(
+                (self.width() + 20 - p.fontMetrics().horizontalAdvance(msg)) // 2,
+                h // 2 + 2,
+            )
+        p.setPen(QPen(cor, 1.5))
+        p.drawLine(centro - QPoint(5, 0), centro + QPoint(5, 0))
+        p.drawLine(centro - QPoint(0, 5), centro + QPoint(0, 5))
         p.end()
+
+    def mouseReleaseEvent(self, e):
+        if e.button() == Qt.LeftButton and (
+            not self.trilhos or e.position().x() > self.width() - 40
+        ):
+            self.setDown(False)
+            self.editor.inserir_rapido(self.bloco, len(self.bloco), self)
+            return
+        super().mouseReleaseEvent(e)
 
 
 class Arvore:
@@ -253,9 +260,12 @@ class Arvore:
 
         if self.i >= 0:
             p = self.bloco[self.i]
+            item("Renomear", self.renomear_passo, "F2")
+            item("Inserir antes", lambda: self.inserir_rapido(self.bloco, self.i))
+            item("Inserir depois", lambda: self.inserir_rapido(self.bloco, self.i + 1))
+            if p["tipo"] in RAMOS:
+                item("Expandir" if fechado(p) else "Recolher", self.alternar_grupo)
             if p["tipo"] == "group":
-                item("Renomear", self.renomear_grupo, "F2")
-                item("Expandir" if p["recolhido"] else "Recolher", self.alternar_grupo)
                 item("Adicionar ao grupo", lambda: self.selecionar_ramo("acoes"))
                 dentro = item("Colar dentro", self.colar_dentro)
                 dentro.setEnabled(self.copia_passo is not None)
@@ -288,7 +298,8 @@ class Arvore:
 
     def alternar_em(self, bloco, i):
         p = bloco[i]
-        p["recolhido"] = not p["recolhido"]
+        recolher(bloco, i, not fechado(p))
+        self.bloco, self.i = bloco, i
         self.alterado()
         self.escolher(i, bloco)
 
@@ -376,6 +387,7 @@ class Arvore:
                 pos -= 1
         destino.insert(pos, p)
         self.bloco, self.i = destino, pos
+        self.revelar_destino()
         self.alterado()
         self.atualizar()
         self.marcado.setFocus()
@@ -426,11 +438,23 @@ class Arvore:
     def escolher(self, i, bloco=None):
         self.bloco = self.passos if bloco is None else bloco
         self.i = i
+        if self.revelar_destino():
+            self.alterado()
+        self.historico_edicao.selecionar()
         self.atualizar()
         self.marcado.setFocus()
 
     def selecionar_ramo(self, k):
         self.escolher(-1, self.bloco[self.i][k])
+
+    def revelar_destino(self):
+        mudou = False
+        for bloco, _, _ in self.destinos():
+            for i, p in enumerate(bloco):
+                if fechado(p) and not destino_valido(p, self.bloco):
+                    recolher(bloco, i, False)
+                    mudou = True
+        return mudou
 
     def atualizar(self):
         anterior = self.lista.verticalScrollBar().value()
@@ -438,7 +462,7 @@ class Arvore:
         n = len(self.posicoes)
         self.contagem.setText("1 passo" if n == 1 else f"{n} passos")
         area, coluna = box(False, (0, 0, 4, 18), 0, "central")
-        quadro, l = box(False, (1, 6, 1, 6), 0, "sheet")
+        quadro, l = box(False, (0, 0, 0, 0), 0, "trilha")
         coluna.addWidget(quadro)
         coluna.addStretch()
         self.cards = []
@@ -468,15 +492,12 @@ class Arvore:
                 if ativo:
                     self.marcado = card
                 l.addWidget(card)
-                if p["tipo"] == "group":
-                    # Ao mover uma ação para um grupo fechado, revele o destino selecionado.
-                    if p["recolhido"] and not destino_valido(p, self.bloco):
-                        p["recolhido"] = False
+                if p["tipo"] in RAMOS:
                     card.configurar_grupo(p)
-                    if p["recolhido"]:
+                    if fechado(p):
                         continue
                 for k in RAMOS.get(p["tipo"], ()):
-                    filhos = trilhos + [57 + len(trilhos) * 20]
+                    filhos = trilhos + [58 + len(trilhos) * 22]
                     qtd = len(p[k])
                     faixa(
                         p[k],
@@ -503,6 +524,7 @@ class Arvore:
             l.addSpacing(52)
         faixa(self.passos, "Fluxo principal", [])
         self.substituir_lista(area)
+        self.atualizar_estrutura()
         self.propriedades()
         if hasattr(self, "repetir") and self.arquivo:
             self.modo_repeticao()
@@ -525,7 +547,8 @@ class Arvore:
         else:
             self.marcado.setToolTip(self.marcado.detalhe)
         self.marcado.update()
-        self.alterado()
+        self.alterado(chave=(id(p), k))
+        self.atualizar_estrutura()
 
     def modo_repeticao(self):
         explicito = por_linha(self.passos)
