@@ -1,0 +1,65 @@
+{
+  "versao": 2,
+  "nome": "Atualizar registros pendentes",
+  "teste": true,
+  "planilha": "pendentes.csv",
+  "todos": false,
+  "passos": [
+    {
+      "tipo": "read_cell",
+      "modo": "celula",
+      "alvo": "B2",
+      "nome": "primeiro_cliente"
+    },
+    {
+      "tipo": "each",
+      "fonte": "planilha",
+      "nome": "item",
+      "texto": "",
+      "corpo": [
+        {
+          "tipo": "if",
+          "texto": "{{Ação}}",
+          "operador": "Igual a",
+          "valor": "Pular",
+          "entao": [
+            {
+              "tipo": "continue"
+            }
+          ],
+          "senao": []
+        },
+        {
+          "tipo": "if",
+          "texto": "{{Ação}}",
+          "operador": "Igual a",
+          "valor": "Parar",
+          "entao": [
+            {
+              "tipo": "break"
+            }
+          ],
+          "senao": []
+        },
+        {
+          "tipo": "write_cell",
+          "modo": "coluna",
+          "alvo": "Registro",
+          "texto": "OK",
+          "limpar": false
+        },
+        {
+          "tipo": "read_cell",
+          "modo": "celula",
+          "alvo": "D{{linha_planilha}}",
+          "nome": "ultimo_registro"
+        }
+      ],
+      "filtro": {
+        "coluna": "Registro",
+        "operador": "Está vazio",
+        "valor": ""
+      }
+    }
+  ]
+}

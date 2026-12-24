@@ -115,9 +115,7 @@ def editar_aba(xml, letra, linhas_alvo, marca=None):
             celulas = filhos(linha, "c")
             alvo = next((c for c in celulas if c.getAttribute("r") == ref), None)
             if alvo is not None and filhos(alvo, "f"):
-                raise ValueError(
-                    f"{ref} contém fórmula. A coluna Registro precisa ser editável."
-                )
+                raise ValueError(f"{ref} contém fórmula. Escolha uma célula editável.")
             if marca is None:
                 continue
             if alvo is None:
@@ -142,10 +140,12 @@ def editar_aba(xml, letra, linhas_alvo, marca=None):
                     alvo.removeChild(antigo)
             alvo.setAttribute("t", "inlineStr")
             texto = elemento("is")
-            texto.appendChild(elemento("t")).appendChild(doc.createTextNode(marca))
+            valor = texto.appendChild(elemento("t"))
+            valor.setAttribute("xml:space", "preserve")
+            valor.appendChild(doc.createTextNode(marca))
             alvo.insertBefore(texto, alvo.firstChild)
         if faltam:
-            raise ValueError("A linha da nota não foi encontrada no XLSX.")
+            raise ValueError("A linha não foi encontrada no XLSX.")
         if marca is not None:
             return doc.toxml(encoding="utf-8")
 

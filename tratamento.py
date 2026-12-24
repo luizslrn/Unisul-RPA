@@ -6,6 +6,7 @@ from tempfile import NamedTemporaryFile
 
 from PySide6.QtCore import QStandardPaths
 
+from logica import ControleLaco
 from drivers import OutraJanela
 from inteligente import janela, SemEstrutura
 from tela import Ausente, captura, DestinoAlterado
@@ -126,7 +127,7 @@ class Tratamento:
                 )
             finally:
                 self.politica = anterior
-        except (Interrupcao, DestinoAlterado, OutraJanela):
+        except (ControleLaco, Interrupcao, DestinoAlterado, OutraJanela):
             raise
         except Exception as exc:
             self.verificar_foco()

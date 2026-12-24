@@ -41,7 +41,8 @@ from depurador import Depurador
 from fluxo import NOMES, TECLAS, expandir, ler, novo, validar
 from janelas import Formulario, Seletor, tabela
 from contrato import serializar, desserializar
-from logica import NOVOS, iterar, por_linha, titulo_grupo
+from celulas import Tabela
+from logica import CELULAS, NOVOS, iterar, por_linha, titulo_grupo
 from propriedades import Propriedades, detalhe_novo
 from inteligente import recorte, PERFIS
 from painel_rolagem import configurar_rolagem, registrar_ponto
@@ -274,7 +275,7 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Unisul RPA 0.13[*]  •  Estúdio de automação")
+        self.setWindowTitle("Unisul RPA 0.14[*]  •  Estúdio de automação")
         self.copia_passo = None
         self.setWindowIcon(icone("logo"))
         geo = QApplication.primaryScreen().availableGeometry()
@@ -311,6 +312,7 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
                 [
                     ("Exemplo simples", self.exemplo),
                     ("Exemplo com decisão", self.exemplo_logica),
+                    ("Planilha e filtros", self.exemplo_planilha),
                     ("Tratamento de erros", self.exemplo_erros),
                     ("Atividades", self.exemplo_atividades),
                     ("Notas fiscais", self.exemplo_notas),
@@ -780,6 +782,16 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
             )
             self.definir(d["nome"], d["passos"], True, EXEMPLO, False)
             self.escolher(0, self.passos[1]["corpo"])
+
+    def exemplo_planilha(self):
+        if self.continuar():
+            d = json.loads(
+                (EXEMPLO.parent / "planilha.json").read_text(encoding="utf-8")
+            )
+            self.definir(
+                d["nome"], d["passos"], True, EXEMPLO.parent / "pendentes.csv", False
+            )
+            self.escolher(1)
 
     def exemplo_erros(self):
         if self.continuar():
@@ -1271,7 +1283,7 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
             (i, p) for i, p in enumerate(plano, 1) if p["tipo"] in ("app", "window")
         ]
         if por_linha(self.passos) and not self.dados:
-            self.aviso("Importe a planilha usada por Para cada.")
+            self.aviso("Importe um CSV ou XLSX para acessar a planilha.")
             return
         lote = None
         nfe = next((p for p in plano if p["tipo"] == "nfe"), None)
@@ -1297,6 +1309,19 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
                 "O formulário de teste não controla janelas externas. Crie um fluxo em Novo ou desmarque Usar formulário de teste."
             )
             return
+        base = None
+        escritas = [p for p in plano if p["tipo"] == "write_cell"]
+        if any(p["tipo"] in CELULAS for p in plano):
+            try:
+                base = Tabela(self.arquivo, simular=self.demo.isChecked())
+                if base.dados != self.dados or base.colunas != list(self.dados[0]):
+                    raise ValueError(
+                        "A planilha mudou. Reimporte o arquivo antes de executar."
+                    )
+                base.preparar(self.passos)
+            except Exception as exc:
+                self.aviso(str(exc))
+                return
         capturar = any(p["tipo"] == "try" and p["capturar"] for p in plano)
         if capturar and not self.confirmar(
             "Salvar imagens locais em caso de falha",
@@ -1321,6 +1346,19 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
                     f"Este fluxo pode confirmar documentos no ERP e gravar {nfe['marca']} na coluna Registro de\n{lote.path}\n\n"
                     f"Mensagem esperada • {nfe['texto']}\nConfira a região OCR e feche o Excel. Uma cópia será criada antes da primeira nota.\n\n"
                     "O fluxo controla mouse e teclado após 3 segundos. Segure Esc para interromper."
+                )
+            if escritas:
+                alvos = ", ".join(
+                    dict.fromkeys(
+                        ("Limpar " if p["limpar"] else "Escrever em ") + p["alvo"]
+                        for p in escritas
+                    )
+                )
+                msg = (
+                    "Este fluxo pode gravar texto ou limpar células no arquivo abaixo.\n"
+                    f"{base.path}\n\nDestinos • {alvos}\n"
+                    "Feche o arquivo. Cada mudança é salva imediatamente, inclusive se o fluxo for interrompido. Uma cópia será criada antes da primeira alteração.\n\n"
+                    + msg
                 )
             if apps:
                 msg += "\n\nConfira os programas e as ações de janela possíveis.\n"
@@ -1347,7 +1385,11 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
 
         def iniciar(passos):
             self.job = Execucao(
-                passos, dados, self.form.proteger if self.form else None, lote=lote
+                passos,
+                dados,
+                self.form.proteger if self.form else None,
+                lote=lote,
+                tabela=base,
             )
             self.painel_debug = None
             if depurar:
@@ -1368,7 +1410,8 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
             registros = self.form.registros
             self.form.close()
             self.form = None
-        if self.job.lote:
+        base = getattr(self.job, "tabela", None)
+        if self.job.lote or (base and base.gravacoes and not base.simular):
             try:
                 self.dados = ler(self.arquivo)
                 self.lateral()
@@ -1385,6 +1428,13 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
         if not ok:
             self.aviso(msg)
         elif registros is not None:
+            if base:
+                self.dialogo(
+                    "Simulação da planilha • arquivo original preservado",
+                    tabela(base.dados),
+                )
+                if not registros:
+                    return
             if registros:
                 self.dialogo(
                     (

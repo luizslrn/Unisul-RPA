@@ -1,8 +1,45 @@
-# Unisul RPA 0.13
+# Unisul RPA 0.14
 
 Editor visual em português para Linux X11 e Windows. A versão foi exercitada no Linux. O leitor UI Automation foi verificado com respostas simuladas e ainda precisa de validação em uma instalação real do Windows. O Unisul RPA roda na máquina em que você abre o aplicativo. Para controlar janelas do Linux, instale-o dentro da VM Linux.
 
-[Baixar a versão 0.13](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.13.zip?raw=true) · [Histórico de versões](CHANGELOG.md) · [Todas as publicações](https://github.com/luizslrn/Unisul-RPA/releases)
+[Baixar a versão 0.14](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.14.zip?raw=true) · [Histórico de versões](CHANGELOG.md) · [Todas as publicações](https://github.com/luizslrn/Unisul-RPA/releases)
+
+## Planilhas e filtros
+
+![Fluxo com filtro de registros vazios e controles do laço](exemplos/planilha-014.png)
+
+Abra **Exemplos → Planilha e filtros**. O [fluxo de exemplo](exemplos/planilha.json) usa [seis registros fictícios](exemplos/pendentes.csv). Deixe **Usar formulário de teste** ligado e clique em **Ver registros filtrados** no passo 02. Cinco registros ainda têm a coluna Registro vazia. Execute para ver o resultado simulado.
+
+| ID | Resultado esperado |
+|---|---|
+| 1 | Já contém OK. O filtro exclui a linha. |
+| 2 e 4 | Recebem OK em D3 e D6. A linha vazia no arquivo é preservada. |
+| 3 | A ação Próximo item pula o restante da iteração. |
+| 5 | A ação Interromper loop encerra o Para cada. |
+| 6 | Permanece inalterado porque o laço já terminou. |
+
+### Trabalhar com a linha atual
+
+1. Importe um CSV ou XLSX com títulos únicos na primeira linha. Em **Para cada**, escolha **Linhas da planilha**.
+2. Marque **Filtrar registros**, selecione a coluna **Registro** e a condição **Está vazio**. A prévia exibe até 100 registros e usa os dados importados. Um filtro com uma variável do fluxo precisa do valor disponível durante a execução.
+3. Dentro de **Repetir**, use as referências da linha, como `{{Nome}}`. Se for necessário, use **Se / Senão** com **Próximo item** ou **Interromper loop**. Esses comandos atuam sobre o **Para cada** mais próximo. A interrupção continua no passo seguinte ao laço.
+4. Depois de verificar o sucesso da operação no sistema de destino, adicione **Escrever célula**. Escolha **Coluna da linha atual**, selecione **Registro** e informe `OK`. A ação de escrita por si só não verifica se um documento foi lançado.
+5. Para conferir o valor, adicione **Ler célula** no mesmo modo e guarde o resultado em uma variável. O painel **Histórico** identifica os endereços utilizados. Para conferir os dados antes da escrita, marque o passo com F9 e inicie com F5.
+
+O filtro aceita uma condição por laço, com as comparações do **Se / Senão**. Para combinar condições, use uma decisão dentro do laço. O filtro seleciona os itens ao entrar no bloco. A seleção se mantém até o fim desse laço. Um novo **Para cada** refaz a seleção com os valores atualizados.
+
+### Endereços e variáveis
+
+- **Endereço da célula** aceita referências como `B2`. Para uma coluna fixa na linha atual, use `D{{linha_planilha}}`. O endereço considera a primeira aba do XLSX ou os registros do CSV, incluindo a linha de títulos e as linhas em branco. Uma quebra de linha dentro de um campo CSV entre aspas continua no mesmo registro.
+- **Coluna da linha atual** usa o título e só funciona dentro de **Para cada → Linhas da planilha**. É a escolha recomendada para atualizar uma coluna mesmo se ela mudar de posição.
+- `{{indice}}` conta os itens selecionados a partir de 1. Nos fluxos com ações de célula, `{{linha_planilha}}` é reservado ao número original da linha. Não use esse nome para colunas ou variáveis nesses fluxos.
+- O fluxo principal roda uma vez quando há ações de célula. Para repetir ações por linha, insira um **Para cada** explícito. Mantenha o processamento dedicado de **Para cada NF-e** em outro fluxo. Ele faz as próprias verificações e gravações.
+
+### Gravação e segurança
+
+Com **Usar formulário de teste** ligado, as mudanças ficam em memória. No fim, o editor mostra a tabela simulada. Ao desligar o formulário e confirmar a execução ou depuração, cada mudança é salva imediatamente no arquivo importado. Feche o Excel ou o Calc antes de executar. Uma cópia `-antes-` é criada na mesma pasta antes da primeira alteração real. O caminho aparece no Histórico. Se o processo parar, as gravações concluídas permanecem no arquivo. Uma alteração externa detectada antes da gravação interrompe o fluxo.
+
+A escrita salva texto em células de registros e colunas existentes. Para apagar um valor, marque **Limpar conteúdo**. O robô rejeita um resultado vazio inesperado. Não apaga o único valor de uma linha, não altera títulos nem substitui fórmulas. A gravação em XLSX requer uma primeira aba sem proteção ou mesclagens e uma pasta de trabalho sem assinatura digital. As fórmulas existentes mantêm os resultados salvos. Recalcule a pasta no Excel ou Calc antes de usar resultados que dependam de células alteradas. Em CSV, a gravação preserva a codificação e o delimitador detectados e recusa texto com aparência de fórmula. Para bases grandes, teste o tempo em uma cópia. Cada gravação confere o arquivo inteiro.
 
 ## Tratar erro
 
@@ -237,7 +274,7 @@ Se a versão 0.6 mostrou “Arquivo não é ZIP”, não compacte o arquivo. A e
 3. Feche o Calc. Importe o novo arquivo no Unisul RPA. Ignore arquivos que começam com `~$` ou `.~lock.`. Não basta trocar o nome de um arquivo ODS, CSV ou XLS para XLSX. O programa não abre pastas de trabalho com senha de abertura.
 4. Confira o nome da planilha selecionada e os dados antes de executar. Para NF-e, use **Ver notas pendentes** e **Simular em cópia**. Verifique datas, zeros à esquerda e totais calculados. Se houver uma execução pendente, resolva-a no ERP antes de trocar a base, evitando duplicatas.
 
-Para verificar a instalação sem dados reais, importe `exemplos/notas.xlsx`. A tabela tem oito linhas de dados e duas notas pendentes. Um CSV pode ser usado para leitura simples. A gravação de **Registro** requer XLSX.
+Para verificar a instalação sem dados reais, importe `exemplos/notas.xlsx`. A tabela tem oito linhas de dados e duas notas pendentes. O bloco **Para cada NF-e** requer XLSX. Para dados gerais, **Escrever célula** também aceita CSV.
 
 ## Organizar o fluxo com Atividades
 
@@ -341,10 +378,10 @@ O fluxo **Cadastro com verificação** vem aberto. Mantenha **Usar formulário d
 1. **Definir variável** guarda texto. Por exemplo, nome `cliente` e valor `{{Nome}} de {{Cidade}}`. Insira `{{cliente}}` em **Preencher campo**. Não use chaves no campo de nome. Use nomes sem espaços e diferentes das colunas, pois uma variável de mesmo nome tem prioridade. Para atualizar o valor, use uma nova atribuição com o mesmo nome.
 2. Em **Se / Senão**, preencha o valor a verificar com `{{encontrado}}`, escolha **Igual a** e compare com `sim`. Clique em **＋ Então** e escolha uma ação à esquerda. Faça o mesmo em **＋ Senão**. Um dos ramos pode ficar vazio. O fluxo continua depois do bloco. Comparações de texto ignoram maiúsculas e espaços nas pontas. Comparações numéricas aceitam vírgula ou ponto decimal, sem separador de milhar.
 3. Em **Para cada**, escolha **Linhas da planilha** ou **Lista de valores**. Na lista, separe os valores com `|`, por exemplo `Sul | Norte | Centro`. Use `{{item}}` ou o nome escolhido dentro do bloco. `{{indice}}` começa em 1 e acompanha o laço mais interno. As colunas de cada linha são acessíveis dentro do laço da planilha.
-4. Quando houver **Para cada** de planilha, o fluxo principal roda uma vez e cada bloco desse tipo percorre todas as linhas quando alcançado. A opção antiga **Repetir por registro** fica desativada para evitar repetição dupla. Variáveis definidas no corpo persistem entre iterações. No modo antigo, cada repetição do fluxo inteiro começa com variáveis vazias.
+4. Quando houver **Para cada** de planilha, o fluxo principal roda uma vez e cada bloco desse tipo percorre as linhas selecionadas quando alcançado. A opção antiga **Repetir por registro** fica desativada para evitar repetição dupla. Variáveis definidas no corpo persistem entre iterações. No modo antigo, cada repetição do fluxo inteiro começa com variáveis vazias.
 5. Arraste uma ação ou bloco para a faixa **Então**, **Senão**, **Repetir** ou **Fluxo principal** para colocar no final. Solte sobre a metade superior ou inferior de uma linha para inserir antes ou depois. Também é possível selecionar uma faixa e clicar na ação ou usar o menu de três pontos do passo. Há suporte para até oito níveis e 500 ações. Um bloco não pode entrar dentro de si mesmo.
 
-**Compatibilidade.** A versão 0.13 abre fluxos JSON do Unisul RPA 0.5 a 0.12 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. O bloco Tratar erro exige a versão 0.13 ou posterior. Fluxos com Aguardar Elemento exigem a versão 0.10 ou posterior. A espera antiga por OCR mantém o tipo `until` e aparece como Aguardar texto (OCR). Para abrir fluxos com rolagem, espera integrada ou os novos atalhos, use a versão 0.9 ou posterior. Para abrir novos fluxos com o método Elemento, use a versão 0.8.1 ou posterior. As versões anteriores à 0.7 não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
+**Compatibilidade.** A versão 0.14 abre fluxos JSON do Unisul RPA 0.5 a 0.13 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. As ações de célula, o filtro e os comandos de laço exigem a versão 0.14 ou posterior. O bloco Tratar erro exige a versão 0.13 ou posterior. Fluxos com Aguardar Elemento exigem a versão 0.10 ou posterior. A espera antiga por OCR mantém o tipo `until` e aparece como Aguardar texto (OCR). Para abrir fluxos com rolagem, espera integrada ou os novos atalhos, use a versão 0.9 ou posterior. Para abrir novos fluxos com o método Elemento, use a versão 0.8.1 ou posterior. As versões anteriores à 0.7 não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
 
 ## Controlar uma janela
 
@@ -360,7 +397,7 @@ Exemplo de ordem para uma aplicação externa — **Usar aplicativo → Controla
 
 ## Usar aplicativo
 
-Extraia a versão 0.13 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
+Extraia a versão 0.14 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
 
 **Para um teste rápido**, clique em **Abrir** e selecione `exemplos/abrir-windows.json` (Bloco de Notas) ou `exemplos/abrir-linux.json` (Mousepad). Os dois exemplos têm apenas o passo de abertura. Confira o caminho, clique em **Executar** e confirme. Se o programa não estiver instalado nesse local, escolha outro executável na sua máquina.
 
@@ -408,7 +445,7 @@ Comece com uma janela de teste, sem envios ou alterações importantes. O Unisul
 
 Importe um **CSV em UTF-8, Windows-1252 ou UTF-16 com marcador** separado por vírgula, ponto e vírgula ou tabulação, ou a **primeira aba de um XLSX**. Use nomes únicos na primeira linha. Para preservar zeros iniciais, salve os códigos como texto no Excel. Fórmulas usam o último resultado calculado e salvo na planilha. O Unisul RPA não recalcula o arquivo. Apenas o bloco Para cada NF-e grava na planilha durante a execução.
 
-Clique no nome da planilha para ver até 100 registros. Use **Inserir coluna** ou escreva, por exemplo, `{{Nome}} mora em {{Cidade}}`. Respeite os nomes das colunas. Sem um bloco Para cada de planilha, **Repetir por registro** executa a sequência inteira para cada linha não vazia. Desmarcado, usa somente a primeira. O editor lê os dados ao importar ou abrir o fluxo. Importe de novo se editar a planilha durante a sessão.
+Clique no nome da planilha para ver até 100 registros. Use **Inserir coluna** ou escreva, por exemplo, `{{Nome}} mora em {{Cidade}}`. Respeite os nomes das colunas. Sem ações de célula ou laços de planilha, **Repetir por registro** executa a sequência inteira para cada linha não vazia. Desmarcado, usa somente a primeira. O editor lê os dados ao importar ou abrir o fluxo. Importe de novo se editar a planilha durante a sessão.
 
 ## Windows
 
@@ -429,13 +466,14 @@ Se a versão anterior falhou com a mensagem `No matching distribution found for 
 
 A versão foi exercitada em Debian 13, Xorg virtual com XTEST e Xfwm, Python 3.12 e 3.15, Tesseract 5.5 em português e escala de 100%. A demonstração preencheu três registros do CSV. O teste em outro processo usou a seleção por arraste, mudou a posição do botão e verificou o valor recebido e a interrupção com Esc. Os testes também cobrem a espera por um rótulo que aparece com atraso, o tempo limite, as duas decisões, janelas, arraste de blocos e a leitura de um XLSX temporário.
 
-Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo test_app test_logica test_notas test_atividades test_importacao test_inteligente test_clique test_rolagem test_cobertura test_espera test_depuracao test_tratamento`. O ensaio de Clique no Linux usa também GTK 3 (pacote `gir1.2-gtk-3.0`) e AT-SPI ativo. Os comandos abaixo movimentam o mouse e enviam teclas. Use-os apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
+Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo test_app test_logica test_notas test_atividades test_importacao test_inteligente test_clique test_rolagem test_cobertura test_espera test_depuracao test_tratamento test_celulas`. O ensaio de Clique no Linux usa também GTK 3 (pacote `gir1.2-gtk-3.0`) e AT-SPI ativo. Os comandos abaixo movimentam o mouse e enviam teclas. Use-os apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
 
 ```bash
 .venv/bin/python teste_interface.py
 .venv/bin/python teste_estudio.py
 .venv/bin/python teste_depuracao.py --sessao-isolada
 .venv/bin/python teste_tratamento.py --sessao-isolada
+.venv/bin/python teste_planilha.py --sessao-isolada
 .venv/bin/python teste_espera.py --sessao-isolada
 .venv/bin/python teste_inteligente.py --sessao-isolada
 .venv/bin/python teste_rolagem.py --sessao-isolada

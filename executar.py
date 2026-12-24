@@ -7,6 +7,8 @@ from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtWidgets import QApplication
 
 from drivers import driver_atual
+from celulas import conferir_colunas
+from openpyxl.utils import get_column_letter
 from tratamento import Tratamento, Interrupcao
 from espera import WaitEngine
 from rolagem import ACOES, Rolagem
@@ -18,9 +20,12 @@ from inteligente import (
 from controle import controle, localizar_janela
 from fluxo import NOMES, expandir, validar
 from logica import (
+    CELULAS,
+    ControleLaco,
     NOVOS,
     ROTULOS,
     comparar,
+    filtrar_linhas,
     iterar,
     por_linha,
     sem_grupos,
@@ -41,7 +46,7 @@ class Execucao(QObject, Rolagem, Tratamento):
     progresso = Signal(str)
     pausa = Signal(int, str, object)
 
-    def __init__(self, passos, dados, protecao=None, lote=None):
+    def __init__(self, passos, dados, protecao=None, lote=None, tabela=None):
         super().__init__()
         passos = validar(passos)
         planos = list(iterar(passos))
@@ -64,6 +69,20 @@ class Execucao(QObject, Rolagem, Tratamento):
                 )
             dados = lote.dados
             lote.conferir()
+        self.tabela = tabela
+        if tabela is not None:
+            if protecao and not tabela.simular:
+                raise ValueError(
+                    "No formulário de teste, as gravações devem ser simuladas."
+                )
+            tabela.preparar(passos)
+            dados = tabela.dados
+        elif any(p["tipo"] in CELULAS for p in planos):
+            raise ValueError("Importe a planilha para acessar células.")
+        conferir_colunas(passos, dados)
+        self.tem_laco_planilha = any(
+            p["tipo"] == "each" and p["fonte"] == "planilha" for p in planos
+        )
         self.explicito = por_linha(passos)
         if self.explicito and not any(dados):
             raise ValueError("Importe uma planilha para usar Para cada registro.")
@@ -146,7 +165,7 @@ class Execucao(QObject, Rolagem, Tratamento):
             self.finalizar(
                 True,
                 f"Concluído • {self.registros} registro(s) processado(s)."
-                if self.explicito or any(self.dados)
+                if self.tem_laco_planilha or (not self.explicito and any(self.dados))
                 else "Fluxo concluído.",
             )
         except Exception as erro:
@@ -154,6 +173,13 @@ class Execucao(QObject, Rolagem, Tratamento):
 
     def finalizar(self, sucesso, msg):
         self.timer.stop()
+        if self.tabela and self.tabela.gravacoes:
+            n = self.tabela.gravacoes
+            acao = "simulada" if self.tabela.simular else "salva"
+            msg += (
+                f" • 1 alteração {acao}." if n == 1 else f" • {n} alterações {acao}s."
+            )
+
         if sucesso and self.tratados:
             msg += f" • {self.tratados} erro(s) tratado(s). Consulte o Histórico."
         self.pausado = False
@@ -307,6 +333,41 @@ class Execucao(QObject, Rolagem, Tratamento):
                 yield from self.antes_do_passo(p, row, locais, prefixo)
             self.progresso.emit(self.pos)
             contexto = {**row, **self.variaveis, **locais}
+            if t in ("continue", "break"):
+                self.historico.append(self.pos)
+                yield 0
+                raise ControleLaco(t)
+            if t in CELULAS:
+                n, i = self.tabela.endereco(p, row, contexto)
+                ref = f"{get_column_letter(i + 1)}{n}"
+                if t == "read_cell":
+                    if p["nome"] in locais:
+                        raise ValueError("O nome já está em uso pelo laço atual.")
+                    self.variaveis[p["nome"]] = self.tabela.ler(n, i)
+                    resumo = f"{ref} → {p['nome']}"
+                else:
+                    valor = "" if p["limpar"] else substituir_vars(p["texto"], contexto)
+                    if not valor and not p["limpar"]:
+                        raise ValueError(
+                            "Resultado vazio. Para apagar, marque Limpar conteúdo."
+                        )
+                    anterior = self.tabela.backup
+                    try:
+                        mudou = self.tabela.escrever(n, i, valor)
+                    finally:
+                        if not anterior and self.tabela.backup:
+                            self.historico.append(
+                                f"Cópia anterior • {self.tabela.backup}"
+                            )
+                    status = (
+                        ("simulado" if self.tabela.simular else "salvo")
+                        if mudou
+                        else "sem alteração"
+                    )
+                    resumo = f"{ref} • {status}"
+                self.historico.append(f"{self.pos} • {resumo}")
+                yield 0
+                continue
             if t == "try":
                 yield from self.tratar(p, row, locais, prefixo)
                 continue
@@ -339,18 +400,33 @@ class Execucao(QObject, Rolagem, Tratamento):
                         i.strip() for i in expandir(p, contexto).split("|") if i.strip()
                     ]
                 )
-                self.historico.append(f"{self.pos} • {len(itens)} itens")
+                if planilha and "filtro" in p:
+                    filtro = p["filtro"]
+                    coluna = filtro["coluna"].strip()
+                    itens = filtrar_linhas(itens, filtro, contexto)
+                    self.historico.append(
+                        f"{self.pos} • Filtro em {coluna} • {len(itens)} de {len(self.dados)} registros"
+                    )
+                else:
+                    self.historico.append(f"{self.pos} • {len(itens)} itens")
                 for indice, item in enumerate(itens, 1):
                     sub = {**locais, "indice": str(indice)}
                     if not planilha:
                         sub[p["nome"]] = item
+                    elif self.tabela:
+                        sub["linha_planilha"] = str(self.tabela.numeros[id(item)])
                     yield 0
-                    yield from self.bloco(
-                        p["corpo"],
-                        item if planilha else row,
-                        sub,
-                        f"{prefixo}{j} • Item {indice} • ",
-                    )
+                    try:
+                        yield from self.bloco(
+                            p["corpo"],
+                            item if planilha else row,
+                            sub,
+                            f"{prefixo}{j} • Item {indice} • ",
+                        )
+                    except ControleLaco as salto:
+                        if salto.args[0] == "break":
+                            break
+                        continue
                     if planilha:
                         self.registros += 1
                 continue

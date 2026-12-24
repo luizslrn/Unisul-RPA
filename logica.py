@@ -4,6 +4,10 @@ import re
 from decimal import Decimal, InvalidOperation
 
 NOVOS = {
+    "read_cell": "Ler célula",
+    "write_cell": "Escrever célula",
+    "continue": "Próximo item",
+    "break": "Interromper loop",
     "try": "Tratar erro",
     "group": "Atividades",
     "nfe": "Para cada NF-e",
@@ -53,8 +57,19 @@ MAX_NIVEL = 8
 CAMPOS_ERRO = ("erro", "passo_erro", "tentativa", "captura_erro")
 
 
+CELULAS = ("read_cell", "write_cell")
+
+
+class ControleLaco(Exception):
+    """Desvio do fluxo consumido somente pelo Para cada mais próximo."""
+
+
 def criar(tipo):
     return {
+        "read_cell": dict(tipo=tipo, modo="celula", alvo="", nome="valor_lido"),
+        "write_cell": dict(tipo=tipo, modo="coluna", alvo="", texto="", limpar=False),
+        "continue": dict(tipo=tipo),
+        "break": dict(tipo=tipo),
         "try": dict(
             tipo=tipo,
             tentar=[],
@@ -115,7 +130,8 @@ def titulo_grupo(p):
 
 def por_linha(passos):
     return any(
-        p["tipo"] == "nfe" or (p["tipo"] == "each" and p["fonte"] == "planilha")
+        p["tipo"] in ("nfe", *CELULAS)
+        or (p["tipo"] == "each" and p["fonte"] == "planilha")
         for p in iterar(passos)
     )
 
@@ -186,6 +202,30 @@ def validar_novo(p, completo, erro):
                 erro("Limite de tempo inválido.")
         elif type(v) != type(padrao) or (isinstance(v, str) and len(v) > 4096):
             erro("Propriedade inválida.")
+    if t in CELULAS:
+        if p["modo"] not in ("celula", "coluna"):
+            erro("Modo de endereço inválido.")
+        if completo and t == "write_cell" and not p["limpar"] and not p["texto"]:
+            erro("Informe o texto ou marque Limpar conteúdo.")
+        if completo and not p["alvo"].strip():
+            erro("Informe o endereço da célula ou o título da coluna.")
+        if completo and p["modo"] == "celula" and "{{" not in p["alvo"]:
+            if not re.fullmatch(r"[A-Za-z]{1,3}[1-9][0-9]{0,6}", p["alvo"].strip()):
+                erro("Use um endereço de célula como B2.")
+            if t == "write_cell" and re.fullmatch(r"[A-Za-z]{1,3}1", p["alvo"].strip()):
+                erro("O cabeçalho é somente leitura.")
+    if t == "each" and "filtro" in p:
+        f = p["filtro"]
+        if (
+            not isinstance(f, dict)
+            or set(f) != {"coluna", "operador", "valor"}
+            or any(type(v) != str or len(v) > 4096 for v in f.values())
+            or f["operador"] not in OPERADORES
+            or p["fonte"] != "planilha"
+        ):
+            erro("Filtro de planilha inválido.")
+        if completo and not f["coluna"].strip():
+            erro("Escolha a coluna do filtro.")
     if t == "try":
         if not 0 <= p["repeticoes"] <= 5 or not 100 <= p["intervalo_ms"] <= 60000:
             erro("Use de 0 a 5 novas tentativas e um intervalo de 100 a 60000 ms.")
@@ -258,3 +298,14 @@ def comparar(a, op, b):
         10: not a,
         11: bool(a),
     }[i]
+
+
+def filtrar_linhas(itens, filtro, contexto):
+    coluna = filtro["coluna"].strip()
+    if not itens or coluna not in itens[0]:
+        raise ValueError("Selecione uma coluna da planilha importada.")
+    op = filtro["operador"]
+    direito = (
+        "" if op in OPERADORES[-2:] else substituir_vars(filtro["valor"], contexto)
+    )
+    return [item for item in itens if comparar(item[coluna], op, direito)]

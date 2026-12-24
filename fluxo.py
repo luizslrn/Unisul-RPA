@@ -10,6 +10,7 @@ from inteligente import novo_alvo, validar_alvo
 from rolagem import nova_rolagem, validar_rolagem
 from planilha import conferir_nome, primeira_aba
 from logica import (
+    CELULAS,
     MAX_NIVEL,
     NOVOS,
     RAMOS,
@@ -82,6 +83,10 @@ def validar(passos, completo=True):
     if completo:
         notas = [p for p in iterar(passos) if p["tipo"] == "nfe"]
         if notas:
+            if any(p["tipo"] in CELULAS for p in iterar(passos)):
+                raise ValueError(
+                    "Mantenha as ações de célula em um fluxo separado de Para cada NF-e."
+                )
             if (
                 len(notas) != 1
                 or not any(p is notas[0] for p in sem_grupos(passos))
@@ -110,7 +115,7 @@ def validar(passos, completo=True):
     return passos
 
 
-def _validar(passos, completo, nivel, prefixo, total):
+def _validar(passos, completo, nivel, prefixo, total, laco=False, linha=False):
     if nivel > MAX_NIVEL:
         raise ValueError(f"Use no máximo {MAX_NIVEL} níveis de blocos.")
     if not isinstance(passos, list) or len(passos) > 500:
@@ -129,7 +134,16 @@ def _validar(passos, completo, nivel, prefixo, total):
             not isinstance(p, dict)
             or not isinstance(p.get("tipo"), str)
             or p.get("tipo") not in NOMES
-            or (set(p) - ({"busca"} if p["tipo"] in ("smart", "ocr") else set()))
+            or (
+                set(p)
+                - (
+                    {"busca"}
+                    if p["tipo"] in ("smart", "ocr")
+                    else {"filtro"}
+                    if p["tipo"] == "each"
+                    else set()
+                )
+            )
             != set(novo(p["tipo"]))
         ):
             erro("Formato inválido.")
@@ -149,8 +163,28 @@ def _validar(passos, completo, nivel, prefixo, total):
             continue
         if p["tipo"] in NOVOS:
             validar_novo(p, completo, erro)
+            if completo and p["tipo"] in ("break", "continue") and not laco:
+                erro("Use este comando dentro de Para cada.")
+            if (
+                completo
+                and p["tipo"] in CELULAS
+                and p["modo"] == "coluna"
+                and not linha
+            ):
+                erro("Use Linha atual dentro de Para cada com fonte de planilha.")
             for ramo in RAMOS.get(p["tipo"], ()):
-                _validar(p[ramo], completo, nivel + 1, f"{prefixo}{i}.{ramo}.", total)
+                eh_laco = p["tipo"] == "each"
+                # Um salto não pode transformar um tratamento com parada em sucesso.
+                bloqueado = ramo == "erro" and not p["continuar"]
+                _validar(
+                    p[ramo],
+                    completo,
+                    nivel + 1,
+                    f"{prefixo}{i}.{ramo}.",
+                    total,
+                    eh_laco or (laco and not bloqueado),
+                    linha or (eh_laco and p["fonte"] == "planilha"),
+                )
             if completo and p["tipo"] == "nfe":
                 for interno in iterar(p["corpo"]):
                     if interno["tipo"] == "try" and interno["continuar"]:
@@ -213,7 +247,7 @@ def _validar(passos, completo, nivel, prefixo, total):
                 erro("Informe o texto.")
 
 
-def linhas(it):
+def linhas(it, posicoes=None):
     cab = [str(x).strip() if x is not None else "" for x in next(it, ())]
     if (
         not cab
@@ -229,6 +263,8 @@ def linhas(it):
             continue
         if len(row) != len(cab):
             raise ValueError(f"Linha {i} com número incorreto de colunas.")
+        if posicoes is not None:
+            posicoes.append(i)
         dados.append(dict(zip(cab, ("" if v is None else str(v) for v in row))))
     if not dados:
         raise ValueError("A planilha não contém registros.")
@@ -266,18 +302,22 @@ def ler(caminho):
 
 def _ler_csv(path, formato):
     with path.open(encoding=formato, newline="") as f:
-        amostra = f.read(8192)
-        if "\x00" in amostra:
-            raise ValueError(
-                "O arquivo não parece um CSV de texto. Exporte como CSV UTF-8 ou use XLSX."
-            )
-        try:
-            sep = csv.Sniffer().sniff(amostra, delimiters=",;\t").delimiter
-        except csv.Error:
-            f.seek(0)
-            sep = max(",;\t", key=f.readline().count)
+        return linhas(csv.reader(f, delimiter=separador(f)))
+
+
+def separador(f):
+    amostra = f.read(8192)
+    if "\x00" in amostra:
+        raise ValueError(
+            "O arquivo não parece um CSV de texto. Exporte como CSV UTF-8 ou use XLSX."
+        )
+    try:
+        sep = csv.Sniffer().sniff(amostra, delimiters=",;\t").delimiter
+    except csv.Error:
         f.seek(0)
-        return linhas(csv.reader(f, delimiter=sep))
+        sep = max(",;\t", key=f.readline().count)
+    f.seek(0)
+    return sep
 
 
 def expandir(p, row):

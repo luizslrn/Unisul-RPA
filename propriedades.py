@@ -18,12 +18,36 @@ from PySide6.QtWidgets import (
 
 from controle import controle
 from estilo import botao, label, icone, box, linha
-from logica import CAMPOS_ERRO, ROTULOS, JANELAS, OPERADORES, iterar, destino_valido
+from logica import (
+    CELULAS,
+    CAMPOS_ERRO,
+    ROTULOS,
+    JANELAS,
+    OPERADORES,
+    iterar,
+    destino_valido,
+    filtrar_linhas,
+)
 from tela import Entrada
 
 
 def detalhe_novo(p):
     t = p["tipo"]
+    if t in CELULAS:
+        alvo = p["alvo"] or "Selecione o destino"
+        if p["modo"] == "coluna":
+            alvo += " (linha atual)"
+        return (
+            alvo + " → " + p["nome"]
+            if t == "read_cell"
+            else alvo
+            + " ← "
+            + ("Limpar" if p["limpar"] else p["texto"] or "Defina o valor")
+        )
+    if t == "continue":
+        return "Pular o restante deste item"
+    if t == "break":
+        return "Sair do Para cada atual"
     if t == "wait_element":
         op = p["options"]
         cond = "Aparecer" if op["condition"] == "appear" else "Desaparecer"
@@ -51,6 +75,15 @@ def detalhe_novo(p):
     if t == "if":
         return f"{p['texto']} {p['operador'].lower()} " + (
             p["valor"] if p["operador"] not in OPERADORES[-2:] else ""
+        )
+    if t == "each" and p.get("filtro"):
+        f = p["filtro"]
+        return (
+            "Planilha  ·  "
+            + f["coluna"]
+            + " "
+            + f["operador"].lower()
+            + (" " + f["valor"] if f["operador"] not in OPERADORES[-2:] else "")
         )
     if t == "each":
         return (
@@ -98,6 +131,12 @@ class Propriedades:
                 refs.append(p["nome"])
             if p["tipo"] in ("each", "nfe"):
                 refs.append("indice")
+                if (
+                    p["tipo"] == "each"
+                    and p["fonte"] == "planilha"
+                    and any(x["tipo"] in CELULAS for x in iterar(self.passos))
+                ):
+                    refs.append("linha_planilha")
             if p["tipo"] == "try" and (
                 self.bloco is p["erro"]
                 or any(not destino_valido(f, self.bloco) for f in p["erro"])
@@ -317,7 +356,86 @@ class Propriedades:
             c.clicked.connect(lambda v: self.atualizar_campo(k, v))
             l.addWidget(c)
 
-        if t == "wait_element":
+        def coluna(atual, fn):
+            l.addWidget(label("Coluna", "title"))
+            w = QComboBox()
+            w.setEditable(True)
+            w.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
+            w.setAccessibleName("Coluna")
+            w.addItems(list(self.dados[0]) if self.dados else [])
+            w.lineEdit().setPlaceholderText("Título da coluna")
+            w.setCurrentText(atual)
+            w.currentTextChanged.connect(fn)
+            l.addWidget(w)
+
+        def mostrar_fonte():
+            if self.arquivo:
+                l.addWidget(
+                    botao(
+                        self.arquivo.name
+                        if len(self.arquivo.name) < 29
+                        else self.arquivo.name[:25] + "…",
+                        None,
+                        self.amostra,
+                        "flat",
+                        str(self.arquivo),
+                    )
+                )
+            else:
+                l.addWidget(botao("Importar planilha", None, self.importar))
+
+        if t in CELULAS:
+            mostrar_fonte()
+            modos = ["celula", "coluna"]
+
+            def modo(i):
+                if p["modo"] != modos[i]:
+                    p["alvo"] = ""
+                    trocar("modo", modos[i])
+
+            combo(
+                "Localizar por",
+                ["Endereço da célula", "Coluna da linha atual"],
+                modos.index(p["modo"]),
+                modo,
+            )
+            if p["modo"] == "coluna":
+                coluna(p["alvo"], lambda s: self.atualizar_campo("alvo", s))
+                dica(
+                    "Use dentro de Para cada com linhas da planilha. O robô mantém a linha original após a filtragem."
+                )
+            else:
+                campo("Célula", "alvo", "Ex. B2 ou G{{linha_planilha}}", True)
+                dica(
+                    "O endereço usa a primeira aba ou o CSV importado. A linha 1 contém os títulos."
+                )
+            l.addWidget(linha())
+            if t == "read_cell":
+                campo("Guardar resultado em", "nome")
+            else:
+                limpar = QCheckBox("Limpar conteúdo")
+                limpar.setChecked(p["limpar"])
+                limpar.clicked.connect(lambda ativo: trocar("limpar", ativo))
+                l.addWidget(limpar)
+                if not p["limpar"]:
+                    campo("Texto a gravar", "texto", "Ex. OK ou {{status}}", True)
+                    dica("Grava como texto. Valores vazios não apagam a célula.")
+                else:
+                    dica(
+                        "Apaga o valor da célula. O cabeçalho e as fórmulas são protegidos."
+                    )
+                dica(
+                    "Simulação em memória. O arquivo não será alterado."
+                    if self.demo.isChecked()
+                    else "Cada alteração é salva imediatamente. Uma cópia é criada antes da primeira gravação."
+                )
+        elif t in ("continue", "break"):
+            dica(
+                "Pula as ações restantes e segue para o próximo item do Para cada mais próximo."
+                if t == "continue"
+                else "Encerra o Para cada mais próximo e segue para a ação depois dele."
+            )
+        elif t == "wait_element":
             self.propriedades_espera(l, p, combo)
         elif t == "try":
             for k in ("tentar", "erro"):
@@ -480,19 +598,83 @@ class Propriedades:
             )
         elif t == "each":
             fontes = ["planilha", "lista"]
+
+            def fonte(i):
+                if fontes[i] == "lista":
+                    p.pop("filtro", None)
+                trocar("fonte", fontes[i])
+
             combo(
                 "Percorrer",
                 ["Linhas da planilha", "Lista de valores"],
                 fontes.index(p["fonte"]),
-                lambda i: trocar("fonte", fontes[i]),
+                fonte,
             )
             if p["fonte"] == "lista":
                 campo("Itens separados por |", "texto", "Ex. Azul | Verde | Rosa", True)
                 campo("Variável do item", "nome")
                 dica("Use {{item}} com o nome escolhido. {{indice}} começa em 1.")
             else:
+                mostrar_fonte()
+                ativar = QCheckBox("Filtrar registros")
+                ativar.setChecked("filtro" in p)
+                l.addWidget(ativar)
+
+                def filtrar(ativo):
+                    if ativo:
+                        p["filtro"] = {
+                            "coluna": "",
+                            "operador": "Está vazio",
+                            "valor": "",
+                        }
+                    else:
+                        p.pop("filtro", None)
+                    self.alterado()
+                    self.atualizar()
+
+                ativar.clicked.connect(filtrar)
+                if "filtro" in p:
+                    f = p["filtro"]
+
+                    def alterar(k, v):
+                        self.atualizar_campo("filtro", {**p["filtro"], k: v})
+
+                    coluna(f["coluna"], lambda v: alterar("coluna", v))
+                    combo(
+                        "Condição",
+                        OPERADORES,
+                        OPERADORES.index(f["operador"]),
+                        lambda i: trocar(
+                            "filtro", {**p["filtro"], "operador": OPERADORES[i]}
+                        ),
+                    )
+                    if f["operador"] not in OPERADORES[-2:]:
+                        l.addWidget(label("Comparar com", "title"))
+                        valor = QLineEdit(f["valor"])
+                        valor.setMaxLength(4096)
+                        valor.textEdited.connect(lambda s: alterar("valor", s))
+                        l.addWidget(valor)
+                        self.inserir_variavel(l, valor)
+
+                    def prever():
+                        from janelas import tabela
+
+                        try:
+                            dados = filtrar_linhas(self.dados, p["filtro"], {})
+                        except ValueError as exc:
+                            self.aviso(str(exc))
+                            return
+                        if not dados:
+                            self.aviso("Nenhum registro atende ao filtro.")
+                            return
+                        self.dialogo(
+                            f"{len(dados)} de {len(self.dados)} registros • prévia de até 100 linhas",
+                            tabela(dados[:100]),
+                        )
+
+                    l.addWidget(botao("Ver registros filtrados", None, prever))
                 dica(
-                    "Importe uma planilha e use {{Coluna}} e {{indice}} aqui dentro. Só o conteúdo do bloco se repete."
+                    "Use {{Coluna}} para ler a linha atual. {{indice}} conta os itens selecionados a partir de 1."
                 )
             l.addWidget(
                 botao(

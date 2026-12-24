@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 from edicao import editar, fechado, posicoes, recolher, titulo
 from estilo import botao, box, icone, label, linha
 from fluxo import NOMES, validar
+from celulas import conferir_colunas
 from janelas import tabela
 from logica import RAMOS, ROTULOS, iterar, por_linha
 from tela import normal
@@ -30,7 +31,8 @@ GRUPOS = (
         "Tela e janelas",
         ("app", "window", "wait_element", "until", "exists", "smart", "scroll"),
     ),
-    ("Lógica", ("group", "if", "try", "each", "nfe", "set")),
+    ("Lógica", ("group", "if", "try", "each", "continue", "break", "nfe", "set")),
+    ("Células", ("read_cell", "write_cell")),
     ("Entrada e tempo", ("fill", "key", "select", "wait")),
 )
 TERMOS = {
@@ -41,7 +43,11 @@ TERMOS = {
     "exists": "ocr",
     "app": "abrir programa",
     "nfe": "nota fiscal notas planilha xml",
-    "each": "planilha repetir loop",
+    "each": "planilha repetir loop filtro filtrar registros",
+    "continue": "continuar para o próximo item pular linha continue",
+    "break": "sair parar laço break",
+    "read_cell": "ler planilha excel xlsx csv coluna",
+    "write_cell": "escrever atualizar planilha excel xlsx csv coluna gravar",
     "if": "if else condição",
     "try": "try catch tentar novamente repetir falha captura de tela tentativas retry",
     "group": "agrupar organizar grupo pasta sequência",
@@ -405,8 +411,9 @@ class Estudio:
                             f"Passo {n:02} • O formulário de teste não permite esta ação. Desative o modo de teste."
                         )
             validar(passos)
+            conferir_colunas(passos, self.dados)
             if por_linha(passos) and not self.dados:
-                raise ValueError("Importe uma planilha para percorrer os registros.")
+                raise ValueError("Importe uma planilha para acessar os dados.")
             return label(
                 "Configuração válida. A presença dos elementos será verificada na execução.",
                 "hint",

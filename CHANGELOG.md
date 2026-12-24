@@ -25,6 +25,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 24/12/2026 | [Unisul RPA 0.11](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.11) | Nova interface de edição e navegação pelos passos | [Comparar com v0.10](https://github.com/luizslrn/Unisul-RPA/compare/v0.10...v0.11) |
 | 24/12/2026 | [Unisul RPA 0.12](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.12) | Depuração passo a passo e editor compacto | [Comparar com v0.11](https://github.com/luizslrn/Unisul-RPA/compare/v0.11...v0.12) |
 | 24/12/2026 | [Unisul RPA 0.13](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.13) | Tratamento de erros, novas tentativas e captura local | [Comparar com v0.12](https://github.com/luizslrn/Unisul-RPA/compare/v0.12...v0.13) |
+| 24/12/2026 | [Unisul RPA 0.14](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.14) | Células, filtros e controles de laço | [Comparar com v0.13](https://github.com/luizslrn/Unisul-RPA/compare/v0.13...v0.14) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 
@@ -184,3 +185,11 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - Captura opcional em PNG da janela ativa, com confirmação antes da execução. O limite é de dez imagens locais por execução.
 - As proteções de foco continuam interrompendo o fluxo. Em Para cada NF-e, uma falha tratada precisa interromper o lançamento.
 - Inclui exemplo local, prévia da interface e testes automatizados e gráficos no Linux X11. O teste nativo em Windows permanece pendente.
+
+## Unisul RPA 0.14 — Planilhas e filtros
+
+- Ler célula e Escrever célula acessam um endereço ou uma coluna da linha atual em CSV e XLSX.
+- Para cada permite filtrar os registros e conferir uma prévia. Próximo item e Interromper loop controlam o laço mais próximo.
+- O motor mantém a posição original da linha após a filtragem. O formulário de teste simula as gravações em memória.
+- Em uma execução real, o robô cria uma cópia antes da primeira alteração, verifica o arquivo e salva cada mudança. Limpar conteúdo exige uma escolha explícita.
+- Inclui exemplo com seis registros fictícios, captura da interface, testes de arquivos e ensaio gráfico no Linux X11. A validação nativa no Windows permanece pendente.
