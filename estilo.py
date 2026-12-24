@@ -147,11 +147,11 @@ QLabel#section {color:#737379;letter-spacing:1.1px;font-size:11px;font-weight:65
 QLabel#count {color:#5E5E66;font-size:13px}
 QLabel#step {color:#BF1420;font-weight:600;font-size:12px}
 QLabel#green {color:#46464A;font-size:12px;font-weight:500}
-QFrame#info {background:#F6F6F7;border:none;border-radius:6px}
-QPushButton {background:white;border:1px solid #D8D8DC;padding:8px 11px;border-radius:6px;font-weight:550}
+QFrame#info {background:#F6F6F7;border:none;border-radius:3px}
+QPushButton {background:white;border:1px solid #D8D8DC;padding:8px 11px;border-radius:3px;font-weight:550}
 QPushButton:hover {background:#F6F6F7;border-color:#BCBCC1}
 QPushButton:disabled,QCheckBox:disabled {color:#85858B}
-QPushButton#primary {background:#D71928;color:white;border:0;padding:10px 21px;font-weight:650}
+QPushButton#primary {background:#D71928;color:white;border:0;padding:9px 15px;font-weight:650}
 QPushButton#primary:hover {background:#B91020}
 QPushButton#primary:pressed {background:#9C0D18}
 QPushButton#flat,QPushButton#item {border:none;background:transparent;padding:7px 11px}
@@ -165,7 +165,7 @@ QPushButton#accent:hover {background:#FFF4F5}
 QPushButton:focus {outline:none}
 QPushButton#flat:focus,QPushButton#item:focus {text-decoration:underline}
 QPushButton:pressed {background:#EEEEF0}
-QLineEdit,QComboBox,QSpinBox,QDoubleSpinBox,QPlainTextEdit {background:white;border:1px solid #D5D5D9;border-radius:6px;padding:8px 10px;selection-background-color:#CF1524;selection-color:white}
+QLineEdit,QComboBox,QSpinBox,QDoubleSpinBox,QPlainTextEdit {background:white;border:1px solid #D5D5D9;border-radius:3px;padding:8px 10px;selection-background-color:#CF1524;selection-color:white}
 QSpinBox::up-button, QDoubleSpinBox::up-button {subcontrol-origin:border;subcontrol-position:top right;width:30px;border:none;margin:2px 2px 0 0}
 QSpinBox::down-button, QDoubleSpinBox::down-button {subcontrol-origin:border;subcontrol-position:bottom right;width:30px;border:none;margin:0 2px 2px 0}
 QSpinBox::up-arrow,QDoubleSpinBox::up-arrow {image:url(UPICON);width:14px;height:14px}
@@ -208,13 +208,13 @@ PATHS.update(
     }
 )
 CSS += """
-QLabel#brand,QLabel#rpa {font-size:20px}
+QLabel#brand,QLabel#rpa {font-size:18px}
 QFrame#side,QFrame#right {border:0;background:white}
 QFrame#trilha,QStackedWidget{background:transparent;border:none}
-QFrame#central {background:#F6F7F9}
-QSplitter::handle {background:#E6E7EB}
+QFrame#central {background:white}
+QSplitter::handle {background:#DADCE1}
 QSplitter::handle:hover {background:#E45C64}
-QPushButton#tool {border:0;padding:0;background:transparent;border-radius:5px}
+QPushButton#tool {border:0;padding:0;background:transparent;border-radius:2px}
 QPushButton#tool:hover {background:#EDEEF2}
 QPushButton#cat, QPushButton#fold {border:none;padding:6px 2px;text-align:left;background:transparent;color:#35363B;font-weight:650}
 QPushButton#cat:hover,QPushButton#fold:hover {color:#C11321;background:#F7F7F8}
@@ -225,10 +225,10 @@ QPushButton#nav:checked,QPushButton#tab:checked {color:#C21523;border-bottom:2px
 QPushButton#nav:hover,QPushButton#tab:hover {background:#F8F8F9}
 QPushButton#tab {padding:11px 10px}
 QLabel#count {color:#5F606A;font-size:12px;font-weight:550}
-QLabel#step {color:#BA1324;background:#FFF0F1;border-radius:5px;padding:3px 7px;font-size:12px}
+QLabel#step {color:#BA1324;background:transparent;padding:3px 0;font-size:12px}
 QLabel#section {font-size:11px;color:#686970;font-weight:600;letter-spacing:1px}
-QLineEdit#name {font-size:21px}
-QPushButton#flat {padding:6px 9px}
+QLineEdit#name {font-size:18px}
+QPushButton#flat {padding:6px 7px}
 QListWidget,QTreeWidget {outline:0;border:0;background:white}
 QTreeWidget::item,QListWidget::item {height:30px;border-radius:0;padding-left:3px}
 QTreeWidget::item:selected,QListWidget::item:selected {background:#FFEDEF;color:#B21020}

@@ -6,7 +6,7 @@ from PySide6.QtCore import QMimeData, QPoint, Qt
 from PySide6.QtGui import QColor, QContextMenuEvent, QDrag, QPainter, QPen
 from PySide6.QtWidgets import QApplication, QInputDialog, QMenu, QPushButton
 
-from edicao import fechado, recolher
+from edicao import editar, fechado, paradas, recolher
 from estilo import box, label
 from fluxo import NOMES, novo
 from logica import (
@@ -187,7 +187,7 @@ class Faixa(Destino, QPushButton):
         self.setAccessibleName(titulo)
         self.setCursor(Qt.PointingHandCursor)
         self.setToolTip("Solte aqui ou use + para inserir uma ação.")
-        self.setFixedHeight(39 if not trilhos else 32)
+        self.setFixedHeight(38 if not trilhos else 27)
         self.ativo = bloco is editor.bloco and editor.i < 0
         self.preparar_destino(editor, bloco)
         self.clicked.connect(lambda: editor.escolher(-1, bloco))
@@ -202,6 +202,7 @@ class Faixa(Destino, QPushButton):
             or self.soltar is not None
         )
         p.setRenderHint(QPainter.Antialiasing)
+        p.fillRect(0, 0, 55, h, QColor("#F6F7F8"))
         self.guias(p)
         cor = QColor("#BD1320" if destaque else "#585B66")
         p.setPen(cor)
@@ -222,15 +223,13 @@ class Faixa(Destino, QPushButton):
             )
             centro = QPoint(self.width() - 23, h // 2)
         else:
-            p.setPen(QPen(QColor("#D51A2B" if destaque else "#C7C9D0"), 1, Qt.DashLine))
-            p.drawRoundedRect(self.rect().adjusted(41, 4, -1, -1), 7, 7)
             p.setPen(cor)
-            msg = "Adicionar ação"
-            p.drawText(self.rect().adjusted(60, 4, 0, 0), Qt.AlignCenter, msg)
-            centro = QPoint(
-                (self.width() + 20 - p.fontMetrics().horizontalAdvance(msg)) // 2,
-                h // 2 + 2,
+            p.drawText(
+                self.rect().adjusted(92, 0, 0, 0),
+                Qt.AlignLeft | Qt.AlignVCenter,
+                "Adicionar ação",
             )
+            centro = QPoint(73, h // 2)
         p.setPen(QPen(cor, 1.5))
         p.drawLine(centro - QPoint(5, 0), centro + QPoint(5, 0))
         p.drawLine(centro - QPoint(0, 5), centro + QPoint(0, 5))
@@ -247,6 +246,24 @@ class Faixa(Destino, QPushButton):
 
 
 class Arvore:
+    def alternar_parada(self):
+        if self.ocupado or self.i < 0 or self.bloco[self.i]["tipo"] == "group":
+            return
+        p = editar(self.bloco, self.i)
+        p.parada = not p.parada
+        self.alterado()
+        self.atualizar()
+        self.marcado.setFocus()
+
+    def limpar_paradas(self):
+        if not paradas(self.passos):
+            return
+        for p in iterar(self.passos):
+            if getattr(p, "parada", False):
+                p.parada = False
+        self.alterado()
+        self.atualizar()
+
     def criar_menu_passo(self, pai):
         m = QMenu(pai)
 
@@ -261,6 +278,13 @@ class Arvore:
         if self.i >= 0:
             p = self.bloco[self.i]
             item("Renomear", self.renomear_passo, "F2")
+            if p["tipo"] != "group":
+                item(
+                    ("Remover" if getattr(p, "parada", False) else "Adicionar")
+                    + " ponto de parada",
+                    self.alternar_parada,
+                    "F9",
+                )
             item("Inserir antes", lambda: self.inserir_rapido(self.bloco, self.i))
             item("Inserir depois", lambda: self.inserir_rapido(self.bloco, self.i + 1))
             if p["tipo"] in RAMOS:
@@ -461,7 +485,12 @@ class Arvore:
         self.posicoes = {id(p): i for i, p in enumerate(iterar(self.passos))}
         n = len(self.posicoes)
         self.contagem.setText("1 passo" if n == 1 else f"{n} passos")
-        area, coluna = box(False, (0, 0, 4, 18), 0, "central")
+        qtd_paradas = len(paradas(self.passos))
+        self.depurar.setToolTip(
+            f"Depurar (F5) • {qtd_paradas} ponto(s) de parada. F10 começa no primeiro passo."
+        )
+        self.depurar.setText("Depurar" + (f" ({qtd_paradas})" if qtd_paradas else ""))
+        area, coluna = box(False, (0, 0, 0, 18), 0, "central")
         quadro, l = box(False, (0, 0, 0, 0), 0, "trilha")
         coluna.addWidget(quadro)
         coluna.addStretch()
@@ -497,7 +526,7 @@ class Arvore:
                     if fechado(p):
                         continue
                 for k in RAMOS.get(p["tipo"], ()):
-                    filhos = trilhos + [58 + len(trilhos) * 22]
+                    filhos = trilhos + [73 + len(trilhos) * 22]
                     qtd = len(p[k])
                     faixa(
                         p[k],

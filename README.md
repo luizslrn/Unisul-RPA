@@ -1,14 +1,14 @@
-# Unisul RPA 0.11
+# Unisul RPA 0.12
 
 Editor visual em português para Linux X11 e Windows. A versão foi exercitada no Linux. O leitor UI Automation foi verificado com respostas simuladas e ainda precisa de validação em uma instalação real do Windows. O Unisul RPA roda na máquina em que você abre o aplicativo. Para controlar janelas do Linux, instale-o dentro da VM Linux.
 
-[Baixar a versão 0.11](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.11.zip?raw=true) · [Histórico de versões](CHANGELOG.md) · [Todas as publicações](https://github.com/luizslrn/Unisul-RPA/releases)
+[Baixar a versão 0.12](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.12.zip?raw=true) · [Histórico de versões](CHANGELOG.md) · [Todas as publicações](https://github.com/luizslrn/Unisul-RPA/releases)
 
 ## Novo editor de fluxos
 
-![Editor com os painéis de ações e propriedades](exemplos/editor-011.png)
+![Editor com os painéis de ações e propriedades](exemplos/editor-012.png)
 
-Escolha **Exemplos → Exemplo com decisão** para explorar o editor sem abrir outro programa. Mantenha o formulário de teste ligado. Em janelas estreitas, esse controle se chama **Modo de teste**.
+Escolha **Exemplos → Exemplo com decisão** para explorar o editor sem abrir outro programa. Mantenha o formulário de teste ligado. Em janelas estreitas, esse controle se chama **Teste**.
 
 | O que você quer fazer | Como fazer |
 |---|---|
@@ -21,13 +21,31 @@ Escolha **Exemplos → Exemplo com decisão** para explorar o editor sem abrir o
 | Desfazer e refazer | Use as setas do cabeçalho, **Ctrl+Z** e **Ctrl+Y**. Dentro de uma caixa de texto, os atalhos podem editar apenas aquele campo. |
 | Ajustar os painéis | Arraste as divisórias. No menu **Organizar painéis**, ao lado de Recolher tudo, oculte ou restaure os painéis laterais. |
 
-### Conferir o fluxo
+## Depurar um fluxo
 
-![Navegação até um passo com conteúdo ausente](exemplos/estrutura-011.png)
+![Pausa no passo 06 mostrando os valores da primeira linha e as variáveis do fluxo](exemplos/depuracao-012.png)
+
+Para experimentar, abra **Exemplos → Exemplo com decisão** e deixe **Usar formulário de teste** ligado. Selecione o passo **06 • Preencher campo**, pressione **F9** e depois **F5**. O robô para antes de preencher o nome. Confira se `cliente` e `Nome` têm o mesmo valor. Com **F10**, o nome entra no campo e o robô para antes do Tab. Com **F5**, ele termina o cadastro e volta a parar no passo 06 da próxima linha. Confira a mudança de `indice`, `Nome` e `Cidade`.
+
+| Comando | O que acontece |
+|---|---|
+| F9 | Marca ou desmarca uma parada. Você também pode clicar na margem à esquerda do número ou usar o botão direito. Em **Atividades**, marque uma ação dentro do grupo. |
+| Depurar · F5 | Segue até o primeiro ponto de parada que o fluxo alcançar. Sem pontos marcados, para antes da primeira ação. Durante a pausa, continua até a próxima parada ou o fim. |
+| Próximo · F10 | No editor, inicia antes da primeira ação mesmo com pontos marcados. Em pausa, executa a ação destacada e para antes da próxima, inclusive dentro de um ramo ou laço. |
+| Parar · Esc | Interrompe durante a pausa. Enquanto o painel estiver oculto, segure Esc para interromper. O que já foi feito em outros aplicativos permanece feito. |
+| Executar | Roda o fluxo sem parar nos pontos marcados. |
+
+O painel mostra os valores disponíveis **antes da ação**, com a origem de cada um. Se o nome se repetir, o valor do laço prevalece sobre o do fluxo, e o do fluxo prevalece sobre o da planilha. Os dados são somente para consulta. Passe o mouse sobre uma célula para ler um valor longo. Evite expor informações sensíveis ao compartilhar a tela.
+
+Salve o fluxo para manter os pontos no campo `editor` do JSON. Para limpar as marcas, abra **Organizar painéis → Remover todos os pontos de parada**. Um ponto dentro de um ramo que o robô não percorre não provoca pausa.
+
+**Atenção ao usar sistemas reais.** Fora do formulário de teste, depurar pode clicar, digitar, confirmar documentos e gravar na planilha. O painel fica oculto durante as ações. Ao retomar, o robô tenta reativar a janela anterior e verifica sua identidade. Se perder a janela de destino, interrompe o fluxo. A mesma janela pode mudar de aba ou campo durante a pausa. Confira o contexto antes de continuar. Em uma NF-e, a pausa na confirmação ocorre antes das verificações finais do lote e da mensagem de sucesso.
+
+### Conferir o fluxo
 
 Abra **Validação** no rodapé para verificar a configuração sem executar o robô. O painel aponta a primeira pendência. Quando ela corresponde a um passo, use **Ir ao passo**. Corrija o campo para atualizar a verificação. A validação não confirma a existência dos elementos na tela nem verifica os valores de todas as linhas da planilha.
 
-**Variáveis** e **Histórico** mostram o resultado da última execução. Clique de novo na aba ativa para fechar o painel. Ainda não há depuração passo a passo.
+**Variáveis** e **Histórico** mostram o resultado da última execução. Clique de novo na aba ativa para fechar o painel.
 
 O editor guarda até 40 edições na sessão. Abrir outro fluxo ou trocar ou remover a planilha reinicia esse histórico. Desfazer não reverte ações executadas em programas externos ou gravações na planilha. Nomes personalizados e o estado dos blocos são salvos com o JSON. Os dados de apresentação novos ficam no campo opcional `editor` e não alteram as ações do executor. O tamanho dos painéis vale para a sessão atual.
 
@@ -290,7 +308,7 @@ O fluxo **Cadastro com verificação** vem aberto. Mantenha **Usar formulário d
 4. Quando houver **Para cada** de planilha, o fluxo principal roda uma vez e cada bloco desse tipo percorre todas as linhas quando alcançado. A opção antiga **Repetir por registro** fica desativada para evitar repetição dupla. Variáveis definidas no corpo persistem entre iterações. No modo antigo, cada repetição do fluxo inteiro começa com variáveis vazias.
 5. Arraste uma ação ou bloco para a faixa **Então**, **Senão**, **Repetir** ou **Fluxo principal** para colocar no final. Solte sobre a metade superior ou inferior de uma linha para inserir antes ou depois. Também é possível selecionar uma faixa e clicar na ação ou usar o menu de três pontos do passo. Há suporte para até oito níveis e 500 ações. Um bloco não pode entrar dentro de si mesmo.
 
-**Compatibilidade.** A versão 0.11 abre fluxos JSON do Unisul RPA 0.5 a 0.10 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. Fluxos com Aguardar Elemento exigem a versão 0.10 ou posterior. A espera antiga por OCR mantém o tipo `until` e aparece como Aguardar texto (OCR). Para abrir fluxos com rolagem, espera integrada ou os novos atalhos, use a versão 0.9 ou posterior. Para abrir novos fluxos com o método Elemento, use a versão 0.8.1 ou posterior. As versões anteriores à 0.7 não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
+**Compatibilidade.** A versão 0.12 abre fluxos JSON do Unisul RPA 0.5 a 0.11 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. Fluxos com Aguardar Elemento exigem a versão 0.10 ou posterior. A espera antiga por OCR mantém o tipo `until` e aparece como Aguardar texto (OCR). Para abrir fluxos com rolagem, espera integrada ou os novos atalhos, use a versão 0.9 ou posterior. Para abrir novos fluxos com o método Elemento, use a versão 0.8.1 ou posterior. As versões anteriores à 0.7 não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
 
 ## Controlar uma janela
 
@@ -306,7 +324,7 @@ Exemplo de ordem para uma aplicação externa — **Usar aplicativo → Controla
 
 ## Usar aplicativo
 
-Extraia a versão 0.11 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
+Extraia a versão 0.12 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
 
 **Para um teste rápido**, clique em **Abrir** e selecione `exemplos/abrir-windows.json` (Bloco de Notas) ou `exemplos/abrir-linux.json` (Mousepad). Os dois exemplos têm apenas o passo de abertura. Confira o caminho, clique em **Executar** e confirme. Se o programa não estiver instalado nesse local, escolha outro executável na sua máquina.
 
@@ -375,11 +393,12 @@ Se a versão anterior falhou com a mensagem `No matching distribution found for 
 
 A versão foi exercitada em Debian 13, Xorg virtual com XTEST e Xfwm, Python 3.12 e 3.15, Tesseract 5.5 em português e escala de 100%. A demonstração preencheu três registros do CSV. O teste em outro processo usou a seleção por arraste, mudou a posição do botão e verificou o valor recebido e a interrupção com Esc. Os testes também cobrem a espera por um rótulo que aparece com atraso, o tempo limite, as duas decisões, janelas, arraste de blocos e a leitura de um XLSX temporário.
 
-Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo test_app test_logica test_notas test_atividades test_importacao test_inteligente test_clique test_rolagem test_cobertura`. O ensaio de Clique no Linux usa também GTK 3 (pacote `gir1.2-gtk-3.0`) e AT-SPI ativo. Os comandos abaixo movimentam o mouse e enviam teclas. Use-os apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
+Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo test_app test_logica test_notas test_atividades test_importacao test_inteligente test_clique test_rolagem test_cobertura test_espera test_depuracao`. O ensaio de Clique no Linux usa também GTK 3 (pacote `gir1.2-gtk-3.0`) e AT-SPI ativo. Os comandos abaixo movimentam o mouse e enviam teclas. Use-os apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
 
 ```bash
 .venv/bin/python teste_interface.py
 .venv/bin/python teste_estudio.py
+.venv/bin/python teste_depuracao.py --sessao-isolada
 .venv/bin/python teste_espera.py --sessao-isolada
 .venv/bin/python teste_inteligente.py --sessao-isolada
 .venv/bin/python teste_rolagem.py --sessao-isolada

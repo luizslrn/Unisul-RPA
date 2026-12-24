@@ -13,6 +13,7 @@ class PassoVisual(dict):
 
     apelido = ""
     fechado = False
+    parada = False
 
 
 def titulo(p):
@@ -43,13 +44,21 @@ def recolher(bloco, i, valor):
         editar(bloco, i).fechado = valor
 
 
+def paradas(passos):
+    return {n for n, p in enumerate(iterar(passos), 1) if getattr(p, "parada", False)}
+
+
 def preferencias(passos):
     return {
         str(n): dict(
-            nome=getattr(p, "apelido", ""), fechado=getattr(p, "fechado", False)
+            nome=getattr(p, "apelido", ""),
+            fechado=getattr(p, "fechado", False),
+            **({"parada": True} if getattr(p, "parada", False) else {}),
         )
         for n, p in enumerate(iterar(passos), 1)
-        if getattr(p, "apelido", "") or getattr(p, "fechado", False)
+        if getattr(p, "apelido", "")
+        or getattr(p, "fechado", False)
+        or getattr(p, "parada", False)
     }
 
 
@@ -67,6 +76,8 @@ def aplicar_preferencias(passos, dados):
         item = dados.get(str(n))
         if not isinstance(item, dict) or bloco[i]["tipo"] == "group":
             continue
+        if item.get("parada") is True:
+            editar(bloco, i).parada = True
         nome = item.get("nome")
         if isinstance(nome, str) and nome.isprintable():
             editar(bloco, i).apelido = nome.strip()[:100]

@@ -38,6 +38,7 @@ def localizar_ocr(p, img, area, info):
 class Execucao(QObject, Rolagem):
     fim = Signal(bool, str)
     progresso = Signal(str)
+    pausa = Signal(int, str, object)
 
     def __init__(self, passos, dados, protecao=None, lote=None):
         super().__init__()
@@ -89,6 +90,33 @@ class Execucao(QObject, Rolagem):
         self.pos = "Preparação"
         self.quando = 0
         self.historico = []
+        self.paradas = set()
+        self.passo_a_passo = self.pausado = self.cancelado = False
+        self.guarda_retomada = None
+
+    def depurar(self, paradas, primeiro=False):
+        self.paradas = set(paradas)
+        self.passo_a_passo = primeiro or not self.paradas
+
+    def retomar(self, proximo=False, guarda=None):
+        if not self.pausado or self.cancelado:
+            return
+        self.passo_a_passo = proximo
+        self.guarda_retomada = guarda
+        self.quando = monotonic() + 0.35
+        self.pausado = False
+
+    def antes_do_passo(self, p, row, locais, prefixo):
+        n = self.numeros[id(p)]
+        if not self.passo_a_passo and n not in self.paradas:
+            return
+        self.pausado = True
+        self.pausa.emit(n, prefixo, (dict(row), dict(self.variaveis), dict(locais)))
+        while self.pausado:
+            yield 0
+        guarda, self.guarda_retomada = self.guarda_retomada, None
+        if guarda:
+            guarda()
 
     def iniciar(self, espera=3):
         self.quando = monotonic() + espera
@@ -96,9 +124,11 @@ class Execucao(QObject, Rolagem):
 
     def avancar(self):
         try:
-            if self.entrada.parar():
+            if self.cancelado:
+                self.finalizar(False, "Depuração interrompida.")
+            elif self.entrada.parar():
                 self.finalizar(False, "Interrompido com Esc.")
-            elif monotonic() >= self.quando:
+            elif not self.pausado and monotonic() >= self.quando:
                 intervalo = next(self.fluxo)
                 self.quando = monotonic() + intervalo
         except StopIteration:
@@ -119,6 +149,8 @@ class Execucao(QObject, Rolagem):
 
     def finalizar(self, sucesso, msg):
         self.timer.stop()
+        self.pausado = False
+        self.guarda_retomada = None
         if self.lote and self.lote.atual is not None:
             msg += f"\nConfira o ID {self.lote.atual['ID']} no ERP antes de retomar. Veja {self.lote.aviso.name}."
         self.fluxo.close()
@@ -209,6 +241,8 @@ class Execucao(QObject, Rolagem):
             locais = {"indice": str(i)}
             prefixo = f"ID {chave} • "
             yield from self.bloco(corpo[:-1], row, locais, prefixo)
+            # A pausa precisa preceder as duas verificações finais do lote.
+            yield from self.antes_do_passo(corpo[-1], row, locais, prefixo)
             self.pos = prefixo + "Verificando a área de confirmação"
             if (
                 yield from self.esperar_texto(
@@ -219,7 +253,7 @@ class Execucao(QObject, Rolagem):
                     "A mensagem de sucesso já estava visível antes da confirmação."
                 )
             lote.conferir()
-            yield from self.bloco(corpo[-1:], row, locais, prefixo)
+            yield from self.bloco(corpo[-1:], row, locais, prefixo, ja_pausou=True)
             self.pos = prefixo + "Aguardando confirmação"
             resultado = yield from self.esperar_texto(
                 alvo, p["segundos"], p["area"], True, confirmar_nota
@@ -246,11 +280,13 @@ class Execucao(QObject, Rolagem):
             if not self.explicito:
                 self.registros += 1
 
-    def bloco(self, passos, row, locais, prefixo):
+    def bloco(self, passos, row, locais, prefixo, *, ja_pausou=False):
         for p in sem_grupos(passos):
             j = self.numeros[id(p)]
             t = p["tipo"]
             self.pos = f"{prefixo}Passo {j} • {NOMES[t]}"
+            if not ja_pausou:
+                yield from self.antes_do_passo(p, row, locais, prefixo)
             self.progresso.emit(self.pos)
             contexto = {**row, **self.variaveis, **locais}
             if t == "wait_element":

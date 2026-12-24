@@ -28,6 +28,7 @@ from edicao import (
     HistoricoEdicao,
     aplicar_preferencias,
     preferencias,
+    paradas,
     titulo as titulo_passo,
     fechado,
 )
@@ -36,6 +37,7 @@ from aplicativo import abrir_programa, executavel
 from blocos import Acao, Arvore, Destino, Origem
 from estilo import CSS, Alternador, botao, box, icone, label, linha as divisoria, menu
 from executar import OCR, Execucao
+from depurador import Depurador
 from fluxo import NOMES, TECLAS, expandir, ler, novo, validar
 from janelas import Formulario, Seletor, tabela
 from contrato import serializar, desserializar
@@ -122,7 +124,13 @@ class Cartao(Origem, Destino, QFrame):
         super().__init__()
         self.clicar = clicar
         self.setCursor(Qt.PointingHandCursor)
-        self.setFixedHeight(55)
+        self.setFixedHeight(44)
+        self.parada = getattr(p, "parada", False)
+        self.executavel = p["tipo"] != "group"
+        if self.executavel:
+            self.setAccessibleDescription(
+                "Ponto de parada ativo" if self.parada else "F9 para marcar uma parada"
+            )
         self.setObjectName("card")
         self.ativo = atual
         self.numero = f"{indice + 1:02}"
@@ -148,7 +156,7 @@ class Cartao(Origem, Destino, QFrame):
             self.detalhe += f"  ·  {sum(1 for _ in iterar([p])) - 1} dentro"
         self.seta = b = QToolButton(self)
         b.setFixedSize(24, 26)
-        b.move(46 + 22 * len(self.trilhos), 14)
+        b.move(61 + 22 * len(self.trilhos), 9)
         b.setStyleSheet(
             "QToolButton{background:transparent;border:0;border-radius:5px;color:#46464C;} QToolButton:hover{background:#F3D8DC;color:#B7101E;}"
         )
@@ -169,65 +177,66 @@ class Cartao(Origem, Destino, QFrame):
         p = QPainter(self)
         w, h = self.width(), self.height()
         p.setRenderHint(QPainter.Antialiasing)
-        x = 40 + 22 * len(self.trilhos)
+        x = 90 + 22 * len(self.trilhos)
         realce = self.ativo or self.underMouse() or self.hasFocus()
-        cor = "#D51A2B" if self.ativo else "#BBBEC6" if realce else "#DEDFE4"
-        p.setPen(QPen(QColor(cor), 1.4 if self.ativo else 1))
-        p.setBrush(QColor("#FFF8F8" if self.ativo else "#FFFFFF"))
-        p.drawRoundedRect(QRectF(x + 0.5, 3.5, w - x - 2, h - 7), 8, 8)
+        p.fillRect(
+            self.rect(),
+            QColor("#ECEEF1" if self.ativo else "#F5F6F7" if realce else "white"),
+        )
+        p.fillRect(0, 0, 55, h, QColor("#E6E8EB" if self.ativo else "#F6F7F8"))
+        if self.ativo:
+            p.fillRect(55, 0, 3, h, QColor("#CC1424"))
         self.guias(p)
+        if self.parada or (self.underMouse() and self.executavel):
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor("#CC1424" if self.parada else "#E9B4B8"))
+            p.drawEllipse(QRectF(7, h / 2 - 5, 10, 10))
         fonte = p.font()
         alinhamento = Qt.AlignLeft | Qt.AlignVCenter
         fonte.setPixelSize(12)
         fonte.setWeight(fonte.Weight.Medium)
         p.setFont(fonte)
-        p.setPen(QColor("#C81826" if self.ativo else "#81838D"))
+        p.setPen(QColor("#292A2E" if self.ativo else "#72757F"))
         if (
             self.editor.problema is not None
             and self.editor.posicoes.get(id(self.editor.problema))
             == int(self.numero) - 1
         ):
-            p.setBrush(QColor("#BE1423"))
-            p.setPen(Qt.NoPen)
-            p.drawRoundedRect(QRectF(1, 15, 28, 25), 6, 6)
-            p.setPen(QColor("#FFFFFF"))
-        p.drawText(0, 0, 30, h, Qt.AlignCenter, self.numero)
-        x += 32 if hasattr(self, "seta") else 15
+            p.fillRect(20, 10, 33, h - 20, QColor("#BE1423"))
+            p.setPen(QColor("white"))
+        p.drawText(20, 0, 33, h, Qt.AlignCenter, self.numero)
         fim = w - 40
-        espaco = fim - x
+        espaco = max(0, fim - x)
         estreito = espaco < 380
         fonte.setPixelSize(13 if estreito else 14)
-        fonte.setWeight(fonte.Weight.DemiBold)
+        fonte.setWeight(
+            fonte.Weight.DemiBold
+            if self.ativo or hasattr(self, "seta")
+            else fonte.Weight.Medium
+        )
         p.setFont(fonte)
-        p.setPen(QColor("#AC1320" if self.ativo else "#22232A"))
-        larg = max(0, espaco if estreito else int(espaco * 0.51))
+        p.setPen(QColor("#18191E"))
+        larg = espaco if estreito else int(espaco * 0.52)
         t = p.fontMetrics().elidedText(self.titulo, Qt.ElideRight, larg)
-        p.drawText(x, 7 if estreito else 0, larg, 20 if estreito else h, alinhamento, t)
-        inicio = x if estreito else x + p.fontMetrics().horizontalAdvance(t) + 15
-        fonte.setPixelSize(12)
+        p.drawText(x, 2 if estreito else 0, larg, 20 if estreito else h, alinhamento, t)
+        inicio = (
+            x if estreito else max(312, x + p.fontMetrics().horizontalAdvance(t) + 18)
+        )
+        fonte.setPixelSize(12 if estreito else 13)
         fonte.setWeight(fonte.Weight.Normal)
         p.setFont(fonte)
-        larg = max(0, fim - inicio - (0 if estreito else 16))
+        larg = max(0, fim - inicio)
         detalhe = p.fontMetrics().elidedText(self.detalhe, Qt.ElideRight, larg)
-        if not estreito and detalhe:
-            p.setPen(Qt.NoPen)
-            p.setBrush(QColor("#FBE5E7" if self.ativo else "#F2F3F6"))
-            p.drawRoundedRect(
-                QRectF(inicio, 16, p.fontMetrics().horizontalAdvance(detalhe) + 16, 23),
-                5,
-                5,
-            )
-            inicio += 8
-        p.setPen(QColor("#8E2831" if self.ativo else "#565965"))
+        p.setPen(QColor("#9E2631" if "{{" in detalhe else "#5B5F68"))
         self.valor_rect = QRectF(
             inicio,
-            26 if estreito else 12,
+            21 if estreito else 7,
             p.fontMetrics().horizontalAdvance(detalhe),
             20 if estreito else 30,
         )
         p.drawText(
             inicio,
-            26 if estreito else 0,
+            21 if estreito else 0,
             larg,
             20 if estreito else h,
             alinhamento,
@@ -241,7 +250,10 @@ class Cartao(Origem, Destino, QFrame):
 
     def mouseReleaseEvent(self, e):
         if e.button() == Qt.LeftButton and not getattr(self, "arrastando", False):
-            if e.position().x() > self.width() - 39:
+            if e.position().x() < 22 and self.executavel:
+                self.editor.bloco, self.editor.i = self.bloco, self.indice
+                self.editor.alternar_parada()
+            elif e.position().x() > self.width() - 39:
                 self.editor.inserir_rapido(self.bloco, self.indice + 1, self)
             else:
                 editar_valor = (
@@ -262,7 +274,7 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Unisul RPA 0.11[*]  •  Estúdio de automação")
+        self.setWindowTitle("Unisul RPA 0.12[*]  •  Estúdio de automação")
         self.copia_passo = None
         self.setWindowIcon(icone("logo"))
         geo = QApplication.primaryScreen().availableGeometry()
@@ -275,14 +287,14 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
         self.form = None
         raiz, layout = box(gap=0)
         self.setCentralWidget(raiz)
-        topo, barra = box(True, (18, 11, 20, 11), 4, "top")
+        topo, barra = box(True, (14, 8, 14, 8), 3, "top")
         brand = label("")
-        brand.setPixmap(icone("logo").pixmap(36, 36))
+        brand.setPixmap(icone("logo").pixmap(30, 30))
         barra.addWidget(brand)
         barra.addSpacing(3)
         barra.addWidget(label("UNISUL", "brand"))
         barra.addWidget(label("RPA", "rpa"))
-        barra.addSpacing(19)
+        barra.addSpacing(12)
         barra.addWidget(divisoria(True))
         barra.addSpacing(9)
         for texto, fn, atalho in [
@@ -312,8 +324,19 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
         self.demo.setToolTip("Abre o formulário local e limita a automação a ele.")
         self.demo.clicked.connect(self.trocar_demo)
         barra.addWidget(self.demo)
-        barra.addSpacing(16)
+        barra.addSpacing(9)
+        self.depurar = botao("Depurar", None, lambda: self.executar(True))
+        barra.addWidget(self.depurar)
+        barra.addSpacing(3)
+        QShortcut("F5", self, activated=lambda: self.executar(True)).setAutoRepeat(
+            False
+        )
+        QShortcut(
+            "F10", self, activated=lambda: self.executar(True, True)
+        ).setAutoRepeat(False)
+        QShortcut("F9", self, activated=self.alternar_parada).setAutoRepeat(False)
         self.run = botao("Executar", "run", self.executar, "primary")
+        self.run.setToolTip("Executar sem pausas")
         barra.addWidget(self.run)
         layout.addWidget(topo)
         self.vertical = QSplitter(Qt.Vertical)
@@ -322,14 +345,14 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
         self.vertical.addWidget(main)
         self.vertical.setCollapsible(0, False)
         main.setChildrenCollapsible(False)
-        main.setHandleWidth(4)
-        self.vertical.setHandleWidth(4)
+        main.setHandleWidth(1)
+        self.vertical.setHandleWidth(1)
         self.montar_navegacao(rolagem)
         main.addWidget(self.navegacao)
-        centro, self.meio = box(False, (22, 15, 18, 0), 12, "central")
+        centro, self.meio = box(False, 0, 0, "central")
         centro.setMinimumWidth(337)
         main.addWidget(centro)
-        titulo, linha = box(True, gap=5)
+        titulo, linha = box(True, (13, 8, 10, 8), gap=5)
         self.nome = QLineEdit()
         self.nome.setMaxLength(80)
         self.nome.setObjectName("name")
@@ -361,6 +384,7 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
                         self.bloco, self.i + 1 if self.i >= 0 else len(self.bloco)
                     ),
                 ),
+                ("Remover todos os pontos de parada", self.limpar_paradas),
                 ("Restaurar painéis", self.restaurar_paineis),
             ],
             "Organizar painéis",
@@ -369,6 +393,7 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
         self.layout_menu.setObjectName("tool")
         linha.addWidget(self.layout_menu)
         self.meio.addWidget(titulo)
+        self.meio.addWidget(divisoria())
         self.lista = rolagem()
         self.meio.addWidget(self.lista, 1)
         self.direita = rolagem()
@@ -400,10 +425,9 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
         if not hasattr(self, "contagem"):
             return
         compacto = self.width() < 1080
-        self.demo.setText("Modo de teste" if compacto else "Usar formulário de teste")
+        self.demo.setText("Teste" if compacto else "Usar formulário de teste")
         self.contagem.setVisible(not compacto)
         self.nome.setStyleSheet("QLineEdit#name {font-size:18px}" if compacto else "")
-        self.meio.setContentsMargins(*((12, 12, 9, 0) if compacto else (23, 18, 19, 0)))
 
     def aviso(self, texto):
         m = QMessageBox(self)
@@ -1228,7 +1252,9 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
 
         self.preparar(iniciar)
 
-    def executar(self):
+    def executar(self, depurar=False, primeiro=False):
+        if self.ocupado:
+            return
         dados = self.dados if self.todos or por_linha(self.passos) else self.dados[:1]
         dados = dados or [{}]
         plano = list(iterar(self.passos))
@@ -1291,19 +1317,37 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
                     else:
                         vezes = "1×" if passo["uma_vez"] else "a cada passagem"
                         msg += f"\nPasso {indice} • {vezes} • {passo['caminho']}\n"
-            if not self.confirmar("Executar na área de trabalho", msg):
+            if depurar:
+                msg = (
+                    "A depuração executa ações reais e mostra os dados da linha nas pausas.\n\n"
+                    + msg
+                )
+            if not self.confirmar(
+                "Depurar na área de trabalho"
+                if depurar
+                else "Executar na área de trabalho",
+                msg,
+            ):
                 return
 
         def iniciar(passos):
             self.job = Execucao(
                 passos, dados, self.form.proteger if self.form else None, lote=lote
             )
+            self.painel_debug = None
+            if depurar:
+                self.job.depurar(paradas(self.passos), primeiro)
+                self.painel_debug = Depurador(self, self.job)
             self.job.fim.connect(self.terminar)
             self.job.iniciar(0.45 if self.form else 3)
 
         self.preparar(iniciar)
 
     def terminar(self, ok, msg):
+        if getattr(self, "painel_debug", None):
+            self.painel_debug.hide()
+            self.painel_debug.deleteLater()
+            self.painel_debug = None
         registros = None
         if self.form:
             registros = self.form.registros

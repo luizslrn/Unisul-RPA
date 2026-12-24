@@ -23,6 +23,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 23/12/2026 | [Unisul RPA 0.9.1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.9.1) | Verificação de controles encobertos antes do clique | [Comparar com v0.9](https://github.com/luizslrn/Unisul-RPA/compare/v0.9...v0.9.1) |
 | 23/12/2026 | [Unisul RPA 0.10](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.10) | Aguardar Elemento com dois ramos e imagem de reserva | [Comparar com v0.9.1](https://github.com/luizslrn/Unisul-RPA/compare/v0.9.1...v0.10) |
 | 24/12/2026 | [Unisul RPA 0.11](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.11) | Nova interface de edição e navegação pelos passos | [Comparar com v0.10](https://github.com/luizslrn/Unisul-RPA/compare/v0.10...v0.11) |
+| 24/12/2026 | [Unisul RPA 0.12](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.12) | Depuração passo a passo e editor compacto | [Comparar com v0.11](https://github.com/luizslrn/Unisul-RPA/compare/v0.11...v0.12) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 
@@ -165,3 +166,11 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - Painéis ajustáveis, opções avançadas recolhíveis e prévia da imagem no Clique visual.
 - Desfazer e refazer até 40 edições na sessão. As abas inferiores permitem consultar variáveis, histórico e a primeira pendência da validação.
 - Inclui duas capturas reais do editor e o ensaio `teste_estudio.py`. Testado em Linux X11. A verificação nativa no Windows continua pendente.
+
+## Unisul RPA 0.12 — Depuração passo a passo
+
+- O editor mostra as ações em linhas numeradas com guias de recuo. O ponto vermelho na margem indica uma parada. Clique na margem ou use F9 para alternar a marca.
+- Depurar (F5) e Próximo (F10) permitem percorrer decisões e repetições. Executar ignora as marcas. Os pontos são salvos como preferências do editor no JSON.
+- O painel destaca a próxima ação e mostra os valores da planilha, das variáveis do fluxo e do laço a cada pausa.
+- O painel se oculta ao retomar e o robô verifica a janela de destino. A pausa de confirmação de uma NF-e precede as verificações finais.
+- Inclui duas capturas da interface, testes do motor e ensaio de depuração no Linux X11. O teste nativo em Windows continua pendente.
