@@ -172,6 +172,7 @@ class Depurador(QDialog):
         )
         self.dados.clear()
         for nome, (valor, origem) in valores(escopos).items():
+            valor = str(valor)
             reg = QTreeWidgetItem(self.dados, [nome, valor, origem])
             reg.setToolTip(0, nome)
             reg.setToolTip(1, valor)

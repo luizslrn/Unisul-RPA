@@ -1,0 +1,196 @@
+"""Esquema único das ações adicionadas na prévia."""
+
+from copy import deepcopy
+from unisul.motor.expressoes import TIPOS
+
+# Valores possíveis ficam na ordem em que aparecem no inspetor.
+ACOES = {
+    "element": (
+        "Definir elemento",
+        dict(nome="campo", origem=["Desktop", "Área OCR", "CSS", "XPath"], seletor=""),
+    ),
+    "get_text": (
+        "Obter texto",
+        dict(
+            ref="",
+            leitura=["Automática", "Valor", "Nome", "OCR"],
+            aparar=True,
+            formato=TIPOS,
+            nome="texto_lido",
+        ),
+    ),
+    "attribute": ("Obter atributo", dict(ref="", atributo="name", nome="atributo")),
+    "check_value": ("Verificar valor", dict(ref="", texto="", limite=5000)),
+    "choose": ("Selecionar opção", dict(ref="", texto="")),
+    "hover": ("Passar o mouse", dict(ref="")),
+    "drag": ("Arrastar e soltar", dict(ref="", destino_ref="")),
+    "table": ("Extrair tabela web", dict(ref="", nome="tabela")),
+    "scope": (
+        "Usar janela",
+        dict(texto="", caminho="", maximizar=False, fechar=False, limite=10000),
+    ),
+    "browser": (
+        "Usar navegador",
+        dict(url="", motor=["Chromium", "Firefox"], limite=15000),
+    ),
+    "expression": (
+        "Calcular expressão",
+        dict(nome="resultado", formula="", formato=TIPOS),
+    ),
+    "while": ("Enquanto", dict(formula="", maximo=100)),
+    "do_until": ("Repetir até", dict(formula="", maximo=100)),
+    "switch": ("Escolher caso", dict(texto="", caso1="sim", caso2="não")),
+    "subflow": ("Subfluxo", dict(titulo="Rotina", isolado=False)),
+    "message": ("Exibir mensagem", dict(texto="")),
+    "input": ("Solicitar entrada", dict(texto="", nome="resposta")),
+    "file_exists": ("Verificar arquivo", dict(caminho="", nome="existe")),
+    "list_files": ("Listar arquivos", dict(caminho=".", sufixo="", nome="arquivos")),
+    "copy_file": ("Copiar arquivo", dict(caminho="", destino="")),
+    "move_file": ("Mover arquivo", dict(caminho="", destino="")),
+    "rename_file": ("Renomear arquivo", dict(caminho="", destino="")),
+    "xml": ("Ler XML", dict(caminho="", tag="", nome="valor_xml")),
+    "pdf": ("Ler PDF", dict(caminho="", nome="texto_pdf")),
+    "http": ("Consultar API", dict(url="", json=True, nome="resposta")),
+}
+BLOCOS = {k: ("passos",) for k in ("scope", "browser", "subflow", "while", "do_until")}
+BLOCOS["switch"] = ("primeiro", "segundo", "padrao")
+OPCIONAIS = {
+    "fill": dict(
+        ref="",
+        clicar=True,
+        entrada=["Colar", "Digitar", "Definir valor web"],
+        final=["Nenhuma", "Tab", "Enter"],
+        conferir=False,
+        limite=5000,
+        tentativas=0,
+    ),
+    "smart": dict(ref=""),
+}
+for _t in ("smart", "ocr", "click", "fill"):
+    OPCIONAIS.setdefault(_t, {}).update(
+        depois=["Nenhuma", "Aparecer", "Desaparecer", "Valor igual", "Mudar valor"],
+        verificar_ref="",
+        esperado="",
+        prazo=5000,
+    )
+
+
+def padrao(v):
+    return v[0] if isinstance(v, list) else deepcopy(v)
+
+
+def modelo(t):
+    p = dict(tipo=t)
+    if t == "element":
+        from unisul.sistema.inteligente import novo_alvo
+
+        p.update(novo_alvo(), tipo=t)
+    p.update({k: padrao(v) for k, v in ACOES[t][1].items()})
+    p.update({k: [] for k in BLOCOS.get(t, ())})
+    return p
+
+
+def campos(t):
+    return ACOES[t][1] if t in ACOES else OPCIONAIS.get(t, {})
+
+
+def validar_campos(p, completo, erro):
+    t = p["tipo"]
+    for k, v in campos(t).items():
+        if k not in p:
+            continue
+        x = p[k]
+        if (
+            type(x) != type(padrao(v))
+            or (isinstance(v, list) and x not in v)
+            or (isinstance(x, str) and len(x) > 4096)
+        ):
+            erro("Configuração inválida • " + k)
+        if type(x) == int and not (
+            0 <= x <= 3 if k == "tentativas" else 1 <= x <= 600000
+        ):
+            erro("Número fora do limite • " + k)
+        if (
+            completo
+            and t in ACOES
+            and k not in ("sufixo", "seletor")
+            and isinstance(x, str)
+            and not x.strip()
+            and not (
+                k == "caminho" and t == "scope" or k == "texto" and t == "check_value"
+            )
+        ):
+            erro("Preencha • " + k)
+    if t == "element":
+        from unisul.sistema.inteligente import validar_alvo
+
+        validar_alvo(p, completo and p["origem"] == "Desktop")
+        if completo and (
+            (p["origem"] == "Área OCR" and not p["area"])
+            or (p["origem"] in ("CSS", "XPath") and not p["seletor"].strip())
+        ):
+            erro("Indique a área ou o seletor do elemento.")
+    if not completo:
+        return
+    if t in BLOCOS and t != "switch" and not p["passos"]:
+        erro("Adicione ações ao bloco.")
+    if p.get("depois", "Nenhuma") != "Nenhuma" and not p.get("verificar_ref"):
+        erro("Escolha um elemento para a conferência.")
+    if t == "fill":
+        if (p.get("conferir") or p.get("entrada") == "Definir valor web") and not p.get(
+            "ref"
+        ):
+            erro("Escolha um elemento.")
+        if p.get("tentativas") and not (p.get("conferir") and p["substituir"]):
+            erro("Para repetir, habilite substituir e conferir.")
+    if t == "smart" and p.get("ref") and p.get("busca"):
+        erro("Desative a rolagem ao usar uma referência.")
+
+
+def validar_contexto(passos, elementos, ambiente=None):
+    """Bloqueia combinações inválidas antes de abrir aplicativos ou escrever."""
+    from unisul.motor.logica import RAMOS
+    from unisul.sistema.aplicativo import executavel
+
+    for p in passos:
+        tipo = p["tipo"]
+        if ambiente and tipo in ("scope", "browser", "window", "app"):
+            raise ValueError(
+                "Não troque de janela ou navegador dentro de outro bloco de aplicativo."
+            )
+        if tipo == "scope" and p["caminho"]:
+            executavel(p["caminho"])
+        if ambiente == "browser" and (
+            tipo in ("click", "ocr", "scroll", "key", "select", "exists", "until")
+            or (tipo in ("fill", "smart") and not p.get("ref"))
+            or (tipo == "wait_element" and not p["target"].get("ref"))
+        ):
+            raise ValueError("Dentro de Usar navegador, use alvos CSS ou XPath.")
+        for k in ("ref", "verificar_ref", "destino_ref"):
+            if k == "verificar_ref" and p.get("depois", "Nenhuma") == "Nenhuma":
+                continue
+            ref = p.get("target", p).get(k)
+            if not ref or "{{" in ref:
+                continue
+            if ref not in elementos:
+                raise ValueError("Elemento não definido • " + ref)
+            origem = elementos[ref]["origem"]
+            if (origem in ("CSS", "XPath")) != (ambiente == "browser"):
+                raise ValueError(
+                    f"Confira o ambiente de {ref}. Use CSS ou XPath dentro de Usar navegador e Desktop fora dele."
+                )
+            if tipo in ("choose", "table") and origem not in ("CSS", "XPath"):
+                raise ValueError("Escolha um elemento web.")
+            if (
+                origem == "Área OCR"
+                and tipo not in ("get_text", "check_value")
+                and not (
+                    k == "verificar_ref"
+                    and p.get("depois") in ("Valor igual", "Mudar valor")
+                )
+            ):
+                raise ValueError("Use uma área OCR apenas para leitura.")
+        for ramo in RAMOS.get(tipo, ()):
+            validar_contexto(
+                p[ramo], elementos, tipo if tipo in ("scope", "browser") else ambiente
+            )

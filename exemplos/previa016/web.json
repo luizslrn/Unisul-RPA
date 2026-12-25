@@ -1,0 +1,230 @@
+{
+  "nome": "Conferência de pedidos",
+  "versao": 2,
+  "passos": [
+    {
+      "tipo": "element",
+      "perfil": "Elemento",
+      "aplicativo": "",
+      "papel": "",
+      "identificador": "",
+      "texto": "",
+      "aproximar": false,
+      "ancora": "",
+      "lado": "À esquerda",
+      "area": null,
+      "imagem": null,
+      "dx": 0,
+      "dy": 0,
+      "modo": 0,
+      "nome": "total",
+      "origem": "CSS",
+      "seletor": "#total"
+    },
+    {
+      "tipo": "element",
+      "perfil": "Elemento",
+      "aplicativo": "",
+      "papel": "",
+      "identificador": "",
+      "texto": "",
+      "aproximar": false,
+      "ancora": "",
+      "lado": "À esquerda",
+      "area": null,
+      "imagem": null,
+      "dx": 0,
+      "dy": 0,
+      "modo": 0,
+      "nome": "filial",
+      "origem": "CSS",
+      "seletor": "#filial"
+    },
+    {
+      "tipo": "element",
+      "perfil": "Elemento",
+      "aplicativo": "",
+      "papel": "",
+      "identificador": "",
+      "texto": "",
+      "aproximar": false,
+      "ancora": "",
+      "lado": "À esquerda",
+      "area": null,
+      "imagem": null,
+      "dx": 0,
+      "dy": 0,
+      "modo": 0,
+      "nome": "pedidos",
+      "origem": "CSS",
+      "seletor": "#pedidos"
+    },
+    {
+      "tipo": "element",
+      "perfil": "Elemento",
+      "aplicativo": "",
+      "papel": "",
+      "identificador": "",
+      "texto": "",
+      "aproximar": false,
+      "ancora": "",
+      "lado": "À esquerda",
+      "area": null,
+      "imagem": null,
+      "dx": 0,
+      "dy": 0,
+      "modo": 0,
+      "nome": "resultado",
+      "origem": "CSS",
+      "seletor": "#resultado"
+    },
+    {
+      "tipo": "element",
+      "perfil": "Elemento",
+      "aplicativo": "",
+      "papel": "",
+      "identificador": "",
+      "texto": "",
+      "aproximar": false,
+      "ancora": "",
+      "lado": "À esquerda",
+      "area": null,
+      "imagem": null,
+      "dx": 0,
+      "dy": 0,
+      "modo": 0,
+      "nome": "salvar",
+      "origem": "XPath",
+      "seletor": "//button[@id='salvar']"
+    },
+    {
+      "tipo": "browser",
+      "url": "http://127.0.0.1:8765/formulario.html",
+      "motor": "Firefox",
+      "limite": 15000,
+      "passos": [
+        {
+          "tipo": "fill",
+          "texto": "125,40",
+          "ponto": null,
+          "area": null,
+          "tecla": "Tab",
+          "modo": 0,
+          "substituir": true,
+          "segundos": 1,
+          "dx": 0,
+          "dy": 0,
+          "ref": "total",
+          "entrada": "Definir valor web",
+          "conferir": true,
+          "id": "step_7",
+          "next": "step_8"
+        },
+        {
+          "tipo": "check_value",
+          "ref": "total",
+          "texto": "125,40",
+          "limite": 5000,
+          "id": "step_8",
+          "next": "step_9"
+        },
+        {
+          "tipo": "get_text",
+          "ref": "total",
+          "leitura": "Automática",
+          "aparar": true,
+          "formato": "Decimal",
+          "nome": "valor",
+          "id": "step_9",
+          "next": "step_10"
+        },
+        {
+          "tipo": "choose",
+          "ref": "filial",
+          "texto": "Sul",
+          "id": "step_10",
+          "next": "step_11"
+        },
+        {
+          "tipo": "hover",
+          "ref": "salvar",
+          "id": "step_11",
+          "next": "step_12"
+        },
+        {
+          "tipo": "smart",
+          "perfil": "Elemento",
+          "aplicativo": "",
+          "papel": "",
+          "identificador": "",
+          "texto": "",
+          "aproximar": false,
+          "ancora": "",
+          "lado": "À esquerda",
+          "area": null,
+          "imagem": null,
+          "dx": 0,
+          "dy": 0,
+          "modo": 0,
+          "ref": "salvar",
+          "depois": "Aparecer",
+          "verificar_ref": "resultado",
+          "id": "step_12",
+          "next": "step_13"
+        },
+        {
+          "id": "step_13",
+          "action": "wait_element",
+          "target": {
+            "ref": "resultado"
+          },
+          "options": {
+            "condition": "appear",
+            "timeout_ms": 10000,
+            "poll_interval_ms": 200,
+            "require_visible": true,
+            "require_stable": true,
+            "on_timeout": "branch_else"
+          },
+          "next_if_found": "step_14",
+          "next_if_timeout": "step_15"
+        },
+        {
+          "tipo": "get_text",
+          "ref": "resultado",
+          "leitura": "Automática",
+          "aparar": true,
+          "formato": "Automático",
+          "nome": "mensagem",
+          "id": "step_14",
+          "next": "step_16"
+        },
+        {
+          "tipo": "set",
+          "nome": "mensagem",
+          "texto": "Não encontrado",
+          "id": "step_15",
+          "next": "step_16"
+        },
+        {
+          "tipo": "attribute",
+          "ref": "filial",
+          "atributo": "value",
+          "nome": "unidade",
+          "id": "step_16",
+          "next": "step_17"
+        },
+        {
+          "tipo": "table",
+          "ref": "pedidos",
+          "nome": "linhas",
+          "id": "step_17",
+          "next": null
+        }
+      ]
+    }
+  ],
+  "teste": false,
+  "planilha": null,
+  "todos": false
+}

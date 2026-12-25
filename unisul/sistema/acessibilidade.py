@@ -169,7 +169,19 @@ def ler(pid, consulta=None, inspecao=False):
                 atual = pai
             return False
 
-        return {"livre": all(contem(x, y) for x, y in consulta["pontos"])}
+        res = {"livre": all(contem(x, y) for x, y in consulta["pontos"])}
+        if (
+            res["livre"]
+            and consulta.get("ler")
+            and chamar(alvo, "GetRoleName") not in ("password text", "password")
+        ):
+            try:
+                res["valor"] = chamar(
+                    alvo, "GetText", PREFIXO + "Text", GLib.Variant("(ii)", (0, 65536))
+                )
+            except GLib.Error:
+                pass
+        return res
     itens = []
     vistos = set()
     pilha = [(topo, None)]

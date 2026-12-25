@@ -140,6 +140,10 @@ def conferir_ponto(uia, hwnd, pid, consulta):
             ):
                 r = atual.CurrentBoundingRectangle
                 if [r.left, r.top, r.right - r.left, r.bottom - r.top] == alvo["caixa"]:
+                    if consulta.get("ler") and atual.GetCurrentPropertyValue(30043):
+                        consulta["valor"] = str(atual.GetCurrentPropertyValue(30045))[
+                            :65536
+                        ]
                     return bool(atual.CurrentIsEnabled and not atual.CurrentIsOffscreen)
             if papel in (
                 "link",
@@ -166,7 +170,8 @@ def ler(hwnd, pid, consulta=None, estado=False):
     modulo = client.GetModule(str(biblioteca))
     uia = client.CreateObject(modulo.CUIAutomation, interface=modulo.IUIAutomation)
     if consulta:
-        return {"livre": conferir_ponto(uia, hwnd, pid, consulta)}
+        livre = conferir_ponto(uia, hwnd, pid, consulta)
+        return {"livre": livre, "valor": consulta.get("valor") if livre else None}
     app = aplicativo(pid)
     itens = coletar(uia, hwnd, pid, estado)
     if isinstance(itens, dict):

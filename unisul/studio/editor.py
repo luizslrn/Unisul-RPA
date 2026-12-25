@@ -216,6 +216,9 @@ class Cartao(Origem, Destino, QFrame):
             p.fillRect(20, 10, 33, h - 20, QColor("#BE1423"))
             p.setPen(QColor("white"))
         p.drawText(20, 0, 33, h, Qt.AlignCenter, self.numero)
+        situacao = getattr(self.editor, "situacoes", {}).get(int(self.numero))
+        if situacao is not None:
+            p.fillRect(0, 3, 4, h - 6, QColor("#17734C" if situacao else "#BE1423"))
         fim = w - 40
         espaco = max(0, fim - x)
         estreito = espaco < 380
@@ -277,7 +280,12 @@ class Cartao(Origem, Destino, QFrame):
                     self.editor.focar_valor()
 
 
-class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
+from unisul.studio.previa import Previa
+from unisul.motor.catalogo import ACOES as EXTRAS, OPCIONAIS
+from unisul.dados.operacoes import ARQUIVOS
+
+
+class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
     tipo_cartao = Cartao
 
     def substituir_lista(self, area):
@@ -285,7 +293,7 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Unisul RPA 0.15[*]  •  Estúdio de automação")
+        self.setWindowTitle("Unisul RPA 0.16 prévia 1[*]  •  Estúdio de automação")
         self.copia_passo = None
         self.setWindowIcon(icone("logo"))
         geo = QApplication.primaryScreen().availableGeometry()
@@ -406,6 +414,7 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
         self.layout_menu.setIcon(icone("panels"))
         self.layout_menu.setObjectName("tool")
         linha.addWidget(self.layout_menu)
+        self.montar_abas()
         self.meio.addWidget(titulo)
         self.meio.addWidget(divisoria())
         self.lista = rolagem()
@@ -471,10 +480,20 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
         if self.ocupado or not self.continuar():
             e.ignore()
         else:
+            if any(
+                doc and doc[2]["sujo"]
+                for i, doc in enumerate(self.docs)
+                if i != self.indice_doc
+            ) and not self.confirmar(
+                "Outras abas", "Descartar as alterações das outras abas?"
+            ):
+                e.ignore()
+                return
             QApplication.quit()
 
     def definir(self, nome, passos, demo=False, arquivo=None, todos=True):
         dados = ler(arquivo) if arquivo else []
+        self.situacoes = {}
         self.resultados = {}
         self.logs = []
         self.nome.setText(nome)
@@ -486,6 +505,7 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
         self.bloco = passos
         self.i = len(passos) - 1
         self.sujo = False
+        self.rotulo_aba()
         self.setWindowModified(False)
         self.historico_edicao = HistoricoEdicao(self)
         self.abrir_saida(None)
@@ -532,7 +552,9 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
                 except ValueError:
                     arq = str(self.arquivo)
             data = dict(
-                versao=2,
+                versao=3
+                if any(getattr(x, "desativado", False) for x in iterar(self.passos))
+                else 2,
                 nome=self.nome.text(),
                 passos=serializar(self.passos),
                 teste=self.demo.isChecked(),
@@ -546,6 +568,7 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
                 json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
             )
             self.sujo = False
+            self.rotulo_aba()
             self.historico_edicao.grupo = None
             self.setWindowModified(False)
             self.estado.setText("Fluxo salvo")
@@ -561,7 +584,7 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
         try:
             d = json.loads(Path(path).read_text(encoding="utf-8"))
             if (
-                d["versao"] not in (1, 2)
+                d["versao"] not in (1, 2, 3)
                 or type(d["teste"]) != bool
                 or type(d["todos"]) != bool
                 or not isinstance(d["nome"], str)
@@ -868,6 +891,12 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
         self.escolher(0)
 
     def detalhe(self, p):
+        if getattr(p, "desativado", False):
+            return "Desativado  ·  " + resumo(p)
+        if getattr(p, "anotacao", ""):
+            return p.anotacao + "  ·  " + resumo(p)
+        if p.get("ref") and p["tipo"] == "smart":
+            return "Elemento  ·  " + p["ref"]
         if self.demo.isChecked():
             if p["tipo"] == "click" and not p["ponto"]:
                 return "Ponto fixo   ·   Campo Nome (teste)"
@@ -1076,7 +1105,9 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
             l = self.secao_propriedade(
                 principal, "Espera e resultado" if t == "until" else "Resultado"
             )
-        if t in NOVOS:
+        if t in EXTRAS or t in OPCIONAIS:
+            self.painel_extra(principal, p, combo)
+        elif t in NOVOS:
             self.novas_propriedades(l, p, combo)
         if t in ("ocr", "until", "exists", "nfe"):
             l = self.secao_propriedade(
@@ -1120,7 +1151,7 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
                     r.addWidget(w)
                 l.addWidget(a)
 
-        elif t == "smart":
+        elif t == "smart" and not p.get("ref"):
             self.configurar_inteligente(l, p, combo)
         elif t == "click":
             l.addWidget(label(self.detalhe(p), "hint"))
@@ -1143,7 +1174,7 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
             l.addWidget(check)
             l.addWidget(
                 label(
-                    "Use um clique ou Tab antes deste passo para focar o campo. O texto será colado com Ctrl+V.",
+                    "Sem elemento, use um clique ou Tab antes de preencher. Em páginas web, Colar usa o preenchimento do navegador.",
                     "hint",
                     True,
                 )
@@ -1168,7 +1199,7 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
             w.setSuffix(" s")
             w.valueChanged.connect(lambda v: self.atualizar_campo("segundos", v))
             l.addWidget(w)
-        if t in ("smart", "ocr"):
+        if t in ("smart", "ocr") and (not p.get("ref") or p.get("busca")):
             l = self.secao_propriedade(principal, "Espera e rolagem")
             configurar_rolagem(self, l, p, combo)
         principal.addStretch()
@@ -1252,7 +1283,7 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
             self.estado.setText("Verifique o alvo")
             self.aviso(exc)
 
-    def preparar(self, fn):
+    def preparar(self, fn, origem=None):
         self.ocupado = True
         self.hide()
         if self.demo.isChecked():
@@ -1268,7 +1299,7 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
 
         def executar():
             try:
-                passos = copy.deepcopy(self.passos)
+                passos = copy.deepcopy(self.passos if origem is None else origem)
                 if self.form:
                     for p in iterar(passos):
                         if p["tipo"] == "click" and p["ponto"] is None:
@@ -1332,16 +1363,34 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
 
         self.preparar(iniciar)
 
-    def executar(self, depurar=False, primeiro=False):
+    def executar(self, depurar=False, primeiro=False, modo=None):
         if self.ocupado:
             return
-        dados = self.dados if self.todos or por_linha(self.passos) else self.dados[:1]
+        try:
+            origem = self.selecao_execucao(modo)
+        except ValueError as exc:
+            self.aviso(exc)
+            return
+        pasta = None
+        dados = self.dados if self.todos or por_linha(origem) else self.dados[:1]
         dados = dados or [{}]
-        plano = list(iterar(self.passos))
+        plano = list(iterar(origem))
+        especiais = [
+            p for p in plano if p["tipo"] in (*ARQUIVOS, "browser", "http", "scope")
+        ]
+        if especiais and self.demo.isChecked():
+            self.aviso(
+                "Desmarque o formulário de teste para acessar arquivos, janelas ou a rede."
+            )
+            return
+        if any(x["tipo"] in ARQUIVOS for x in especiais):
+            pasta = QFileDialog.getExistingDirectory(self, "Pasta de trabalho do fluxo")
+            if not pasta:
+                return
         apps = [
             (i, p) for i, p in enumerate(plano, 1) if p["tipo"] in ("app", "window")
         ]
-        if por_linha(self.passos) and not self.dados:
+        if por_linha(origem) and not self.dados:
             self.aviso("Importe um CSV ou XLSX para acessar a planilha.")
             return
         lote = None
@@ -1377,7 +1426,7 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
                     raise ValueError(
                         "A planilha mudou. Reimporte o arquivo antes de executar."
                     )
-                base.preparar(self.passos)
+                base.preparar(origem)
             except Exception as exc:
                 self.aviso(str(exc))
                 return
@@ -1389,7 +1438,7 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
             return
         if not self.demo.isChecked():
             try:
-                validar(self.passos)
+                validar(origem)
             except Exception as exc:
                 self.aviso(exc)
                 return
@@ -1431,6 +1480,25 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
                     else:
                         vezes = "1×" if passo["uma_vez"] else "a cada passagem"
                         msg += f"\nPasso {indice} • {vezes} • {passo['caminho']}\n"
+            if especiais:
+                msg += (
+                    "\n\nConfira as operações externas, inclusive os valores das variáveis.\n"
+                    + str(pasta or "")
+                )
+                for x in especiais:
+                    msg += (
+                        "\n"
+                        + NOMES[x["tipo"]]
+                        + " • "
+                        + " ".join(
+                            str(x.get(k, ""))
+                            for k in ("url", "caminho", "destino", "texto")
+                        )
+                    )
+                    if x.get("fechar"):
+                        msg += " • fechar janela"
+            if modo:
+                msg = "Execução parcial, sem variáveis anteriores.\n" + msg
             if depurar:
                 msg = (
                     "A depuração executa ações reais e mostra os dados da linha nas pausas.\n\n"
@@ -1445,21 +1513,25 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
                 return
 
         def iniciar(passos):
+            self.indicar_resultados = not modo and not any(
+                getattr(p, "desativado", False) for p in iterar(self.passos)
+            )
             self.job = Execucao(
                 passos,
                 dados,
                 self.form.proteger if self.form else None,
                 lote=lote,
                 tabela=base,
+                pasta=pasta,
             )
             self.painel_debug = None
             if depurar:
-                self.job.depurar(paradas(self.passos), primeiro)
+                self.job.depurar(paradas(origem), primeiro)
                 self.painel_debug = Depurador(self, self.job)
             self.job.fim.connect(self.terminar)
             self.job.iniciar(0.45 if self.form else 3)
 
-        self.preparar(iniciar)
+        self.preparar(iniciar, origem)
 
     def terminar(self, ok, msg):
         if getattr(self, "painel_debug", None):
@@ -1480,6 +1552,13 @@ class Editor(Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
                 msg += f" • Reimporte a planilha. {exc}"
                 ok = False
         self.logs = self.job.historico + [msg]
+        self.situacoes = (
+            getattr(self.job, "situacoes", {})
+            if getattr(self, "indicar_resultados", False)
+            else {}
+        )
+        for card in self.cards:
+            card.update()
         self.resultados = dict(self.job.variaveis)
         self.voltar()
         if self.aba_saida is not None:

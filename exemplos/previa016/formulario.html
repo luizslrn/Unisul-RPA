@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><title>Unisul • Simulação local</title>
+<style>body{font:17px system-ui;max-width:44rem;margin:10vh auto;color:#19191d}h1{border-top:4px solid #cd1629;padding-top:1rem}input,select,button{padding:.7rem;font:inherit}button{background:#cd1629;color:white;border:0}table{width:100%;text-align:left;border-collapse:collapse;margin-top:2rem}td,th{padding:1rem;border-bottom:1px solid #ddd}</style>
+<h1>Conferência de pedidos</h1>
+<p>Teste local com dados fictícios. As alterações duram até recarregar a página.</p>
+<label>Total <input id="total"></label>
+<select id="filial" aria-label="Filial"><option>Norte</option><option>Sul</option></select>
+<button id="salvar">Registrar</button>
+<p id="resultado" hidden>Registrado</p>
+<table id="pedidos"><thead><tr><th>Filial</th><th>Total</th></tr></thead><tbody></tbody></table>
+<script>
+document.querySelector("button").onclick=()=>{
+ const row=document.querySelector("tbody").insertRow()
+ for(const id of ["filial","total"])row.insertCell().textContent=document.getElementById(id).value
+ document.querySelector("#resultado").hidden=false
+}
+</script></html>

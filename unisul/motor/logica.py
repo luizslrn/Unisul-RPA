@@ -3,7 +3,10 @@
 import re
 from decimal import Decimal, InvalidOperation
 
+from unisul.motor.catalogo import ACOES, BLOCOS, modelo
+
 NOVOS = {
+    **{k: v[0] for k, v in ACOES.items()},
     "read_cell": "Ler célula",
     "write_cell": "Escrever célula",
     "continue": "Próximo item",
@@ -20,6 +23,7 @@ NOVOS = {
     "window": "Controlar janela",
 }
 RAMOS = {
+    **BLOCOS,
     "try": ("tentar", "erro"),
     "wait_element": ("encontrado", "nao_encontrado"),
     "group": ("acoes",),
@@ -28,6 +32,10 @@ RAMOS = {
     "nfe": ("corpo",),
 }
 ROTULOS = {
+    "passos": "Executar",
+    "primeiro": "Caso 1",
+    "segundo": "Caso 2",
+    "padrao": "Padrão",
     "tentar": "Tentar",
     "erro": "Em caso de erro",
     "encontrado": "Encontrado",
@@ -65,6 +73,8 @@ class ControleLaco(Exception):
 
 
 def criar(tipo):
+    if tipo in ACOES:
+        return modelo(tipo)
     return {
         "read_cell": dict(tipo=tipo, modo="celula", alvo="", nome="valor_lido"),
         "write_cell": dict(tipo=tipo, modo="coluna", alvo="", texto="", limpar=False),
@@ -162,6 +172,12 @@ def validar_espera(p, completo, erro):
     ):
         erro("Opções de espera inválidas. Use tempos de 1 a 600000 ms.")
     alvo = p["target"]
+    if (
+        set(alvo) == {"ref"}
+        and isinstance(alvo["ref"], str)
+        and alvo["ref"].isidentifier()
+    ):
+        return
     img = alvo.get("fallback_image", "")
     if (
         set(alvo) - {"win", "linux", "fallback_image"}
@@ -189,6 +205,8 @@ def validar_novo(p, completo, erro):
     t = p["tipo"]
     for k, padrao in criar(t).items():
         v = p[k]
+        if k == "imagem" and t == "element":
+            continue
         if k == "area":
             if v is not None and (
                 type(v) != list

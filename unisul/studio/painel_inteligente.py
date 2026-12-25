@@ -51,6 +51,8 @@ class CliqueEmEdicao(PassoVisual):
     def __init__(self, anterior, metodo):
         tipo = METODOS[metodo]
         super().__init__(novo(tipo))
+        self.desativado = getattr(anterior, "desativado", False)
+        self.anotacao = getattr(anterior, "anotacao", "")
         self.parada = getattr(anterior, "parada", False)
         self.apelido = getattr(anterior, "apelido", "")
         self.rascunhos = dict(getattr(anterior, "rascunhos", {}))

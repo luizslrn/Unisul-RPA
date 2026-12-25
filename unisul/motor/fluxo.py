@@ -4,6 +4,7 @@ import csv
 from codecs import BOM_UTF8, BOM_UTF16_LE, BOM_UTF16_BE
 from pathlib import Path
 
+from unisul.motor.catalogo import OPCIONAIS, validar_campos, validar_contexto
 from unisul.motor.contrato import desserializar
 from unisul.sistema.aplicativo import executavel
 from unisul.sistema.inteligente import novo_alvo, validar_alvo
@@ -81,6 +82,13 @@ def validar(passos, completo=True):
     passos = desserializar(passos)
     _validar(passos, completo, 0, "", [0])
     if completo:
+        elementos = {}
+        for a in iterar(passos):
+            if a["tipo"] == "element":
+                if a["nome"] in elementos:
+                    raise ValueError("Elemento duplicado • " + a["nome"])
+                elementos[a["nome"]] = a
+        validar_contexto(passos, elementos)
         notas = [p for p in iterar(passos) if p["tipo"] == "nfe"]
         if notas:
             if any(p["tipo"] in CELULAS for p in iterar(passos)):
@@ -136,6 +144,7 @@ def _validar(passos, completo, nivel, prefixo, total, laco=False, linha=False):
             or p.get("tipo") not in NOMES
             or (
                 set(p)
+                - set(OPCIONAIS.get(p["tipo"], {}))
                 - (
                     {"busca"}
                     if p["tipo"] in ("smart", "ocr")
@@ -150,6 +159,7 @@ def _validar(passos, completo, nivel, prefixo, total, laco=False, linha=False):
         ):
             erro("Formato inválido.")
         try:
+            validar_campos(p, completo, erro)
             if p["tipo"] == "scroll":
                 validar_rolagem(p, completo)
                 continue
@@ -159,7 +169,7 @@ def _validar(passos, completo, nivel, prefixo, total, laco=False, linha=False):
             erro(str(exc))
         if p["tipo"] == "smart":
             try:
-                validar_alvo(p, completo)
+                validar_alvo(p, completo and not p.get("ref"))
             except ValueError as exc:
                 erro(str(exc))
             continue
@@ -175,7 +185,7 @@ def _validar(passos, completo, nivel, prefixo, total, laco=False, linha=False):
             ):
                 erro("Use Linha atual dentro de Para cada com fonte de planilha.")
             for ramo in RAMOS.get(p["tipo"], ()):
-                eh_laco = p["tipo"] == "each"
+                eh_laco = p["tipo"] in ("each", "while", "do_until")
                 # Um salto não pode transformar um tratamento com parada em sucesso.
                 bloqueado = ramo == "erro" and not p["continuar"]
                 _validar(
@@ -185,7 +195,7 @@ def _validar(passos, completo, nivel, prefixo, total, laco=False, linha=False):
                     f"{prefixo}{i}.{ramo}.",
                     total,
                     eh_laco or (laco and not bloqueado),
-                    linha or (eh_laco and p["fonte"] == "planilha"),
+                    linha or (eh_laco and p.get("fonte") == "planilha"),
                 )
             if completo and p["tipo"] == "nfe":
                 for interno in iterar(p["corpo"]):

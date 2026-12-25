@@ -1,0 +1,75 @@
+{
+  "nome": "Soma de três valores",
+  "versao": 2,
+  "passos": [
+    {
+      "tipo": "expression",
+      "nome": "valores",
+      "formula": "'[\"10,90\",\"12,30\",\"45,50\"]'",
+      "formato": "Lista"
+    },
+    {
+      "tipo": "expression",
+      "nome": "total",
+      "formula": "0",
+      "formato": "Automático"
+    },
+    {
+      "tipo": "each",
+      "fonte": "lista",
+      "nome": "item",
+      "texto": "{{valores}}",
+      "corpo": [
+        {
+          "tipo": "expression",
+          "nome": "total",
+          "formula": "total + Numero(item)",
+          "formato": "Automático"
+        }
+      ]
+    },
+    {
+      "tipo": "switch",
+      "texto": "{{total}}",
+      "caso1": "68.70",
+      "caso2": "0",
+      "primeiro": [
+        {
+          "tipo": "set",
+          "nome": "status",
+          "texto": "Conferido"
+        }
+      ],
+      "segundo": [
+        {
+          "tipo": "set",
+          "nome": "status",
+          "texto": "Vazio"
+        }
+      ],
+      "padrao": [
+        {
+          "tipo": "set",
+          "nome": "status",
+          "texto": "Revisar"
+        }
+      ]
+    },
+    {
+      "tipo": "subflow",
+      "titulo": "Preparar resumo",
+      "isolado": false,
+      "passos": [
+        {
+          "tipo": "expression",
+          "nome": "resumo",
+          "formula": "Concatenar(status, \" • R$ \", Moeda(total))",
+          "formato": "Automático"
+        }
+      ]
+    }
+  ],
+  "teste": false,
+  "planilha": null,
+  "todos": false
+}

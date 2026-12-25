@@ -1,0 +1,41 @@
+{
+  "nome": "Ler XML local",
+  "versao": 2,
+  "passos": [
+    {
+      "tipo": "file_exists",
+      "caminho": "pedido.xml",
+      "nome": "existe"
+    },
+    {
+      "tipo": "if",
+      "texto": "{{existe}}",
+      "operador": "Igual a",
+      "valor": "True",
+      "entao": [
+        {
+          "tipo": "xml",
+          "caminho": "pedido.xml",
+          "tag": "valor",
+          "nome": "valor"
+        },
+        {
+          "tipo": "expression",
+          "nome": "total",
+          "formula": "Moeda(valor)",
+          "formato": "Automático"
+        }
+      ],
+      "senao": [
+        {
+          "tipo": "set",
+          "nome": "erro",
+          "texto": "Confira a pasta selecionada"
+        }
+      ]
+    }
+  ],
+  "teste": false,
+  "planilha": null,
+  "todos": false
+}

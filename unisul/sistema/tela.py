@@ -240,6 +240,26 @@ class Entrada:
             self.send(self.d, self.x.ButtonRelease, btn)
             self.d.sync()
 
+    def segurar(self, ativo):
+        if sys.platform == "win32":
+            self.api.mouse_event(2 if ativo else 4, 0, 0, 0, 0)
+        else:
+            self.send(self.d, self.x.ButtonPress if ativo else self.x.ButtonRelease, 1)
+            self.d.sync()
+
+    def digitar(self, char):
+        if (
+            char
+            not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 "
+        ):
+            raise ValueError("Para símbolos ou acentos, selecione Colar.")
+        if sys.platform == "win32":
+            codigo = ord(char.upper())
+        else:
+            codigo = self.d.keysym_to_keycode(ord(char.lower()))
+        self.codigos["Caractere"] = codigo
+        self.tecla(("Shift+" if char.isupper() else "") + "Caractere")
+
     def clicar(self, x, y, modo=0):
         self.mover(x, y)
         if sys.platform == "win32":

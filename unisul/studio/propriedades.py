@@ -34,6 +34,26 @@ from unisul.sistema.tela import Entrada
 
 def detalhe_novo(p):
     t = p["tipo"]
+    from unisul.motor.catalogo import ACOES
+
+    if t in ACOES:
+        return (
+            "  ·  ".join(
+                str(p[k])
+                for k in (
+                    "nome",
+                    "origem",
+                    "ref",
+                    "titulo",
+                    "texto",
+                    "caminho",
+                    "url",
+                    "formula",
+                )
+                if p.get(k)
+            )
+            or "Configurar ação"
+        )
     if t in CELULAS:
         alvo = p["alvo"] or "Selecione o destino"
         if p["modo"] == "coluna":
@@ -55,7 +75,8 @@ def detalhe_novo(p):
         alvo = p["target"]
         sel = alvo.get("win" if sys.platform == "win32" else "linux", {})
         nome = (
-            sel.get("name")
+            alvo.get("ref")
+            or sel.get("name")
             or sel.get("automation_id")
             or ("Imagem" if alvo.get("fallback_image") else "Indique o alvo")
         )
@@ -199,81 +220,100 @@ class Propriedades:
         escolha(
             "Condição", "condition", ["Aparecer", "Desaparecer"], ["appear", "vanish"]
         )
-        l.addWidget(botao("Indicar na tela", None, self.indicar_controle, "accent"))
-        sistema = "win" if sys.platform == "win32" else "linux"
-        abas = QTabWidget()
-        for so in (sistema, "linux" if sistema == "win" else "win"):
-            pagina = QWidget()
-            campos = QVBoxLayout(pagina)
-            aba = "Windows" if so == "win" else "Linux"
-            abas.addTab(pagina, aba)
-            for k, titulo in (
-                ("name", "Nome do elemento"),
-                ("control_type" if so == "win" else "role", "Tipo acessível"),
-                ("automation_id", "ID do controle"),
-                ("app", "Aplicativo"),
+        nomes = [""] + [
+            x["nome"] for x in iterar(self.passos) if x["tipo"] == "element"
+        ]
+        ref = p["target"].get("ref", "")
+        if ref not in nomes:
+            nomes.append(ref)
+
+        def vincular(i):
+            if p["target"] and not self.confirmar(
+                "Trocar elemento", "Substituir o seletor atual?"
             ):
-                campos.addWidget(label(titulo, "title"))
-                w = QLineEdit(p["target"].get(so, {}).get(k, ""))
-                w.setMaxLength(512)
-                w.setAccessibleName(aba + " • " + titulo)
-
-                def editar(valor, so=so, k=k):
-                    alvo = dict(p["target"])
-                    seletor = {**alvo.get(so, {}), k: valor}
-                    if any(seletor.values()):
-                        alvo[so] = seletor
-                    else:
-                        alvo.pop(so, None)
-                    self.atualizar_campo("target", alvo)
-
-                w.textEdited.connect(editar)
-                campos.addWidget(w)
-        l.addWidget(abas)
-        dica = "O recorte fica no JSON. Remova-o se contiver dados privados ou se mudar de alvo."
-        if p["target"].get("fallback_image"):
-            imagem = p["target"]["fallback_image"]
-            from unisul.motor.espera import caminho_imagem
-
-            if caminho_imagem(imagem):
-                l.addWidget(label(imagem, "hint", True))
-            else:
-                mini = QPixmap()
-                dados = QByteArray.fromBase64(
-                    imagem.split(",", 1)[-1].encode("ascii", errors="ignore")
-                )
-                if mini.loadFromData(dados):
-                    preview = label("")
-                    preview.setAlignment(Qt.AlignCenter)
-                    preview.setPixmap(
-                        mini.scaled(
-                            min(220, mini.width()),
-                            min(90, mini.height()),
-                            Qt.KeepAspectRatio,
-                            Qt.SmoothTransformation,
-                        )
-                    )
-                    l.addWidget(preview)
-                else:
-                    l.addWidget(label("Confira a imagem de reserva.", "hint", True))
-
-            def remover():
-                self.atualizar_campo(
-                    "target",
-                    {k: v for k, v in p["target"].items() if k != "fallback_image"},
-                )
                 self.propriedades()
+                return
+            self.atualizar_campo("target", {"ref": nomes[i]} if i else {})
+            self.propriedades()
 
-            l.addWidget(botao("Remover imagem de reserva", None, remover))
-            l.addWidget(label(dica, "hint", True))
-        else:
-            l.addWidget(
-                label(
-                    "Indicar na tela salva uma imagem de reserva no fluxo.",
-                    "hint",
-                    True,
+        if len(nomes) > 1:
+            combo("Elemento do projeto", nomes, nomes.index(ref), vincular)
+        if not ref:
+            l.addWidget(botao("Indicar na tela", None, self.indicar_controle, "accent"))
+            sistema = "win" if sys.platform == "win32" else "linux"
+            abas = QTabWidget()
+            for so in (sistema, "linux" if sistema == "win" else "win"):
+                pagina = QWidget()
+                campos = QVBoxLayout(pagina)
+                aba = "Windows" if so == "win" else "Linux"
+                abas.addTab(pagina, aba)
+                for k, titulo in (
+                    ("name", "Nome do elemento"),
+                    ("control_type" if so == "win" else "role", "Tipo acessível"),
+                    ("automation_id", "ID do controle"),
+                    ("app", "Aplicativo"),
+                ):
+                    campos.addWidget(label(titulo, "title"))
+                    w = QLineEdit(p["target"].get(so, {}).get(k, ""))
+                    w.setMaxLength(512)
+                    w.setAccessibleName(aba + " • " + titulo)
+
+                    def editar(valor, so=so, k=k):
+                        alvo = dict(p["target"])
+                        seletor = {**alvo.get(so, {}), k: valor}
+                        if any(seletor.values()):
+                            alvo[so] = seletor
+                        else:
+                            alvo.pop(so, None)
+                        self.atualizar_campo("target", alvo)
+
+                    w.textEdited.connect(editar)
+                    campos.addWidget(w)
+            l.addWidget(abas)
+            dica = "O recorte fica no JSON. Remova-o se contiver dados privados ou se mudar de alvo."
+            if p["target"].get("fallback_image"):
+                imagem = p["target"]["fallback_image"]
+                from unisul.motor.espera import caminho_imagem
+
+                if caminho_imagem(imagem):
+                    l.addWidget(label(imagem, "hint", True))
+                else:
+                    mini = QPixmap()
+                    dados = QByteArray.fromBase64(
+                        imagem.split(",", 1)[-1].encode("ascii", errors="ignore")
+                    )
+                    if mini.loadFromData(dados):
+                        preview = label("")
+                        preview.setAlignment(Qt.AlignCenter)
+                        preview.setPixmap(
+                            mini.scaled(
+                                min(220, mini.width()),
+                                min(90, mini.height()),
+                                Qt.KeepAspectRatio,
+                                Qt.SmoothTransformation,
+                            )
+                        )
+                        l.addWidget(preview)
+                    else:
+                        l.addWidget(label("Confira a imagem de reserva.", "hint", True))
+
+                def remover():
+                    self.atualizar_campo(
+                        "target",
+                        {k: v for k, v in p["target"].items() if k != "fallback_image"},
+                    )
+                    self.propriedades()
+
+                l.addWidget(botao("Remover imagem de reserva", None, remover))
+                l.addWidget(label(dica, "hint", True))
+            else:
+                l.addWidget(
+                    label(
+                        "Indicar na tela salva uma imagem de reserva no fluxo.",
+                        "hint",
+                        True,
+                    )
                 )
-            )
         pai = l
         l = self.secao_propriedade(l, "Tempo e condições")
         for chave, titulo in (

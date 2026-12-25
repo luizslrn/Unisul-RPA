@@ -1,7 +1,6 @@
 """Navegação, inserção e inspeção do fluxo no estúdio."""
 
 import re
-from copy import deepcopy
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QShortcut
 from PySide6.QtWidgets import (
@@ -34,6 +33,33 @@ GRUPOS = (
     ("Lógica", ("group", "if", "try", "each", "continue", "break", "nfe", "set")),
     ("Células", ("read_cell", "write_cell")),
     ("Entrada e tempo", ("fill", "key", "select", "wait")),
+    (
+        "Elementos",
+        (
+            "element",
+            "get_text",
+            "attribute",
+            "check_value",
+            "choose",
+            "hover",
+            "drag",
+            "table",
+        ),
+    ),
+    ("Blocos", ("scope", "browser", "subflow", "while", "do_until", "switch")),
+    ("Dados e interação", ("expression", "input", "message", "http")),
+    (
+        "Arquivos",
+        (
+            "file_exists",
+            "list_files",
+            "copy_file",
+            "move_file",
+            "rename_file",
+            "xml",
+            "pdf",
+        ),
+    ),
 )
 TERMOS = {
     "smart": "clique inteligente clicar em texto clicar no ponto fixo elemento seletor âncora imagem rdp firefox fuzzy estrito ocr automático windows uia",
@@ -207,7 +233,7 @@ class Estudio:
         self.navegacao.setMaximumWidth(440)
         abas, a = box(True, (14, 14, 14, 5), 3)
         self.abas_navegacao = QButtonGroup(self)
-        for i, t in enumerate(("Ações", "Estrutura")):
+        for i, t in enumerate(("Ações", "Estrutura", "Projeto")):
             b = botao(t, None, None, "nav")
             b.setCheckable(True)
             self.abas_navegacao.addButton(b, i)
@@ -237,6 +263,7 @@ class Estudio:
         self.procurar.textChanged.connect(self.atualizar_estrutura)
         col.addWidget(self.arvore)
         self.paginas.addWidget(painel)
+        self.montar_projeto()
         self.abas_navegacao.idClicked.connect(self.paginas.setCurrentIndex)
         self.paginas.currentChanged.connect(self.atualizar_estrutura)
         QShortcut("Ctrl+J", self, activated=self.buscar_passo)
@@ -263,6 +290,7 @@ class Estudio:
     def atualizar_estrutura(self, *_):
         if not hasattr(self, "passos"):
             return
+        self.mostrar_projeto()
         blocos = [fechado(p) for p in iterar(self.passos) if p["tipo"] in RAMOS]
         self.dobrar.setEnabled(bool(blocos))
         self.dobrar.setIcon(icone("expand" if all(blocos) else "collapse"))
@@ -363,7 +391,14 @@ class Estudio:
             w = (
                 tabela(
                     [
-                        {"Variável": k, "Valor": str(v)}
+                        {
+                            "Variável": k,
+                            "Tipo": type(v).__name__,
+                            "Valor": str(v),
+                            "Escopo": "Registro atual"
+                            if not por_linha(self.passos) and self.dados
+                            else "Fluxo",
+                        }
                         for k, v in self.resultados.items()
                     ]
                 )
@@ -395,18 +430,32 @@ class Estudio:
         # Valida a configuração sem acessar o aplicativo nem enviar entradas.
         self.marcar_problema(None)
         try:
-            passos = deepcopy(self.passos)
+            filtrado = any(getattr(x, "desativado", False) for x in iterar(self.passos))
+            passos = self.selecao_execucao(None)
             if self.demo.isChecked():
+                from unisul.dados.operacoes import ARQUIVOS
                 from unisul.sistema.rolagem import ACOES
 
                 for n, p in enumerate(iterar(passos), 1):
                     if p["tipo"] == "click" and p["ponto"] is None:
                         p["ponto"] = [1, 1]
                     if (
-                        p["tipo"] in ("app", "window", "nfe", "scroll")
+                        p["tipo"]
+                        in (
+                            "app",
+                            "window",
+                            "nfe",
+                            "scroll",
+                            "scope",
+                            "browser",
+                            "drag",
+                            "http",
+                            *ARQUIVOS,
+                        )
                         or p.get("busca", {}).get("acao") == ACOES[2]
                     ):
-                        self.marcar_problema(list(iterar(self.passos))[n - 1])
+                        if not filtrado:
+                            self.marcar_problema(list(iterar(self.passos))[n - 1])
                         raise ValueError(
                             f"Passo {n:02} • O formulário de teste não permite esta ação. Desative o modo de teste."
                         )
@@ -423,7 +472,7 @@ class Estudio:
             msg = str(exc)
         area, l = box(True, (6, 0, 6, 0), 12)
         m = re.match(r"Passo ([0-9a-z_.]+) •", msg)
-        if m and self.problema is None:
+        if m and self.problema is None and not filtrado:
             caminho = m[1].split(".")
             b = self.passos
             for n in range(0, len(caminho) - 1, 2):
@@ -439,7 +488,9 @@ class Estudio:
         return area
 
     def marcar_edicao(self):
+        self.situacoes = {}
         self.sujo = True
+        self.rotulo_aba()
         self.setWindowModified(True)
         self.estado.setStyleSheet("")
         self.estado.setText("Alterações não salvas")

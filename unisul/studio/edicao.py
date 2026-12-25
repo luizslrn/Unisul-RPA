@@ -14,6 +14,8 @@ class PassoVisual(dict):
     apelido = ""
     fechado = False
     parada = False
+    anotacao = ""
+    desativado = False
 
 
 def titulo(p):
@@ -51,12 +53,16 @@ def paradas(passos):
 def preferencias(passos):
     return {
         str(n): dict(
+            **({"anotacao": p.anotacao} if getattr(p, "anotacao", "") else {}),
+            **({"desativado": True} if getattr(p, "desativado", False) else {}),
             nome=getattr(p, "apelido", ""),
             fechado=getattr(p, "fechado", False),
             **({"parada": True} if getattr(p, "parada", False) else {}),
         )
         for n, p in enumerate(iterar(passos), 1)
-        if getattr(p, "apelido", "")
+        if getattr(p, "anotacao", "")
+        or getattr(p, "desativado", False)
+        or getattr(p, "apelido", "")
         or getattr(p, "fechado", False)
         or getattr(p, "parada", False)
     }
@@ -74,7 +80,13 @@ def aplicar_preferencias(passos, dados):
         return
     for n, (bloco, i) in enumerate(posicoes(passos), 1):
         item = dados.get(str(n))
-        if not isinstance(item, dict) or bloco[i]["tipo"] == "group":
+        if not isinstance(item, dict):
+            continue
+        if item.get("desativado") is True:
+            editar(bloco, i).desativado = True
+        if isinstance(item.get("anotacao"), str):
+            editar(bloco, i).anotacao = item["anotacao"][:500]
+        if bloco[i]["tipo"] == "group":
             continue
         if item.get("parada") is True:
             editar(bloco, i).parada = True

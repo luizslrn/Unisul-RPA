@@ -277,6 +277,17 @@ class Arvore:
 
         if self.i >= 0:
             p = self.bloco[self.i]
+            item("Anotar passo", lambda: self.opcao_passo(True))
+            item(
+                "Ativar passo"
+                if getattr(p, "desativado", False)
+                else "Desativar passo",
+                lambda: self.opcao_passo(False),
+            )
+            if self.bloco is self.passos:
+                item("Executar somente este passo", lambda: self.executar(modo="um"))
+                item("Executar a partir daqui", lambda: self.executar(modo="resto"))
+            m.addSeparator()
             item("Renomear", self.renomear_passo, "F2")
             if p["tipo"] != "group":
                 item(
@@ -571,7 +582,7 @@ class Arvore:
         p = self.bloco[self.i]
         p[k] = valor
         self.marcado.detalhe = self.detalhe(p)
-        if k == "titulo":
+        if k == "titulo" and p["tipo"] == "group":
             self.marcado.atualizar_titulo(p)
         else:
             self.marcado.setToolTip(self.marcado.detalhe)

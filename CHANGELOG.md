@@ -27,6 +27,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 24/12/2026 | [Unisul RPA 0.13](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.13) | Tratamento de erros, novas tentativas e captura local | [Comparar com v0.12](https://github.com/luizslrn/Unisul-RPA/compare/v0.12...v0.13) |
 | 24/12/2026 | [Unisul RPA 0.14](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.14) | Células, filtros e controles de laço | [Comparar com v0.13](https://github.com/luizslrn/Unisul-RPA/compare/v0.13...v0.14) |
 | 25/12/2026 | [Unisul RPA 0.15](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.15) | Conferência e retomada de NF-e | [Comparar com v0.14](https://github.com/luizslrn/Unisul-RPA/compare/v0.14...v0.15) |
+| 25/12/2026 | [Unisul RPA 0.16 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.16-pre.1) | Elementos compartilhados, navegador e abas | [Comparar com v0.15](https://github.com/luizslrn/Unisul-RPA/compare/v0.15...v0.16-pre.1) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 
@@ -204,3 +205,11 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - **Revisar interrupção** permite registrar uma nota já lançada ou mantê-la na fila após conferência manual no ERP. A decisão é salva localmente e não inicia o robô.
 - Fluxos anteriores continuam com a conferência de XML desativada. A revisão também lê avisos da 0.14, que identificam apenas o ID e o número.
 - Testado em Linux X11 com simulador local. O ensaio cobriu divergência no XML, perda da confirmação por OCR, revisão e retomada sem repetir o ID já lançado. A validação no Windows e no Sankhya real permanece pendente.
+
+## Unisul RPA 0.16 • Prévia 1
+
+- Preenchimento com leitura de retorno e conferência opcional após a ação. O clique de confirmação não é repetido na conferência.
+- Elementos nomeados para desktop e DOM. Novo bloco Usar janela e integração opcional com Playwright para Firefox e Chromium.
+- Extração de texto, atributos e tabelas HTML, operações em arquivos locais, XML, PDF, GET HTTPS, interação e novos blocos de controle.
+- Expressões limitadas, valores tipados, abas com histórico independente, projeto, anotações, desativação e execução parcial.
+- Três exemplos locais e [guia de instalação, validação e limitações](docs/previa-016.md). A 0.15 permanece estável.
