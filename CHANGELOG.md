@@ -27,7 +27,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 24/12/2026 | [Unisul RPA 0.13](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.13) | Tratamento de erros, novas tentativas e captura local | [Comparar com v0.12](https://github.com/luizslrn/Unisul-RPA/compare/v0.12...v0.13) |
 | 24/12/2026 | [Unisul RPA 0.14](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.14) | Células, filtros e controles de laço | [Comparar com v0.13](https://github.com/luizslrn/Unisul-RPA/compare/v0.13...v0.14) |
 | 25/12/2026 | [Unisul RPA 0.15](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.15) | Conferência e retomada de NF-e | [Comparar com v0.14](https://github.com/luizslrn/Unisul-RPA/compare/v0.14...v0.15) |
-| 25/12/2026 | [Unisul RPA 0.16 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.16-pre.1) | Elementos compartilhados, navegador e abas | [Comparar com v0.15](https://github.com/luizslrn/Unisul-RPA/compare/v0.15...v0.16-pre.1) |
+| 25/12/2026 | [Unisul RPA 0.16 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.16-preview.1) | Elementos compartilhados, navegador e abas | [Comparar com v0.15](https://github.com/luizslrn/Unisul-RPA/compare/v0.15...v0.16-preview.1) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 

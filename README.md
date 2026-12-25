@@ -1,6 +1,6 @@
 # Unisul RPA 0.16 • Prévia 1
 
-[Baixar a prévia 0.16](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.16-pre.1/Unisul-RPA-0.16-pre.1.zip) · [Guia da prévia e limites](docs/previa-016.md) · [Exemplos locais](exemplos/previa016)
+[Baixar a prévia 0.16](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.16-pre.1.zip?raw=true) · [Guia da prévia e limites](docs/previa-016.md) · [Exemplos locais](exemplos/previa016)
 
 Para experimentar, extraia em uma pasta nova, abra o Studio e execute **exemplos/previa016/soma.json**. Em Variáveis, confira **Conferido • R$ 68,70**. Para experimentar os seletores CSS e XPath, siga o guia de instalação opcional do Firefox. Mantenha a 0.15 para uso estável.
 
