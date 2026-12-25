@@ -8,3 +8,6 @@ __pycache__/
 *.trilha-pendente.txt
 SIMULACAO-*.xlsx
 *-antes-*.xlsx
+
+*.trilha-pendente.txt.lock
+*.xlsx.revisao-*.txt

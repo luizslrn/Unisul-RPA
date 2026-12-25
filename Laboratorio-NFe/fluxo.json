@@ -1,0 +1,154 @@
+{
+  "versao": 2,
+  "nome": "Laboratório de compras • Importar e confirmar NF-e",
+  "teste": false,
+  "planilha": "notas.xlsx",
+  "todos": false,
+  "passos": [
+    {
+      "tipo": "window",
+      "texto": "Unisul - Laboratorio NF-e 015",
+      "acao": "Ativar",
+      "segundos": 6,
+      "exato": true
+    },
+    {
+      "tipo": "nfe",
+      "texto": "Nota confirmada",
+      "area": [
+        42,
+        108,
+        334,
+        62
+      ],
+      "segundos": 7,
+      "marca": "OK",
+      "corpo": [
+        {
+          "tipo": "fill",
+          "texto": "{{ID}}",
+          "ponto": null,
+          "area": null,
+          "tecla": "Tab",
+          "modo": 0,
+          "substituir": true,
+          "segundos": 1,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "tipo": "key",
+          "texto": "",
+          "ponto": null,
+          "area": null,
+          "tecla": "Tab",
+          "modo": 0,
+          "substituir": true,
+          "segundos": 1,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "tipo": "fill",
+          "texto": "{{NumNota}}",
+          "ponto": null,
+          "area": null,
+          "tecla": "Tab",
+          "modo": 0,
+          "substituir": true,
+          "segundos": 1,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "tipo": "key",
+          "texto": "",
+          "ponto": null,
+          "area": null,
+          "tecla": "Tab",
+          "modo": 0,
+          "substituir": true,
+          "segundos": 1,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "tipo": "fill",
+          "texto": "{{DataValidade}}",
+          "ponto": null,
+          "area": null,
+          "tecla": "Tab",
+          "modo": 0,
+          "substituir": true,
+          "segundos": 1,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "tipo": "key",
+          "texto": "",
+          "ponto": null,
+          "area": null,
+          "tecla": "Tab",
+          "modo": 0,
+          "substituir": true,
+          "segundos": 1,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "tipo": "fill",
+          "texto": "{{ArquivoXML}}",
+          "ponto": null,
+          "area": null,
+          "tecla": "Tab",
+          "modo": 0,
+          "substituir": true,
+          "segundos": 1,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "tipo": "key",
+          "texto": "",
+          "ponto": null,
+          "area": null,
+          "tecla": "Tab",
+          "modo": 0,
+          "substituir": true,
+          "segundos": 1,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "tipo": "fill",
+          "texto": "{{Total}}",
+          "ponto": null,
+          "area": null,
+          "tecla": "Tab",
+          "modo": 0,
+          "substituir": true,
+          "segundos": 1,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "tipo": "key",
+          "texto": "",
+          "ponto": null,
+          "area": null,
+          "tecla": "Enter",
+          "modo": 0,
+          "substituir": true,
+          "segundos": 1,
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "xml": {
+        "coluna": "ArquivoXML",
+        "pasta": "xml"
+      }
+    }
+  ]
+}

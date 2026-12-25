@@ -1,12 +1,47 @@
-# Unisul RPA 0.14
+# Unisul RPA 0.15
 
 Editor visual em português para Linux X11 e Windows. A versão foi exercitada no Linux. O leitor UI Automation foi verificado com respostas simuladas e ainda precisa de validação em uma instalação real do Windows. O Unisul RPA roda na máquina em que você abre o aplicativo. Para controlar janelas do Linux, instale-o dentro da VM Linux.
 
-[Baixar a versão 0.14](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.14.zip?raw=true) · [Histórico de versões](CHANGELOG.md) · [Todas as publicações](https://github.com/luizslrn/Unisul-RPA/releases)
+[Baixar a versão 0.15](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.15.zip?raw=true) · [Histórico de versões](CHANGELOG.md) · [Todas as publicações](https://github.com/luizslrn/Unisul-RPA/releases)
+
+## Laboratório de NF-e
+
+1. Abra **Exemplos → Laboratório de NF-e** e escolha uma pasta local. Cada teste cria uma subpasta nova, com fluxo, planilha e cinco XMLs fictícios. Aceite abrir o simulador em tela cheia.
+2. Volte ao Studio com **Alt+Tab**. No passo **Para cada NF-e**, clique em **Ver notas pendentes**. Confira os IDs 1, 3, 4, 5 e 6. O ID 2 já tem Sim.
+3. Com o Excel e o Calc fechados, deixe **Usar formulário de teste** desligado e clique em **Executar**. O fluxo ativa a janela exclusiva da sessão, envia os campos com Tab e confirma com Enter. Não mexa no teclado ou mouse durante o lote. Para interromper, segure Esc.
+4. Ao terminar, confira o histórico e o painel da central. O total esperado é R$ 5.609,64. A coluna Registro deve conter **OK, Sim, OK, OK, OK, OK**. Uma nova tentativa com a mesma planilha deve informar que não há pendências.
+5. Feche o simulador em **Sair**. Para repetir com dados limpos, abra o exemplo de novo. Guarde a pasta anterior se quiser conferir os lançamentos no arquivo local `confirmacoes.jsonl`.
+
+O laboratório usa Tesseract em português, monitor principal de pelo menos 1200 × 700 e escala de 100%. No Linux, use X11. Os XMLs são simplificados e sem validade fiscal. Mantenha a pasta de modelos `Laboratorio-NFe` original. A sessão criada pelo menu usa um título de janela exclusivo. Para reabri-la, execute o Python do Unisul com `Laboratorio-NFe/simulador.py` e o caminho absoluto da pasta de sessão como argumento. Abra o fluxo da mesma sessão.
+
+### Conferir os XMLs da sua planilha
+
+Em **Para cada NF-e**, ative **Conferir XMLs antes do lote**. Escolha a coluna que contém o caminho ou o nome de arquivo de cada nota. Para uma célula com `101023.xml` e a subpasta `xml` ao lado da planilha, informe `xml` em **Pasta dos XMLs**. Se o arquivo estiver junto do XLSX, deixe a pasta vazia. Um caminho absoluto na célula tem prioridade.
+
+Use **Ver notas pendentes** para verificar o lote sem executar as ações. O Studio confere todas as pendentes antes de abrir a prévia de até 100 linhas e repete a conferência antes de iniciar o robô. Ele compara NumNota com nNF, desconsiderando zeros iniciais, e Total com vNF em centavos. Um XML ausente, inválido, com divergência ou repetido entre pendentes bloqueia o lote. A verificação de duplicidade usa o conteúdo do arquivo e o atributo Id de infNFe quando disponível. A leitura aceita NFe e nfeProc no namespace oficial, até 10 MiB por arquivo e sem DTD.
+
+No campo de seleção de arquivo do ERP, use **{{CaminhoXMLValidado}}** para inserir o caminho completo verificado. O simulador usa **{{ArquivoXML}}** porque procura o nome na sua própria pasta xml. O robô verifica novamente o conteúdo do XML antes de iniciar a nota e antes da ação final. O recurso não consulta a SEFAZ, não valida assinatura fiscal, não confere o conteúdo exibido pelo ERP e não identifica duplicidades fora das linhas pendentes. Use apenas arquivos locais de origem conhecida.
+
+### Revisar uma interrupção
+
+![Decisão sobre a nota interrompida no Studio](docs/imagens/revisao-015.png)
+
+Se o ERP confirmou uma nota e o OCR não leu a mensagem, tentar de novo pode duplicar o lançamento. Consulte a nota diretamente no ERP, resolva eventuais documentos em aberto, feche a planilha e confirme que nenhuma execução continua ativa. Selecione **Para cada NF-e → Revisar interrupção**.
+
+| Situação conferida no ERP | Decisão no Studio |
+| --- | --- |
+| Nota já lançada | Gravar OK ou LANÇADO, conforme a configuração do bloco. Uma cópia da planilha é criada antes da gravação. |
+| Nota não lançada e sem documento em aberto | Manter na fila. O Registro continua vazio. |
+| Registro já preenchido e correto | Preservar o valor existente. |
+| Situação incerta | Cancelar. O bloqueio permanece. |
+
+Marque a declaração de conferência e clique em **Salvar decisão**. A decisão fica em um arquivo local ao lado do XLSX. Confira **Ver notas pendentes** e a janela de destino antes de clicar em **Executar**. O fluxo recomeça pelo início e recalcula a fila pelo Registro. Isso inclui repetir os passos de preparação anteriores ao bloco.
+
+O aviso da 0.15 permite conferir se os dados da linha, exceto Registro, mudaram desde a interrupção. Avisos da 0.14 permitem comparar somente o ID e o número da nota. Se os dados divergirem, preserve o aviso e confira a planilha original. Proteja as cópias e os registros locais, que podem conter dados fiscais.
 
 ## Planilhas e filtros
 
-![Fluxo com filtro de registros vazios e controles do laço](exemplos/planilha-014.png)
+![Fluxo com filtro de registros vazios e controles do laço](docs/imagens/planilha-014.png)
 
 Abra **Exemplos → Planilha e filtros**. O [fluxo de exemplo](exemplos/planilha.json) usa [seis registros fictícios](exemplos/pendentes.csv). Deixe **Usar formulário de teste** ligado e clique em **Ver registros filtrados** no passo 02. Cinco registros ainda têm a coluna Registro vazia. Execute para ver o resultado simulado.
 
@@ -43,7 +78,7 @@ A escrita salva texto em células de registros e colunas existentes. Para apagar
 
 ## Tratar erro
 
-![Editor com os ramos Tentar e Em caso de erro e as opções de repetição e captura](exemplos/tratamento-013.png)
+![Editor com os ramos Tentar e Em caso de erro e as opções de repetição e captura](docs/imagens/tratamento-013.png)
 
 Abra **Exemplos → Tratamento de erros** e mantenha **Usar formulário de teste** ligado. Marque o passo **04** com F9 e pressione F5. O [exemplo](exemplos/tratamento.json) procura o texto “Exportar”, que não existe no formulário. Ele espera 1 segundo, aguarda mais 0,5 segundo e faz uma segunda busca. Durante a pausa, confira se `passo_erro` e `tentativa` valem **2**. Pressione F5. O cadastro fictício recebe o nome “Revisar passo 2”. Veja o motivo na aba **Histórico**.
 
@@ -79,7 +114,7 @@ Se **Aguardar Elemento** estiver configurado para seguir por **Não Encontrado**
 
 ## Editor de fluxos
 
-![Editor com os painéis de ações e propriedades](exemplos/editor-012.png)
+![Editor com os painéis de ações e propriedades](docs/imagens/editor-012.png)
 
 Escolha **Exemplos → Exemplo com decisão** para explorar o editor sem abrir outro programa. Mantenha o formulário de teste ligado. Em janelas estreitas, esse controle se chama **Teste**.
 
@@ -96,7 +131,7 @@ Escolha **Exemplos → Exemplo com decisão** para explorar o editor sem abrir o
 
 ## Depurar um fluxo
 
-![Pausa no passo 06 mostrando os valores da primeira linha e as variáveis do fluxo](exemplos/depuracao-012.png)
+![Pausa no passo 06 mostrando os valores da primeira linha e as variáveis do fluxo](docs/imagens/depuracao-012.png)
 
 Para experimentar, abra **Exemplos → Exemplo com decisão** e deixe **Usar formulário de teste** ligado. Selecione o passo **06 • Preencher campo**, pressione **F9** e depois **F5**. O robô para antes de preencher o nome. Confira se `cliente` e `Nome` têm o mesmo valor. Com **F10**, o nome entra no campo e o robô para antes do Tab. Com **F5**, ele termina o cadastro e volta a parar no passo 06 da próxima linha. Confira a mudança de `indice`, `Nome` e `Cidade`.
 
@@ -177,7 +212,7 @@ A proteção depende do que o aplicativo informa ao Windows UI Automation ou ao 
 
 Use **Rolar mouse** quando souber quantos movimentos da roda precisa enviar. Para achar uma opção que pode mudar de posição, use **Clique → Se não encontrar → Rolar até encontrar**. O robô procura antes de rolar. Se o alvo já estiver visível, ele pode clicar sem mexer na roda.
 
-![Configuração do Clique com rolagem no editor](exemplos/rolagem-09.png)
+![Configuração do Clique com rolagem no editor](docs/imagens/rolagem-09.png)
 
 ### Como selecionar uma opção no fim de uma lista
 
@@ -205,7 +240,7 @@ Abra `exemplos/rolagem.html` no Firefox maximizado e depois `exemplos/rolagem.js
 
 Escolha **Novo** e adicione **Tela e janelas → Clique**. Na coluna **Propriedades**, escolha **Localizar por** e depois o **Tipo de clique** (simples, duplo ou botão direito). Para trocar de método, basta selecionar o passo no fluxo. O cartão mostra o método, o alvo e a âncora, quando definida.
 
-![Ação Clique com o botão Editar e a âncora Beta](exemplos/clique-081.png)
+![Ação Clique com o botão Editar e a âncora Beta](docs/imagens/clique-081.png)
 
 | Localizar por | Quando usar |
 | --- | --- |
@@ -222,7 +257,7 @@ O editor reconhece os três formatos antigos de clique. Os passos da versão 0.8
 1. Extraia o ZIP em uma pasta nova. Execute **iniciar.bat**. O instalador inclui `comtypes` no ambiente Python do Windows. Para uma primeira instalação, confira também a seção [Windows](#windows).
 2. Abra `exemplos/alvos.html` no navegador. Mantenha a página visível no monitor principal, logo atrás do editor. Comece com escala de 100%. Deixe **Usar formulário de teste** desmarcado.
 3. Em **Clique → Elemento**, use **Indicar controle na tela** e selecione **Cadastrar**. Confira o nome, o tipo, o executável e o ID, se disponível. Use **Testar sem clicar** para ver a posição. Ao executar, ative a página durante a contagem de três segundos. O botão deve mudar para **Pronto**.
-4. Para verificar o leitor sem enviar nenhum clique, feche o editor e rode `.\.venv\Scripts\python.exe teste_windows.py` no terminal da pasta extraída. Use `.venv-unisul` se essa for a pasta escolhida pelo inicializador. O teste abre uma janela local com dois botões **Editar**, procura o da linha Beta e confere a correspondência aproximada. Deixe a janela em foco até terminar.
+4. Para verificar o leitor sem enviar nenhum clique, feche o editor e rode `.\.venv\Scripts\python.exe -m testes.graficos.teste_windows` no terminal da pasta extraída. Use `.venv-unisul` se essa for a pasta escolhida pelo inicializador. O teste abre uma janela local com dois botões **Editar**, procura o da linha Beta e confere a correspondência aproximada. Deixe a janela em foco até terminar.
 
 A acessibilidade varia entre aplicativos. Use o editor e o alvo com o mesmo nível de permissão. Ao levar um fluxo do Linux para o Windows, indique o controle novamente se os atributos mudarem. O Firefox pode aparecer como `Firefox` em um sistema e `firefox.exe` no outro. O leitor consulta a janela ativa e ignora controles ocultos e campos identificados como senha. Para acessar uma área de trabalho remota pelo cliente RDP, selecione **Visual (RDP)**.
 
@@ -280,7 +315,7 @@ Para verificar a instalação sem dados reais, importe `exemplos/notas.xlsx`. A 
 
 Em **Exemplos → Atividades**, o fluxo *Cadastro por etapas* usa um formulário local e três contatos fictícios. Deixe **Usar formulário de teste** ligado. Recolha todos os grupos e clique em **Executar** para conferir os três cadastros.
 
-![Atividades com grupos abertos e recolhidos](exemplos/atividades-07.png)
+![Atividades com grupos abertos e recolhidos](docs/imagens/atividades-07.png)
 
 1. Escolha **Lógica → Atividades**. Escreva o **Nome do grupo** em **Propriedades**. Para renomear depois, clique com o botão direito e escolha **Renomear** ou selecione o grupo e pressione **F2**.
 2. Clique em **Adicionar ao grupo** e escolha uma ação. Para mover um passo existente, arraste-o até o centro da linha do grupo. Uma borda vermelha indica que o passo ficará dentro do grupo. As bordas superior e inferior inserem antes e depois. Outra opção é clicar com o botão direito no passo e escolher **Mover para outro bloco**.
@@ -334,7 +369,7 @@ As cópias mantêm os nomes das variáveis, as coordenadas e os caminhos do orig
 3. Clique em **Ver notas pendentes**. Dos oito IDs, entram apenas **1 e 4**. O 2 contém Sim, o 5 contém OK e os outros quatro ainda não têm número de nota.
 4. Escolha **OK** ou **LANÇADO** e clique em **Simular em cópia**. Abra o novo arquivo `SIMULACAO-…xlsx` indicado na mensagem. Apenas G2 e G5 receberam a marca. O original permanece como estava. A simulação testa o filtro e a gravação em uma cópia, sem executar os passos da tela. Mantenha essa cópia separada da base real.
 
-![Bloco Para cada NF-e e opções de teste](exemplos/notas-05.png)
+![Bloco Para cada NF-e e opções de teste](docs/imagens/notas-05.png)
 
 O exemplo contém três variáveis para começar a configurar o fluxo. A mensagem de sucesso, a área do OCR e os cliques dependem da tela do seu ERP. Enquanto faltarem esses dados, **Executar** fica protegido pela validação. Use os dois botões de teste acima.
 
@@ -351,7 +386,7 @@ O exemplo contém três variáveis para começar a configurar o fluxo. A mensage
 
 ### Se o lote parar
 
-O Unisul RPA mantém um aviso `.trilha-pendente.txt` ao lado da planilha enquanto uma nota está em andamento. Se a execução parar, **consulte o ID e a nota no ERP antes de tentar novamente**. Se já foi lançada, preencha Registro manualmente se necessário. Se o lançamento ficou incompleto, resolva o documento em aberto antes de repetir. Depois de conferir, salve e feche o Excel e renomeie o aviso. Execute com a base atualizada. O Unisul RPA não desfaz operações no ERP e não detecta uma mesma nota cadastrada com IDs diferentes. Se alguém alterar a planilha durante a execução, o lote para ao detectar a mudança.
+O Unisul RPA mantém um aviso `.trilha-pendente.txt` enquanto uma nota está em andamento. Em caso de interrupção, consulte a nota no ERP e use [Revisar interrupção](#revisar-uma-interrupção). A execução permanece bloqueada até a conferência.
 
 A demonstração de NF-e foi validada contra uma janela local de teste no Linux X11 com Tesseract e Python 3.12 e 3.15. A instalação no Windows e a tela real do Sankhya ainda precisam de validação.
 
@@ -381,7 +416,7 @@ O fluxo **Cadastro com verificação** vem aberto. Mantenha **Usar formulário d
 4. Quando houver **Para cada** de planilha, o fluxo principal roda uma vez e cada bloco desse tipo percorre as linhas selecionadas quando alcançado. A opção antiga **Repetir por registro** fica desativada para evitar repetição dupla. Variáveis definidas no corpo persistem entre iterações. No modo antigo, cada repetição do fluxo inteiro começa com variáveis vazias.
 5. Arraste uma ação ou bloco para a faixa **Então**, **Senão**, **Repetir** ou **Fluxo principal** para colocar no final. Solte sobre a metade superior ou inferior de uma linha para inserir antes ou depois. Também é possível selecionar uma faixa e clicar na ação ou usar o menu de três pontos do passo. Há suporte para até oito níveis e 500 ações. Um bloco não pode entrar dentro de si mesmo.
 
-**Compatibilidade.** A versão 0.14 abre fluxos JSON do Unisul RPA 0.5 a 0.13 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. As ações de célula, o filtro e os comandos de laço exigem a versão 0.14 ou posterior. O bloco Tratar erro exige a versão 0.13 ou posterior. Fluxos com Aguardar Elemento exigem a versão 0.10 ou posterior. A espera antiga por OCR mantém o tipo `until` e aparece como Aguardar texto (OCR). Para abrir fluxos com rolagem, espera integrada ou os novos atalhos, use a versão 0.9 ou posterior. Para abrir novos fluxos com o método Elemento, use a versão 0.8.1 ou posterior. As versões anteriores à 0.7 não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
+**Compatibilidade.** A versão 0.15 abre fluxos JSON do Unisul RPA 0.5 a 0.14 e das versões 0.1 a 0.4 do Trilha. Os novos arquivos usam a versão 2 do formato. Fluxos com conferência de XML exigem a 0.15 ou posterior. As ações de célula, o filtro e os comandos de laço exigem a versão 0.14 ou posterior. O bloco Tratar erro exige a versão 0.13 ou posterior. Fluxos com Aguardar Elemento exigem a versão 0.10 ou posterior. A espera antiga por OCR mantém o tipo `until` e aparece como Aguardar texto (OCR). Para abrir fluxos com rolagem, espera integrada ou os novos atalhos, use a versão 0.9 ou posterior. Para abrir novos fluxos com o método Elemento, use a versão 0.8.1 ou posterior. As versões anteriores à 0.7 não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
 
 ## Controlar uma janela
 
@@ -397,7 +432,7 @@ Exemplo de ordem para uma aplicação externa — **Usar aplicativo → Controla
 
 ## Usar aplicativo
 
-Extraia a versão 0.14 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
+Extraia a versão 0.15 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
 
 **Para um teste rápido**, clique em **Abrir** e selecione `exemplos/abrir-windows.json` (Bloco de Notas) ou `exemplos/abrir-linux.json` (Mousepad). Os dois exemplos têm apenas o passo de abertura. Confira o caminho, clique em **Executar** e confirme. Se o programa não estiver instalado nesse local, escolha outro executável na sua máquina.
 
@@ -412,7 +447,7 @@ Extraia a versão 0.14 em uma pasta nova para preservar seus fluxos. Abra `inici
 
 O Unisul RPA apresenta os caminhos e a regra de abertura antes de executar. Só confirme programas confiáveis. O OCR procura texto no monitor inteiro e pode encontrar palavras de outra janela. Para verificar o foco, inclua Controlar janela e escolha Ativar com um título exclusivo. Prefira um rótulo exclusivo e teste com dados fictícios. Segurar Esc interrompe o fluxo e deixa o programa aberto.
 
-![Configuração da ação Usar aplicativo](exemplos/aplicativo-05.png)
+![Configuração da ação Usar aplicativo](docs/imagens/aplicativo-05.png)
 
 ## Primeiro teste na VM
 
@@ -443,7 +478,7 @@ Comece com uma janela de teste, sem envios ou alterações importantes. O Unisul
 
 ## Planilhas
 
-Importe um **CSV em UTF-8, Windows-1252 ou UTF-16 com marcador** separado por vírgula, ponto e vírgula ou tabulação, ou a **primeira aba de um XLSX**. Use nomes únicos na primeira linha. Para preservar zeros iniciais, salve os códigos como texto no Excel. Fórmulas usam o último resultado calculado e salvo na planilha. O Unisul RPA não recalcula o arquivo. Apenas o bloco Para cada NF-e grava na planilha durante a execução.
+Importe um **CSV em UTF-8, Windows-1252 ou UTF-16 com marcador** separado por vírgula, ponto e vírgula ou tabulação, ou a **primeira aba de um XLSX**. Use nomes únicos na primeira linha. Para preservar zeros iniciais, salve os códigos como texto no Excel. Fórmulas usam o último resultado calculado e salvo na planilha. O Unisul RPA não recalcula o arquivo. As ações Escrever célula e Para cada NF-e podem gravar na planilha durante a execução.
 
 Clique no nome da planilha para ver até 100 registros. Use **Inserir coluna** ou escreva, por exemplo, `{{Nome}} mora em {{Cidade}}`. Respeite os nomes das colunas. Sem ações de célula ou laços de planilha, **Repetir por registro** executa a sequência inteira para cada linha não vazia. Desmarcado, usa somente a primeira. O editor lê os dados ao importar ou abrir o fluxo. Importe de novo se editar a planilha durante a sessão.
 
@@ -462,26 +497,44 @@ Se a versão anterior falhou com a mensagem `No matching distribution found for 
 - O preenchimento usa Ctrl+V. O Unisul RPA tenta restaurar o texto anterior da área de transferência, mas formatos como imagens podem se perder. Outros aplicativos e gerenciadores de histórico podem ler os dados copiados. Evite senhas e informações sensíveis. Textos fixos e o caminho da planilha são salvos no JSON sem criptografia. Só abra fluxos de confiança.
 - O modo de teste usa o campo Nome como ponto padrão e limita o OCR ao botão Cadastrar quando não há área definida. Escolha **Novo** para automatizar outro aplicativo. A versão atual usa apenas o monitor principal. Não há suporte a Wayland, tela bloqueada ou janelas elevadas do Windows.
 
+## Organização do projeto
+
+Abra o programa com `iniciar.bat` ou `bash iniciar.sh`, na raiz. O inicializador `unisul_rpa.py` continua aceitando execução direta. Mantenha as pastas juntas ao mover o programa.
+
+| Pasta | Conteúdo |
+| --- | --- |
+| `unisul/studio` | Editor, propriedades, depuração e histórico de edição |
+| `unisul/motor` | Execução, fluxo JSON, lógica, espera e tratamento de erros |
+| `unisul/sistema` | Janelas, acessibilidade, cliques, OCR e rolagem |
+| `unisul/dados` | Planilhas, células, XML e revisão de NF-e |
+| `recursos/icones` e `docs/imagens` | Ícones da interface e imagens do guia |
+| `testes/unitarios` e `testes/graficos` | Testes de código e ensaios com o Studio |
+| `exemplos` e `Laboratorio-NFe` | Fluxos, dados fictícios e simulador local |
+| `instalador` | Pacote auxiliar do pip |
+
+Os arquivos JSON de versões anteriores mantêm o formato. Scripts Python externos que importavam módulos internos precisam usar os novos nomes, como `from unisul.motor.fluxo import validar`.
+
 ## Verificação técnica
 
 A versão foi exercitada em Debian 13, Xorg virtual com XTEST e Xfwm, Python 3.12 e 3.15, Tesseract 5.5 em português e escala de 100%. A demonstração preencheu três registros do CSV. O teste em outro processo usou a seleção por arraste, mudou a posição do botão e verificou o valor recebido e a interrupção com Esc. Os testes também cobrem a espera por um rótulo que aparece com atraso, o tempo limite, as duas decisões, janelas, arraste de blocos e a leitura de um XLSX temporário.
 
-Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest -v test_fluxo test_app test_logica test_notas test_atividades test_importacao test_inteligente test_clique test_rolagem test_cobertura test_espera test_depuracao test_tratamento test_celulas`. O ensaio de Clique no Linux usa também GTK 3 (pacote `gir1.2-gtk-3.0`) e AT-SPI ativo. Os comandos abaixo movimentam o mouse e enviam teclas. Use-os apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
+Após a instalação no Linux, rode os testes de dados e validação com `.venv/bin/python -m unittest discover -s testes/unitarios -v`. O ensaio de Clique no Linux usa também GTK 3 (pacote `gir1.2-gtk-3.0`) e AT-SPI ativo. Os comandos abaixo movimentam o mouse e enviam teclas. Use-os apenas em uma sessão X11 isolada de teste com escala de 100%, sem outros aplicativos abertos.
 
 ```bash
-.venv/bin/python teste_interface.py
-.venv/bin/python teste_estudio.py
-.venv/bin/python teste_depuracao.py --sessao-isolada
-.venv/bin/python teste_tratamento.py --sessao-isolada
-.venv/bin/python teste_planilha.py --sessao-isolada
-.venv/bin/python teste_espera.py --sessao-isolada
-.venv/bin/python teste_inteligente.py --sessao-isolada
-.venv/bin/python teste_rolagem.py --sessao-isolada
-.venv/bin/python teste_atividades.py --sessao-isolada
-.venv/bin/python teste_menu.py --sessao-isolada
-.venv/bin/python teste_tela.py --sessao-isolada
-.venv/bin/python teste_aplicativo.py --sessao-isolada
-.venv/bin/python teste_blocos.py --sessao-isolada
-.venv/bin/python teste_janelas.py --sessao-isolada
-.venv/bin/python teste_nfe.py --sessao-isolada
+.venv/bin/python -m testes.graficos.teste_interface
+.venv/bin/python -m testes.graficos.teste_estudio
+.venv/bin/python -m testes.graficos.teste_depuracao --sessao-isolada
+.venv/bin/python -m testes.graficos.teste_tratamento --sessao-isolada
+.venv/bin/python -m testes.graficos.teste_planilha --sessao-isolada
+.venv/bin/python -m testes.graficos.teste_espera --sessao-isolada
+.venv/bin/python -m testes.graficos.teste_inteligente --sessao-isolada
+.venv/bin/python -m testes.graficos.teste_rolagem --sessao-isolada
+.venv/bin/python -m testes.graficos.teste_atividades --sessao-isolada
+.venv/bin/python -m testes.graficos.teste_menu --sessao-isolada
+.venv/bin/python -m testes.graficos.teste_tela --sessao-isolada
+.venv/bin/python -m testes.graficos.teste_aplicativo --sessao-isolada
+.venv/bin/python -m testes.graficos.teste_blocos --sessao-isolada
+.venv/bin/python -m testes.graficos.teste_janelas --sessao-isolada
+.venv/bin/python -m testes.graficos.teste_nfe --sessao-isolada
+.venv/bin/python -m testes.graficos.teste_revisao --sessao-isolada
 ```

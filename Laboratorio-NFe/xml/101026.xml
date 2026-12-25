@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Documento fictício para o laboratório de automação. Sem validade fiscal. -->
+<NFe xmlns="http://www.portalfiscal.inf.br/nfe">
+  <infNFe versao="4.00">
+    <ide><nNF>101026</nNF><serie>1</serie><dhEmi>2026-10-01T09:00:00-03:00</dhEmi></ide>
+    <emit><xNome>Planalto Embalagens</xNome></emit>
+    <det nItem="1"><prod><cProd>TESTE1</cProd><xProd>Item fictício 1</xProd>
+      <uCom>UN</uCom><qCom>1</qCom><vUnCom>2090.00</vUnCom><vProd>2090.00</vProd></prod></det>
+    <det nItem="2"><prod><cProd>TESTE2</cProd><xProd>Item fictício 2</xProd>
+      <uCom>UN</uCom><qCom>1</qCom><vUnCom>199.99</vUnCom><vProd>199.99</vProd></prod></det>
+    <total><ICMSTot><vNF>2289.99</vNF></ICMSTot></total>
+  </infNFe>
+</NFe>

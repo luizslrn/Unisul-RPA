@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Documento fictício para o laboratório de automação. Sem validade fiscal. -->
+<NFe xmlns="http://www.portalfiscal.inf.br/nfe">
+  <infNFe versao="4.00">
+    <ide><nNF>101023</nNF><serie>1</serie><dhEmi>2026-10-01T09:00:00-03:00</dhEmi></ide>
+    <emit><xNome>Papelaria Horizonte</xNome></emit>
+    <det nItem="1"><prod><cProd>TESTE1</cProd><xProd>Item fictício 1</xProd>
+      <uCom>UN</uCom><qCom>1</qCom><vUnCom>1000.00</vUnCom><vProd>1000.00</vProd></prod></det>
+    <det nItem="2"><prod><cProd>TESTE2</cProd><xProd>Item fictício 2</xProd>
+      <uCom>UN</uCom><qCom>1</qCom><vUnCom>287.50</vUnCom><vProd>287.50</vProd></prod></det>
+    <total><ICMSTot><vNF>1287.50</vNF></ICMSTot></total>
+  </infNFe>
+</NFe>
