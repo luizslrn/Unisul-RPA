@@ -1,6 +1,7 @@
 """Editor de seletores web. O Playwright pertence a uma única thread de trabalho."""
 
 from concurrent.futures import ThreadPoolExecutor
+from time import monotonic
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (
@@ -74,12 +75,20 @@ def abrir(editor, p):
         if x["tipo"] == "element" and x is not p
     }
     dlg = PainelWeb(editor, dono, p, existentes)
-    try:
-        if dlg.exec() == QDialog.Accepted:
-            vincular(editor, p, dlg.resultados)
-    finally:
-        dlg.encerrar()
-        dlg.deleteLater()
+
+    # exec() termina quando o diálogo fica oculto durante a indicação.
+    # finished só dispara ao aplicar ou fechar de fato.
+    def concluir(resultado):
+        try:
+            if resultado == QDialog.Accepted:
+                vincular(editor, p, dlg.resultados)
+        finally:
+            dlg.encerrar()
+            dlg.deleteLater()
+
+    dlg.finished.connect(concluir)
+    dlg.setModal(True)
+    dlg.show()
 
 
 class PainelWeb(QDialog):
@@ -88,6 +97,8 @@ class PainelWeb(QDialog):
         self.setWindowTitle("Unisul RPA • Inspetor web")
         self.resize(900, 570)
         self.setMinimumSize(720, 500)
+        self.editor = editor
+        self.restaurar_editor = False
         self.web = Inspetor()
         self.pool = ThreadPoolExecutor(max_workers=1)
         self.timer = QTimer(self)
@@ -294,7 +305,9 @@ class PainelWeb(QDialog):
         try:
             self.retorno(f.result())
         except Exception as exc:
-            self.capturando = False
+            if self.capturando:
+                self.restaurar_janelas()
+                self.conectado = False
             self.aviso.setText(
                 "Falha no inspetor. "
                 + (str(exc) or type(exc).__name__).splitlines()[0][:220]
@@ -329,16 +342,31 @@ class PainelWeb(QDialog):
 
     def indicacao(self):
         self.capturando = True
+        self.restaurar_editor = self.editor.isVisible()
         self.aviso.setText("Selecione o alvo no navegador. Esc cancela a indicação.")
+        self.hide()
+        self.editor.hide()
+        self.prazo = monotonic() + 120
         self.tarefa(self.web.iniciar, lambda _: self.procurar(None))
+
+    def restaurar_janelas(self):
+        self.capturando = False
+        if self.restaurar_editor:
+            self.editor.show()
+            self.editor.raise_()
+            self.restaurar_editor = False
+        self.show()
+        self.raise_()
+        self.activateWindow()
 
     def procurar(self, dados):
         if dados is None:
-            self.tarefa(self.web.ler_indicacao, self.procurar)
+            if monotonic() >= self.prazo:
+                self.tarefa(self.web.cancelar, lambda _: self.procurar(False))
+            else:
+                self.tarefa(self.web.ler_indicacao, self.procurar)
             return
-        self.capturando = False
-        self.raise_()
-        self.activateWindow()
+        self.restaurar_janelas()
         if not dados:
             self.aviso.setText("Indicação cancelada. Você pode tentar novamente.")
             return

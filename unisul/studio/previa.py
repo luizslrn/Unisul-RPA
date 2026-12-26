@@ -104,12 +104,17 @@ def ativos(passos):
 
 
 class Previa:
-    def painel_extra(self, l, p, combo):
+    def painel_extra(self, l, p, combo, web=False):
         t = p["tipo"]
         if t in AJUDA:
             l.addWidget(label(AJUDA[t], "hint", True))
         if t == "fill":
-            l = self.secao_propriedade(l, "Alvo e preenchimento", bool(p.get("ref")))
+            l = self.secao_propriedade(
+                l,
+                "Alvo e preenchimento",
+                web or bool(p.get("ref")),
+                contexto="web" if web else "",
+            )
         base = l
         for k, esquema in campos(t).items():
             if k == "opcoes" and p.get("entrada") != "Escolha":

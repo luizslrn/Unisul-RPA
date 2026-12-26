@@ -201,12 +201,25 @@ def validar_campos(p, completo, erro):
         erro("Desative a rolagem ao usar uma referência.")
 
 
-def validar_contexto(passos, elementos, ambiente=None):
+class ErroContexto(ValueError):
+    def __init__(self, numero, tipo, mensagem):
+        from unisul.motor.fluxo import NOMES
+
+        self.numero = numero
+        super().__init__(f"Passo {numero:02} • {NOMES[tipo]} • {mensagem}")
+
+
+def validar_contexto(passos, elementos, ambiente=None, indice=None):
     """Bloqueia combinações inválidas antes de abrir aplicativos ou escrever."""
     from unisul.motor.logica import RAMOS
     from unisul.sistema.aplicativo import executavel
 
+    if indice is None:
+        from itertools import count
+
+        indice = count(1)
     for p in passos:
+        numero = next(indice)
         tipo = p["tipo"]
         if ambiente and tipo in ("scope", "browser", "window", "app"):
             raise ValueError(
@@ -219,7 +232,12 @@ def validar_contexto(passos, elementos, ambiente=None):
             or (tipo in ("fill", "smart") and not p.get("ref"))
             or (tipo == "wait_element" and not p["target"].get("ref"))
         ):
-            raise ValueError("Dentro de Usar navegador, use alvos CSS ou XPath.")
+            dica = (
+                "Abra Alvo e preenchimento → Elemento e escolha o campo CSS ou XPath."
+                if tipo == "fill"
+                else "Dentro de Usar navegador, use alvos CSS ou XPath."
+            )
+            raise ErroContexto(numero, tipo, dica)
         for k in ("ref", "verificar_ref", "destino_ref"):
             if k == "verificar_ref" and p.get("depois", "Nenhuma") == "Nenhuma":
                 continue
@@ -227,11 +245,13 @@ def validar_contexto(passos, elementos, ambiente=None):
             if not ref or "{{" in ref:
                 continue
             if ref not in elementos:
-                raise ValueError("Elemento não definido • " + ref)
+                raise ErroContexto(numero, tipo, "Elemento não definido • " + ref)
             origem = elementos[ref]["origem"]
             if (origem in ("CSS", "XPath")) != (ambiente == "browser"):
-                raise ValueError(
-                    f"Confira o ambiente de {ref}. Use CSS ou XPath dentro de Usar navegador e Desktop fora dele."
+                raise ErroContexto(
+                    numero,
+                    tipo,
+                    f"Confira o ambiente de {ref}. Use CSS ou XPath dentro de Usar navegador e Desktop fora dele.",
                 )
             if tipo in ("choose", "table") and origem not in ("CSS", "XPath"):
                 raise ValueError("Escolha um elemento web.")
@@ -246,5 +266,8 @@ def validar_contexto(passos, elementos, ambiente=None):
                 raise ValueError("Use uma área OCR apenas para leitura.")
         for ramo in RAMOS.get(tipo, ()):
             validar_contexto(
-                p[ramo], elementos, tipo if tipo in ("scope", "browser") else ambiente
+                p[ramo],
+                elementos,
+                tipo if tipo in ("scope", "browser") else ambiente,
+                indice,
             )

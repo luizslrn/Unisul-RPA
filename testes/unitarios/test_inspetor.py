@@ -42,6 +42,23 @@ class Selecao(TestCase):
         self.assertIn("/@for", itens[1]["seletor"])
         self.assertEqual(ignorados, ["id", "name"])
 
+    def test_numero_do_preenchimento_sem_alvo(self):
+        passos = [dict(novo("smart"), ref="campo"), dict(novo("fill"), texto="um")]
+        web = dict(novo("browser"), url="https://example.invalid", passos=passos)
+        with self.assertRaisesRegex(
+            ValueError, "Passo 12 • Preencher campo • Abra Alvo"
+        ):
+            validar([self.p, *[novo("wait") for _ in range(8)], web])
+        self.assertNotIn("ref", passos[1])
+
+    def test_referencia_inexistente_no_bloco(self):
+        clique = dict(novo("smart"), ref="fora")
+        web = dict(novo("browser"), url="https://example.invalid", passos=[clique])
+        with self.assertRaisesRegex(
+            ValueError, "Passo 02 • Clique • Elemento não definido"
+        ):
+            validar([web])
+
     def test_aspas(self):
         self.assertEqual(css('a"b'), r'"a\"b"')
         self.assertTrue(literal("a'b\"c").startswith("concat("))

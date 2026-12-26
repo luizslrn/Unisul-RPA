@@ -133,7 +133,7 @@ QFrame#top {background:white;border-bottom:1px solid #DEDEE1}
 QFrame#foot {background:white;border-top:1px solid #E4E4E6}
 QFrame#side {background:white;border-right:1px solid #E1E1E4}
 QFrame#right {background:white;border-left:1px solid #E1E1E4}
-QFrame#central {background:#F6F6F7}
+QFrame#diagrama {background:#F5F6F8}
 QFrame#sheet {background:white;border:1px solid #DFDFE2;border-radius:9px}
 QFrame#rule {background:#E6E6E8;border:0}
 QLabel {background:transparent}

@@ -6,6 +6,8 @@ from PySide6.QtCore import QMimeData, QPoint, Qt
 from PySide6.QtGui import QColor, QContextMenuEvent, QDrag, QPainter, QPen
 from PySide6.QtWidgets import QApplication, QInputDialog, QMenu, QPushButton
 
+from unisul.studio.diagrama import Ligacao, base, mais, BORDA
+from unisul.studio.selecao import Selecao
 from unisul.studio.edicao import editar, fechado, paradas, recolher
 from unisul.studio.estilo import box, label
 from unisul.motor.fluxo import NOMES, novo
@@ -39,6 +41,8 @@ class Origem:
         if (
             e.position().toPoint() - self.inicio
         ).manhattanLength() < QApplication.startDragDistance():
+            return
+        if not isinstance(self, QPushButton) and len(self.editor.selecao) > 1:
             return
         self.arrastando = True
         if isinstance(self, QPushButton):
@@ -79,7 +83,10 @@ class Destino:
 
     def selecionar_destino(self):
         editor = self.editor
-        if editor.marcado is not self:
+        selecionado = (
+            self.indice is not None and id(self.bloco[self.indice]) in editor.selecao
+        )
+        if editor.marcado is not self and not selecionado:
             editor.escolher(-1 if self.indice is None else self.indice, self.bloco)
         editor.marcado.setFocus()
         return editor
@@ -97,6 +104,20 @@ class Destino:
         tecla = evento.key()
         ctrl = evento.modifiers() == Qt.ControlModifier
         comando = None
+        if self.indice is not None and ctrl and tecla == Qt.Key_A:
+            evento.accept()
+            self.editor.selecionar_cartoes(self, Qt.NoModifier, todos=True)
+            return
+        if len(self.editor.selecao) > 1 and tecla == Qt.Key_Escape:
+            evento.accept()
+            self.editor.escolher(self.editor.i, self.editor.bloco)
+            return
+        if len(self.editor.selecao) > 1 and tecla in (
+            Qt.Key_Left,
+            Qt.Key_Right,
+            Qt.Key_F2,
+        ):
+            return
         if ctrl and tecla == Qt.Key_V:
             comando = self.editor.colar
         elif self.indice is not None:
@@ -167,9 +188,6 @@ class Destino:
             e.acceptProposedAction()
 
     def guias(self, p):
-        p.setPen(QPen(QColor("#DADADD"), 1))
-        for x in self.trilhos:
-            p.drawLine(x, 0, x, self.height())
         if self.soltar is not None:
             p.setPen(QPen(QColor("#DB1726"), 3))
             if self.soltar == "dentro":
@@ -187,7 +205,7 @@ class Faixa(Destino, QPushButton):
         self.setAccessibleName(titulo)
         self.setCursor(Qt.PointingHandCursor)
         self.setToolTip("Solte aqui ou use + para inserir uma ação.")
-        self.setFixedHeight(38 if not trilhos else 27)
+        self.setFixedHeight(46 if not trilhos else 34)
         self.ativo = bloco is editor.bloco and editor.i < 0
         self.preparar_destino(editor, bloco)
         self.clicked.connect(lambda: editor.escolher(-1, bloco))
@@ -201,43 +219,50 @@ class Faixa(Destino, QPushButton):
             or self.hasFocus()
             or self.soltar is not None
         )
-        p.setRenderHint(QPainter.Antialiasing)
-        p.fillRect(0, 0, 55, h, QColor("#F6F7F8"))
-        self.guias(p)
-        cor = QColor("#BD1320" if destaque else "#585B66")
-        p.setPen(cor)
+        x, fim = base(p, self, len(self.trilhos))
+        cor = QColor("#BD1320" if destaque else "#444953")
         fonte = p.font()
         fonte.setPixelSize(12)
         fonte.setWeight(fonte.Weight.DemiBold)
         p.setFont(fonte)
         if self.trilhos:
-            x = self.trilhos[-1] + 14
-            p.setPen(QPen(QColor("#CACCD1"), 1))
-            p.drawLine(x - 14, h // 2, x - 4, h // 2)
-            p.setPen(cor)
-            msg = p.fontMetrics().elidedText(
-                self.titulo, Qt.ElideRight, max(0, self.width() - x - 40)
-            )
-            p.drawText(
-                self.rect().adjusted(x, 0, -32, 0), Qt.AlignLeft | Qt.AlignVCenter, msg
-            )
-            centro = QPoint(self.width() - 23, h // 2)
+            centro = QPoint(fim - 11, h // 2)
+            if self.bloco:
+                p.setPen(BORDA)
+                p.drawLine(
+                    x
+                    + min(
+                        p.fontMetrics().horizontalAdvance(self.titulo) + 16,
+                        fim - x - 32,
+                    ),
+                    h // 2,
+                    fim - 27,
+                    h // 2,
+                )
+            texto = self.titulo
         else:
-            p.setPen(cor)
-            p.drawText(
-                self.rect().adjusted(92, 0, 0, 0),
-                Qt.AlignLeft | Qt.AlignVCenter,
-                "Adicionar ação",
-            )
-            centro = QPoint(73, h // 2)
-        p.setPen(QPen(cor, 1.5))
-        p.drawLine(centro - QPoint(5, 0), centro + QPoint(5, 0))
-        p.drawLine(centro - QPoint(0, 5), centro + QPoint(0, 5))
+            centro = QPoint(x + 10, h // 2)
+            x += 30
+            texto = "Adicionar ação"
+        p.setPen(cor)
+        p.drawText(
+            x,
+            0,
+            max(0, fim - x - 30),
+            h,
+            Qt.AlignLeft | Qt.AlignVCenter,
+            p.fontMetrics().elidedText(texto, Qt.ElideRight, max(0, fim - x - 38)),
+        )
+        mais(p, centro, destaque)
+        self.centro = centro
+        self.guias(p)
         p.end()
 
     def mouseReleaseEvent(self, e):
         if e.button() == Qt.LeftButton and (
-            not self.trilhos or e.position().x() > self.width() - 40
+            not self.trilhos
+            or e.position().x()
+            > getattr(self, "centro", self.rect().topRight()).x() - 13
         ):
             self.setDown(False)
             self.editor.inserir_rapido(self.bloco, len(self.bloco), self)
@@ -245,9 +270,14 @@ class Faixa(Destino, QPushButton):
         super().mouseReleaseEvent(e)
 
 
-class Arvore:
+class Arvore(Selecao):
     def alternar_parada(self):
-        if self.ocupado or self.i < 0 or self.bloco[self.i]["tipo"] == "group":
+        if (
+            self.ocupado
+            or len(self.selecao) > 1
+            or self.i < 0
+            or self.bloco[self.i]["tipo"] == "group"
+        ):
             return
         p = editar(self.bloco, self.i)
         p.parada = not p.parada
@@ -275,6 +305,17 @@ class Arvore:
             a.triggered.connect(lambda _=False: fn())
             return a
 
+        if len(self.selecao) > 1:
+            item("Duplicar seleção", self.duplicar, "Ctrl+D")
+            item("Copiar seleção", self.copiar, "Ctrl+C")
+            colar = item("Colar", self.colar, "Ctrl+V")
+            colar.setEnabled(self.copia_passo is not None)
+            m.aboutToShow.connect(
+                lambda: colar.setEnabled(self.copia_passo is not None)
+            )
+            m.addSeparator()
+            item("Excluir seleção", self.excluir, "Del")
+            return m
         if self.i >= 0:
             p = self.bloco[self.i]
             item("Anotar passo", lambda: self.opcao_passo(True))
@@ -343,6 +384,8 @@ class Arvore:
             self.adicionar_copia(self.copia_passo, dentro=True)
 
     def copiar(self):
+        if len(self.selecao) > 1:
+            return self.copiar_selecao()
         if self.i < 0:
             return
         self.copia_passo = deepcopy(self.bloco[self.i])
@@ -350,6 +393,8 @@ class Arvore:
         self.estado.setText(f"Copiado • {NOMES[self.copia_passo['tipo']]}")
 
     def duplicar(self):
+        if len(self.selecao) > 1:
+            return self.duplicar_selecao()
         if self.i >= 0:
             self.adicionar_copia(self.bloco[self.i], "Duplicado")
 
@@ -359,25 +404,44 @@ class Arvore:
 
     def adicionar_copia(self, passo, resultado="Colado", dentro=False):
         destino = self.bloco[self.i]["acoes"] if dentro else self.bloco
-        # O bloco fiscal é único por fluxo, inclusive em cópias entre fluxos.
-        fiscais = [p for p in iterar([passo]) if p["tipo"] == "nfe"]
+        itens = passo if isinstance(passo, list) else [passo]
+        if not self.copia_permitida(itens, destino):
+            return
+        pos = self.i + 1 if self.i >= 0 and not dentro else len(destino)
+        copias = deepcopy(itens)
+        destino[pos:pos] = copias
+        self.bloco, self.i = destino, pos + len(copias) - 1
+        self.revelar_destino()
+        self.alterado()
+        self.atualizar({id(p) for p in copias})
+        self.marcado.setFocus()
+        self.estado.setStyleSheet("")
+        nome = NOMES[itens[0]["tipo"]] if len(itens) == 1 else f"{len(itens)} ações"
+        self.estado.setText(f"{resultado} • {nome}")
+
+    def copia_permitida(self, itens, destino):
+        nivel = next((n for b, _, n in self.destinos() if b is destino), 0)
+        if (
+            nivel + altura(itens) > MAX_NIVEL
+            or sum(1 for _ in iterar(self.passos)) + sum(1 for _ in iterar(itens)) > 500
+        ):
+            self.aviso("O fluxo aceita até 8 níveis de blocos e 500 ações.")
+            return False
+        fiscais = [p for p in iterar(itens) if p["tipo"] == "nfe"]
         if fiscais and (
             len(fiscais) != 1
-            or not any(q is fiscais[0] for q in sem_grupos([passo]))
+            or not any(q is fiscais[0] for q in sem_grupos(itens))
             or not self.nivel_principal(destino)
             or por_linha(self.passos)
         ):
             self.aviso(
                 "Use um único Para cada NF-e no fluxo principal, sem outro laço de planilha."
             )
-            return
-        if por_linha([passo]) and any(p["tipo"] == "nfe" for p in iterar(self.passos)):
+            return False
+        if por_linha(itens) and any(p["tipo"] == "nfe" for p in iterar(self.passos)):
             self.aviso("O fluxo com Para cada NF-e já percorre a planilha.")
-            return
-        pos = self.i + 1 if self.i >= 0 and not dentro else len(destino)
-        if self.transferir(deepcopy(passo), destino, pos):
-            self.estado.setStyleSheet("")
-            self.estado.setText(f"{resultado} • {NOMES[passo['tipo']]}")
+            return False
+        return True
 
     def nivel_principal(self, destino):
         def procurar(bloco):
@@ -401,6 +465,20 @@ class Arvore:
         adicionando = isinstance(origem, (str, dict))
         if isinstance(origem, str):
             p = novo(origem)
+            if origem == "fill" and pos:
+                from unisul.studio.inspetor import navegador_dono
+
+                anterior = destino[pos - 1]
+                if (
+                    anterior["tipo"] == "smart"
+                    and anterior.get("ref")
+                    and anterior.get("modo") == 0
+                    and not getattr(anterior, "desativado", False)
+                    and navegador_dono(self.passos, anterior)
+                ):
+                    p.update(
+                        ref=anterior["ref"], entrada="Definir valor web", clicar=False
+                    )
         elif isinstance(origem, dict):
             p = origem
         else:
@@ -457,6 +535,8 @@ class Arvore:
             self.transferir((self.bloco, self.i), dest, len(dest))
 
     def excluir(self):
+        if len(self.selecao) > 1:
+            return self.excluir_selecao()
         if self.i < 0:
             return
         p = self.bloco[self.i]
@@ -491,7 +571,10 @@ class Arvore:
                     mudou = True
         return mudou
 
-    def atualizar(self):
+    def atualizar(self, selecionados=None):
+        chave = id(self.bloco[self.i]) if self.i >= 0 else None
+        self.selecao = selecionados or ({chave} if chave else set())
+        self.ancora = chave
         anterior = self.lista.verticalScrollBar().value()
         self.posicoes = {id(p): i for i, p in enumerate(iterar(self.passos))}
         n = len(self.posicoes)
@@ -501,9 +584,14 @@ class Arvore:
             f"Depurar (F5) • {qtd_paradas} ponto(s) de parada. F10 começa no primeiro passo."
         )
         self.depurar.setText("Depurar" + (f" ({qtd_paradas})" if qtd_paradas else ""))
-        area, coluna = box(False, (0, 0, 0, 18), 0, "central")
+        area, coluna = box(False, (0, 15, 0, 18), 0, "diagrama")
         quadro, l = box(False, (0, 0, 0, 0), 0, "trilha")
-        coluna.addWidget(quadro)
+        quadro.setMaximumWidth(846)
+        faixa_central, centro = box(True, gap=0)
+        centro.addStretch()
+        centro.addWidget(quadro, 1000)
+        centro.addStretch()
+        coluna.addWidget(faixa_central)
         coluna.addStretch()
         self.cards = []
         self.titulos = {}
@@ -518,16 +606,22 @@ class Arvore:
 
         def montar(bloco, trilhos):
             for i, p in enumerate(bloco):
+                if i:
+                    l.addWidget(Ligacao(self, bloco, i, len(trilhos)))
                 ativo = self.bloco is bloco and self.i == i
                 numero = self.posicoes[id(p)]
                 card = self.tipo_cartao(
                     p, numero, ativo, lambda i=i: self.escolher(i, bloco)
                 )
+                card.selecionado = id(p) in self.selecao
                 card.origem = (bloco, i)
                 card.trilhos = trilhos
                 card.preparar_destino(self, bloco, i)
                 card.detalhe = self.detalhe(p)
-                card.setToolTip(card.detalhe)
+                card.setToolTip(
+                    card.detalhe
+                    + "\nCtrl + clique para selecionar outras ações. Shift + clique para um intervalo."
+                )
                 self.cards.append(card)
                 if ativo:
                     self.marcado = card
@@ -549,6 +643,8 @@ class Arvore:
                         filhos,
                     )
                     montar(p[k], filhos)
+                if p["tipo"] in RAMOS:
+                    l.addWidget(Ligacao(self, bloco, i, len(trilhos), fechar=True))
 
         montar(self.passos, [])
         if len(self.cards) < n:

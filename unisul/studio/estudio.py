@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 )
 from unisul.studio.edicao import editar, fechado, posicoes, recolher, titulo
 from unisul.studio.estilo import botao, box, icone, label, linha
+from unisul.motor.catalogo import ErroContexto
 from unisul.motor.fluxo import NOMES, validar
 from unisul.dados.celulas import conferir_colunas
 from unisul.studio.janelas import tabela
@@ -474,6 +475,8 @@ class Estudio:
             )
         except ValueError as exc:
             msg = str(exc)
+            if isinstance(exc, ErroContexto) and not filtrado:
+                self.marcar_problema(list(iterar(self.passos))[exc.numero - 1])
         area, l = box(True, (6, 0, 6, 0), 12)
         m = re.match(r"Passo ([0-9a-z_.]+) •", msg)
         if m and self.problema is None and not filtrado:

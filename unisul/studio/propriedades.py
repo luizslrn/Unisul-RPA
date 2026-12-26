@@ -137,8 +137,8 @@ def detalhe_novo(p):
 
 
 class Propriedades:
-    def secao_propriedade(self, pai, nome, aberta=True):
-        chave = (self.bloco[self.i]["tipo"], nome)
+    def secao_propriedade(self, pai, nome, aberta=True, contexto=""):
+        chave = (self.bloco[self.i]["tipo"], nome, contexto)
         pai.addSpacing(3)
         pai.addWidget(linha())
         b = botao(nome, None, None, "fold")

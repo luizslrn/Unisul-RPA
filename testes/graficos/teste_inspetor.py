@@ -3,9 +3,9 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 from unittest.mock import patch
-from PySide6.QtWidgets import QMessageBox
+from PySide6.QtWidgets import QMessageBox, QApplication
 from unisul.studio.editor import Editor, criar_app
-from unisul.studio.inspetor import PainelWeb, vincular, navegador_dono
+from unisul.studio.inspetor import PainelWeb, abrir, navegador_dono
 from unisul.motor.fluxo import novo, validar
 from testes.graficos.teste_tela import esperar
 
@@ -73,15 +73,32 @@ def ensaio(url):
     e.definir("Teste", [bloco])
     e.escolher(0, bloco["passos"])
     assert navegador_dono(e.passos, fill) is bloco
-    d = PainelWeb(e, bloco, fill, set())
+    e.show()
+    preferencia = e.controles.manter.isChecked()
+    abrir(e, fill)
+    d = QApplication.activeModalWidget()
+    assert isinstance(d, PainelWeb)
     try:
-        d.show()
         d.abrir.click()
         esperar(lambda: d.futuro is None, 45)
         assert d.conectado, d.aviso.text()
+        for manter in [True, False]:
+            e.controles.manter.setChecked(manter)
+            d.indicar.click()
+            assert not d.isVisible() and not e.isVisible()
+            d.pool.submit(lambda: d.web.page.keyboard.press("Escape")).result(6)
+            esperar(lambda: not d.capturando)
+            assert (
+                e.isVisible()
+                and d.isVisible()
+                and QApplication.activeModalWidget() is d
+            )
+        e.controles.manter.setChecked(True)
         d.indicar.click()
+        assert not d.isVisible() and not e.isVisible()
         d.pool.submit(indicar, d.web, "div input").result(6)
         esperar(lambda: not d.capturando, 10)
+        assert d.isVisible() and e.isVisible()
         assert d.aplicar.isEnabled(), d.aviso.text()
         assert d.linhas[0][2].text() == 'input[ng-reflect-name="labelFirstName"]'
         with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
@@ -101,15 +118,33 @@ def ensaio(url):
         cabecalho.moveSection(1, 0)
         assert d.selecionados()[0][1].currentText() == "XPath"
         cabecalho.moveSection(0, 1)
+        itens = [
+            dict(origem=m.currentText(), seletor=v.text())
+            for _, m, v, _ in d.selecionados()
+        ]
+        d.pool.submit(conferir, d.web, dict(**itens[0], alternativas=itens[1:])).result(
+            30
+        )
         d.aplicar.click()
-        vincular(e, fill, d.resultados)
         validar(e.passos)
         assert fill["ref"] == "first_name"
-        d.pool.submit(conferir, d.web, d.resultados[0]).result(30)
         e.historico_edicao.navegar()
         assert len(e.passos) == 1 and not e.passos[0]["passos"][0].get("ref")
+        # A janela do navegador pode ser fechada pelo usuário durante a indicação.
+        abrir(e, e.passos[0]["passos"][0])
+        d = QApplication.activeModalWidget()
+        d.abrir.click()
+        esperar(lambda: d.futuro is None, 45)
+        assert d.conectado, d.aviso.text()
+        d.indicar.click()
+        d.pool.submit(lambda: d.web.page.close()).result(8)
+        esperar(lambda: not d.capturando, 12)
+        assert e.isVisible() and d.isVisible() and d.abrir.isEnabled()
+        d.reject()
     finally:
-        d.encerrar()
+        e.controles.manter.setChecked(preferencia)
+        if QApplication.activeModalWidget() is d:
+            d.reject()
         e.hide()
 
 
