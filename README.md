@@ -32,3 +32,4 @@ Cada arquivo é uma cópia do ZIP distribuído na versão indicada. Se o navegad
 | [Unisul RPA 0.17 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.17-preview.1) | [Unisul-RPA-0.17-pre.1.zip](Unisul-RPA-0.17-pre.1.zip?raw=true) |
 | [Unisul RPA 0.18 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.18-preview.1) | [Unisul-RPA-0.18-pre.1.zip](Unisul-RPA-0.18-pre.1.zip?raw=true) |
 | [Unisul RPA 0.19 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.19-preview.1) | [Unisul-RPA-0.19-pre.1.zip](Unisul-RPA-0.19-pre.1.zip?raw=true) |
+| [Unisul RPA 0.20 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.20-preview.1) | [Unisul-RPA-0.20-pre.1.zip](Unisul-RPA-0.20-pre.1.zip?raw=true) |
