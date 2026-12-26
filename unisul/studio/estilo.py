@@ -17,6 +17,15 @@ from PySide6.QtWidgets import (
 
 LOGO = ICONES / "unisul.svg"
 PATHS = {
+    "compactar": "M4 4h16v5H4z M4 15h16v5H4z",
+    "etapa": "M4 4h16v16H4z M8 9h8M8 14h5",
+    "tempo": "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 6v6l5 3",
+    "decisao": "M12 2v5L4 15v6m-3-3 3 3 3-3M12 7l8 8v6m-3-3 3 3 3-3",
+    "laco": "M3 12V6h17l-4-4m0 8 4-4M21 12v6H4l4 4m0-8-4 4",
+    "valor": "M9 3C4 3 9 12 3 12c6 0 1 9 6 9 M15 3c5 0 0 9 6 9-6 0-1 9-6 9",
+    "cursor": "M4 2l16 10-7 1 5 8-4 1-5-8-5 5z",
+    "campo": "M2 5h20v14H2z M7 9v6m4-3h6",
+    "teclado": "M2 5h20v14H2z M6 10h.1m4 0h.1m4 0h.1m4 0h.1 M8 15h8",
     "close": "M6 6l12 12M6 18L18 6",
     "run": "M6 4l13 8-13 8z",
     "search": "M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0M15.5 15.5L21 21",
@@ -133,7 +142,7 @@ QFrame#top {background:white;border-bottom:1px solid #DEDEE1}
 QFrame#foot {background:white;border-top:1px solid #E4E4E6}
 QFrame#side {background:white;border-right:1px solid #E1E1E4}
 QFrame#right {background:white;border-left:1px solid #E1E1E4}
-QFrame#diagrama {background:#F5F6F8}
+QFrame#diagrama {background:#FCFCFD}
 QFrame#sheet {background:white;border:1px solid #DFDFE2;border-radius:9px}
 QFrame#rule {background:#E6E6E8;border:0}
 QLabel {background:transparent}

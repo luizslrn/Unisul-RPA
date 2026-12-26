@@ -93,7 +93,7 @@ def aplicar_preferencias(passos, dados):
         nome = item.get("nome")
         if isinstance(nome, str) and nome.isprintable():
             editar(bloco, i).apelido = nome.strip()[:100]
-        if item.get("fechado") is True and bloco[i]["tipo"] in RAMOS:
+        if item.get("fechado") is True:
             recolher(bloco, i, True)
 
 

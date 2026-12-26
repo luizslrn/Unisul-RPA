@@ -97,6 +97,7 @@ def versoes(e, pasta):
         identificar(n) for n in ("Unisul-RPA-0.21-pre.1.zip", "Unisul-RPA-0.15.zip")
     ]
     with (
+        patch("unisul.studio.versoes.ATUAL", identificar("Unisul-RPA-0.20-pre.1.zip")),
         patch("unisul.studio.versoes.consultar", side_effect=[TimeoutError(), pacotes]),
         patch.object(QFileDialog, "getExistingDirectory", return_value=pasta),
         patch("unisul.studio.versoes.baixar", return_value=Path(pasta)) as baixar,

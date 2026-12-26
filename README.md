@@ -1,10 +1,10 @@
-# Unisul RPA 0.20 • Prévia 1
+# Unisul RPA 0.21 • Prévia 1
 
-[Baixar a prévia 0.20](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.20-pre.1.zip?raw=true) · [Guia do editor](docs/editor-020.md) · [Execução e atualizações](docs/execucao-019.md) · [Instalar e usar o inspetor web](docs/inspetor-018.md) · [Input Forms com Excel original](exemplos/input-forms) · [Mensagens e histórico](docs/interacao-017.md) · [Recursos da 0.16](docs/previa-016.md)
+[Baixar a prévia 0.21](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.21-pre.1.zip?raw=true) · [Guia do editor](docs/editor-021.md) · [Execução e atualizações](docs/execucao-019.md) · [Instalar e usar o inspetor web](docs/inspetor-018.md) · [Input Forms com Excel original](exemplos/input-forms) · [Mensagens e histórico](docs/interacao-017.md) · [Recursos da 0.16](docs/previa-016.md)
 
-Na 0.19, use **Procurar atualizações → 0.20 prévia 1 → Instalar em nova pasta**. No editor, marque ações com **Ctrl + clique** ou **Shift + clique** e pressione **Delete** para excluir a seleção. **Ctrl+Z** desfaz a operação inteira.
+Na 0.19 ou na 0.20, use **Procurar atualizações → 0.21 prévia 1 → Instalar em nova pasta**. O fluxo abre com os detalhes das novas ações à vista. Use a seta de cada ação ou **Organizar painéis → Compactar ações simples**. Salve o fluxo para manter a apresentação.
 
-![Seleção múltipla no editor de fluxos](docs/imagens/selecao-020.png)
+![Cadastro com verificação com o sexto passo aberto](docs/imagens/misto-021.png)
 
 Se baixou o ZIP, extraia em uma pasta nova e abra `iniciar.bat` no Windows ou rode `bash iniciar.sh` no Linux. **Manter Studio aberto** vem marcado no rodapé. Acompanhe o passo atual e use **Parar** ao lado de **Executar** ou segure **Esc**. **Procurar atualizações** permite escolher uma versão e baixar o ZIP ou instalar em outra pasta.
 

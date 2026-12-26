@@ -32,6 +32,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 26/12/2026 | [Unisul RPA 0.18 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.18-preview.1) | Inspetor web e leitura do Excel original | [Comparar com a 0.17](https://github.com/luizslrn/Unisul-RPA/compare/v0.17-preview.1...v0.18-preview.1) |
 | 26/12/2026 | [Unisul RPA 0.19 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.19-preview.1) | Acompanhamento, parada e gerenciador de versões | [Comparar com a 0.18](https://github.com/luizslrn/Unisul-RPA/compare/v0.18-preview.1...v0.19-preview.1) |
 | 26/12/2026 | [Unisul RPA 0.20 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.20-preview.1) | Seleção múltipla, diagrama e indicação web | [Comparar com a 0.19](https://github.com/luizslrn/Unisul-RPA/compare/v0.19-preview.1...v0.20-preview.1) |
+| 26/12/2026 | [Unisul RPA 0.21 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.21-preview.1) | Blocos centralizados e ações compactas | [Comparar com a 0.20](https://github.com/luizslrn/Unisul-RPA/compare/v0.20-preview.1...v0.21-preview.1) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 
@@ -247,3 +248,10 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - Ao indicar um alvo na página, o Studio e o inspetor ficam ocultos até a seleção ou o cancelamento.
 - Um novo preenchimento logo após um clique web simples pode reaproveitar a referência. A validação aponta o passo sem alvo.
 - [Guia do editor e atalhos](docs/editor-020.md). A versão estável continua na 0.15.
+
+## Unisul RPA 0.21 • Prévia 1
+
+- Ações centralizadas com cabeçalho e valor principal, contornos ajustados à profundidade dos ramos e seleção em vermelho.
+- Cada ação pode ser recolhida pelo cabeçalho, pelo menu de contexto ou pelas setas do teclado.
+- O comando **Compactar ações simples** mantém a abertura de grupos, decisões e laços. O estado de cada ação volta ao reabrir o fluxo salvo.
+- [Guia do editor com as duas apresentações](docs/editor-021.md). A versão 0.15 permanece estável.

@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QFrame,
     QLineEdit,
     QMainWindow,
+    QMenu,
     QMessageBox,
     QScrollArea,
     QSpinBox,
@@ -55,7 +56,15 @@ from unisul.motor.fluxo import NOMES, TECLAS, expandir, ler, novo, validar
 from unisul.studio.janelas import Formulario, Seletor, tabela
 from unisul.motor.contrato import serializar, desserializar
 from unisul.dados.celulas import Tabela
-from unisul.motor.logica import CELULAS, NOVOS, iterar, por_linha, titulo_grupo
+from unisul.motor.logica import (
+    CELULAS,
+    NOVOS,
+    RAMOS,
+    altura,
+    iterar,
+    por_linha,
+    titulo_grupo,
+)
 from unisul.studio.propriedades import Propriedades, detalhe_novo
 from unisul.sistema.inteligente import recorte, PERFIS
 from unisul.studio.painel_rolagem import configurar_rolagem, registrar_ponto
@@ -138,7 +147,29 @@ class Cartao(Origem, Destino, QFrame):
         super().__init__()
         self.clicar = clicar
         self.setCursor(Qt.PointingHandCursor)
-        self.setFixedHeight(50)
+        self.passo = p
+        self.compacto = fechado(p)
+        self.altura = 0 if self.compacto else altura([p])
+        self.setFixedHeight(36 if self.compacto else 65)
+        simbolos = {
+            "click": "cursor",
+            "smart": "cursor",
+            "ocr": "cursor",
+            "set": "valor",
+            "expression": "valor",
+            "fill": "campo",
+            "key": "teclado",
+            "if": "decisao",
+            "switch": "decisao",
+            "each": "laco",
+            "nfe": "laco",
+            "while": "laco",
+            "do_until": "laco",
+            "wait": "tempo",
+            "until": "tempo",
+            "wait_element": "tempo",
+        }
+        self.simbolo = icone(simbolos.get(p["tipo"], "etapa"), "#525D69", 16)
         self.parada = getattr(p, "parada", False)
         self.executavel = p["tipo"] != "group"
         if self.executavel:
@@ -163,14 +194,14 @@ class Cartao(Origem, Destino, QFrame):
             f"{self.titulo} • {self.detalhe}\nSolte uma ação no centro para incluí-la neste grupo."
         )
 
-    def configurar_grupo(self, p):
+    def configurar_cartao(self, p):
         if p["tipo"] == "group":
             self.atualizar_titulo(p)
-        elif fechado(p):
+        elif fechado(p) and p["tipo"] in RAMOS:
             self.detalhe += f"  ·  {sum(1 for _ in iterar([p])) - 1} dentro"
         self.seta = b = QToolButton(self)
         b.setFixedSize(24, 26)
-        b.move(limites(self.width(), len(self.trilhos))[0] + 6, 12)
+        self.posicionar_seta()
         b.setStyleSheet(
             "QToolButton{background:transparent;border:0;border-radius:5px;color:#46464C;} QToolButton:hover{background:#F3D8DC;color:#B7101E;}"
         )
@@ -187,102 +218,125 @@ class Cartao(Origem, Destino, QFrame):
         else:
             super().keyPressEvent(event)
 
+    def posicionar_seta(self):
+        _, fim = limites(self.width(), self.trilhos, self.altura)
+        self.seta.move(fim - 27, 5 if self.compacto else 2)
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
         if hasattr(self, "seta"):
-            self.seta.move(limites(self.width(), len(self.trilhos))[0] + 6, 12)
+            self.posicionar_seta()
 
     def paintEvent(self, event):
         p = QPainter(self)
         h = self.height()
-        inicio, fim = base_cartao(p, self, len(self.trilhos))
-        bloco = hasattr(self, "seta")
-        x = inicio + (34 if bloco else 14)
+        inicio, fim = base_cartao(p, self, self.trilhos, self.altura)
         controles = self.editor.controles
         executando = controles.job is not None
-        ativo = controles.passo == int(self.numero) if executando else self.selecionado
-        realce = ativo or self.underMouse() or self.hasFocus()
-        fundo = (
-            "#FDECEE"
-            if ativo
-            else "#E9ECF0"
-            if bloco
-            else "#F7F8FA"
-            if realce
-            else "#FFFFFF"
-        )
-        p.fillRect(inicio, 0, fim - inicio, h, QColor(fundo))
+        numero = int(self.numero)
+        ativo = controles.passo == numero if executando else self.selecionado
+        realce = self.underMouse() or self.hasFocus()
+        cab = h - 2 if self.compacto else 28
+        cor = "#FFF1F2" if ativo else "#E9EDF1" if realce else "#F4F5F7"
+        p.fillRect(inicio, 0, fim - inicio, h, Qt.white)
+        p.fillRect(inicio + 1, 1, fim - inicio - 1, cab, QColor(cor))
         p.setPen(ACENTO if ativo else BORDA)
         p.drawRect(inicio, 0, fim - inicio, h - 1)
-        if ativo:
-            p.fillRect(inicio, 0, 3, h, ACENTO)
+        p.fillRect(
+            inicio, 0, 3 if ativo else 2, h, ACENTO if ativo else QColor("#778391")
+        )
+        if inicio >= 40 or not (
+            ativo and executando or self.editor.problema is self.passo
+        ):
+            self.simbolo.paint(p, inicio + 10, 1 + cab // 2 - 8, 16, 16)
         self.guias(p)
+        self.desenhar_estado(p, numero, executando, ativo, inicio)
+        self.x_inserir = fim - 42
+        if self.underMouse() and not executando:
+            mais(p, QPoint(self.x_inserir, 1 + cab // 2))
+        x = inicio + 33
+        livre = max(0, fim - x - (56 if self.underMouse() else 32))
+        fonte = p.font()
+        fonte.setPixelSize(13)
+        fonte.setWeight(fonte.Weight.DemiBold)
+        p.setFont(fonte)
+        p.setPen(QColor("#20242B"))
+        alinhamento = Qt.AlignLeft | Qt.AlignVCenter
+        largura = livre
+        resumo = self.resumo_visual().replace("\n", " ")
+        if self.compacto and resumo:
+            # Reserve espaço para o texto curto antes de abreviar o título.
+            reserva = min(
+                p.fontMetrics().horizontalAdvance(resumo) + 10, int(livre * 0.44)
+            )
+            largura = min(
+                p.fontMetrics().horizontalAdvance(self.titulo) + 2, livre - reserva
+            )
+        titulo = p.fontMetrics().elidedText(self.titulo, Qt.ElideRight, largura)
+        p.drawText(x, 1, largura + 1, cab, alinhamento, titulo)
+        fonte.setPixelSize(12 if self.compacto else 13)
+        fonte.setWeight(fonte.Weight.Normal)
+        p.setFont(fonte)
+        if self.compacto:
+            self.valor_rect = QRectF(
+                x + largura + 8, 1, max(0, livre - largura - 8), cab
+            )
+            alinhamento = Qt.AlignRight | Qt.AlignVCenter
+        else:
+            p.setPen(QColor("#CDD3D9"))
+            p.drawRect(inicio + 13, 34, fim - inicio - 26, 23)
+            self.valor_rect = QRectF(inicio + 20, 34, max(0, fim - inicio - 40), 24)
+        detalhe = p.fontMetrics().elidedText(
+            resumo,
+            Qt.ElideRight,
+            int(self.valor_rect.width()),
+        )
+        p.setPen(QColor("#525D69" if self.compacto else "#303A49"))
+        p.drawText(self.valor_rect, alinhamento, detalhe)
+        p.end()
+
+    def resumo_visual(self):
+        # O painel e a dica mantêm o método e os parâmetros completos.
+        passo = self.passo
+        if getattr(passo, "desativado", False) or getattr(passo, "anotacao", ""):
+            return self.detalhe
+        if passo["tipo"] in ("click", "ocr", "smart"):
+            if passo.get("ref"):
+                return passo["ref"]
+            if passo.get("texto"):
+                return passo["texto"]
+            if (
+                passo["tipo"] == "click"
+                and self.editor.demo.isChecked()
+                and not passo["ponto"]
+            ):
+                return "Campo Nome"
+        if passo["tipo"] == "until" and passo["texto"]:
+            return passo["texto"]
+        return self.detalhe
+
+    def desenhar_estado(self, p, numero, executando, ativo, inicio):
+        h = self.height()
         if self.parada or (self.underMouse() and self.executavel):
             p.setRenderHint(QPainter.Antialiasing)
             p.setPen(Qt.NoPen)
             p.setBrush(ACENTO if self.parada else QColor("#E9B4B8"))
             p.drawEllipse(QRectF(5, h / 2 - 5, 10, 10))
             p.setRenderHint(QPainter.Antialiasing, False)
-        fonte = p.font()
-        alinhamento = Qt.AlignLeft | Qt.AlignVCenter
-        fonte.setPixelSize(12)
-        fonte.setWeight(fonte.Weight.Medium)
-        p.setFont(fonte)
-        p.setPen(ACENTO if ativo else QColor("#737984"))
-        if (ativo and executando) or (
-            self.editor.problema is not None
-            and self.editor.posicoes.get(id(self.editor.problema))
-            == int(self.numero) - 1
-        ):
-            p.fillRect(17, 11, 30, h - 22, ACENTO)
-            p.setPen(QColor("white"))
-        p.drawText(17, 0, 30, h, Qt.AlignCenter, self.numero)
-        situacao = getattr(self.editor, "situacoes", {}).get(int(self.numero))
+            p.setBrush(Qt.NoBrush)
+        problema = self.editor.posicoes.get(id(self.editor.problema)) == numero - 1
+        if problema or (executando and ativo) or (self.underMouse() and inicio >= 40):
+            fonte = p.font()
+            fonte.setPixelSize(11)
+            p.setFont(fonte)
+            p.setPen(QColor("#535D68"))
+            if problema or (executando and ativo):
+                p.fillRect(17, h // 2 - 10, 23, 20, ACENTO)
+                p.setPen(Qt.white)
+            p.drawText(17, 0, 23, h, Qt.AlignCenter, self.numero)
+        situacao = getattr(self.editor, "situacoes", {}).get(numero)
         if situacao is not None and not executando:
             p.fillRect(0, 3, 4, h - 6, QColor("#17734C" if situacao else "#BE1423"))
-        self.x_inserir = fim - 18
-        fim -= 34
-        espaco = max(0, fim - x)
-        estreito = espaco < 405 and bool(self.detalhe)
-        fonte.setPixelSize(13 if estreito else 14)
-        fonte.setWeight(
-            fonte.Weight.DemiBold if ativo or bloco else fonte.Weight.Medium
-        )
-        p.setFont(fonte)
-        p.setPen(QColor("#18191E"))
-        larg = espaco if estreito else int(espaco * 0.47)
-        t = p.fontMetrics().elidedText(self.titulo, Qt.ElideRight, larg)
-        p.drawText(x, 4 if estreito else 0, larg, 20 if estreito else h, alinhamento, t)
-        inicio = (
-            x
-            if estreito
-            else max(
-                x + int(espaco * 0.37), x + p.fontMetrics().horizontalAdvance(t) + 16
-            )
-        )
-        fonte.setPixelSize(12 if estreito else 13)
-        fonte.setWeight(fonte.Weight.Normal)
-        p.setFont(fonte)
-        larg = max(0, fim - inicio)
-        detalhe = p.fontMetrics().elidedText(self.detalhe, Qt.ElideRight, larg)
-        p.setPen(QColor("#9E2631" if "{{" in detalhe else "#5B5F68"))
-        self.valor_rect = QRectF(
-            inicio,
-            24 if estreito else 7,
-            p.fontMetrics().horizontalAdvance(detalhe),
-            20 if estreito else 30,
-        )
-        p.drawText(
-            inicio,
-            24 if estreito else 0,
-            larg,
-            20 if estreito else h,
-            alinhamento,
-            detalhe,
-        )
-        if realce and not executando:
-            mais(p, QPoint(self.x_inserir, h // 2), self.underMouse() and not ativo)
-        p.end()
 
     def mouseReleaseEvent(self, e):
         if e.button() == Qt.LeftButton and not getattr(self, "arrastando", False):
@@ -295,10 +349,9 @@ class Cartao(Origem, Destino, QFrame):
             ):
                 self.editor.bloco, self.editor.i = self.bloco, self.indice
                 self.editor.alternar_parada()
-            elif (
-                abs(e.position().x() - getattr(self, "x_inserir", self.width() - 18))
-                <= 15
-            ):
+            elif abs(
+                e.position().x() - getattr(self, "x_inserir", self.width() - 18)
+            ) <= 11 and e.position().y() < (32 if self.compacto else 28):
                 self.editor.inserir_rapido(self.bloco, self.indice + 1, self)
             else:
                 editar_valor = (
@@ -422,6 +475,12 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
         self.contagem = label("", "count")
         linha.addWidget(self.contagem)
         linha.addSpacing(6)
+        self.compactar = ferramenta(
+            "compactar",
+            "Compactar ações simples",
+            lambda: self.todos_blocos(simples=True),
+        )
+        linha.addWidget(self.compactar)
         self.dobrar = ferramenta("collapse", "Recolher tudo", self.todos_blocos)
         linha.addWidget(self.dobrar)
         self.layout_menu = menu(
@@ -446,6 +505,9 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
                 ("Restaurar painéis", self.restaurar_paineis),
             ],
             "Organizar painéis",
+        )
+        self.menu_compactar = self.layout_menu.findChild(QMenu).addAction(
+            "Compactar ações simples", self.compactar.click
         )
         self.layout_menu.setIcon(icone("panels"))
         self.layout_menu.setObjectName("tool")
@@ -487,6 +549,7 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
         compacto = self.width() < 1170
         self.demo.setText("Teste" if compacto else "Usar formulário de teste")
         self.contagem.setVisible(not compacto)
+        self.compactar.setVisible(not compacto)
         self.nome.setStyleSheet("QLineEdit#name {font-size:18px}" if compacto else "")
 
     def aviso(self, texto):

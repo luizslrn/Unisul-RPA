@@ -6,7 +6,7 @@ from PySide6.QtCore import QMimeData, QPoint, Qt
 from PySide6.QtGui import QColor, QContextMenuEvent, QDrag, QPainter, QPen
 from PySide6.QtWidgets import QApplication, QInputDialog, QMenu, QPushButton
 
-from unisul.studio.diagrama import Ligacao, base, mais, BORDA
+from unisul.studio.diagrama import Ligacao, base, mais, LARGURA_ACAO, RECUO
 from unisul.studio.selecao import Selecao
 from unisul.studio.edicao import editar, fechado, paradas, recolher
 from unisul.studio.estilo import box, label
@@ -123,10 +123,9 @@ class Destino:
         elif self.indice is not None:
             if evento.modifiers() == Qt.NoModifier and tecla == Qt.Key_F2:
                 comando = self.editor.renomear_passo
-            elif (
-                self.bloco[self.indice]["tipo"] in RAMOS
-                and evento.modifiers() == Qt.NoModifier
-                and tecla in (Qt.Key_Left, Qt.Key_Right)
+            elif evento.modifiers() == Qt.NoModifier and tecla in (
+                Qt.Key_Left,
+                Qt.Key_Right,
             ):
                 if fechado(self.bloco[self.indice]) == (tecla == Qt.Key_Right):
                     comando = self.editor.alternar_grupo
@@ -219,31 +218,22 @@ class Faixa(Destino, QPushButton):
             or self.hasFocus()
             or self.soltar is not None
         )
-        x, fim = base(p, self, len(self.trilhos))
+        x, fim = base(p, self, self.trilhos, self.trilhos[-1] if self.trilhos else 0)
         cor = QColor("#BD1320" if destaque else "#444953")
         fonte = p.font()
         fonte.setPixelSize(12)
         fonte.setWeight(fonte.Weight.DemiBold)
         p.setFont(fonte)
         if self.trilhos:
-            centro = QPoint(fim - 11, h // 2)
-            if self.bloco:
-                p.setPen(BORDA)
-                p.drawLine(
-                    x
-                    + min(
-                        p.fontMetrics().horizontalAdvance(self.titulo) + 16,
-                        fim - x - 32,
-                    ),
-                    h // 2,
-                    fim - 27,
-                    h // 2,
-                )
-            texto = self.titulo
+            x += 15
+            centro = QPoint(fim - 16, h // 2)
+            texto = self.titulo.partition("    ·")[0] if self.bloco else self.titulo
         else:
-            centro = QPoint(x + 10, h // 2)
-            x += 30
-            texto = "Adicionar ação"
+            centro = QPoint(self.width() // 2, h // 2)
+            if destaque or not self.bloco:
+                centro.setX(centro.x() - 58)
+            x = centro.x() + 16
+            texto = "Adicionar ação" if destaque or not self.bloco else ""
         p.setPen(cor)
         p.drawText(
             x,
@@ -260,9 +250,7 @@ class Faixa(Destino, QPushButton):
 
     def mouseReleaseEvent(self, e):
         if e.button() == Qt.LeftButton and (
-            not self.trilhos
-            or e.position().x()
-            > getattr(self, "centro", self.rect().topRight()).x() - 13
+            not self.trilhos or abs(e.position().x() - self.centro.x()) <= 13
         ):
             self.setDown(False)
             self.editor.inserir_rapido(self.bloco, len(self.bloco), self)
@@ -339,8 +327,7 @@ class Arvore(Selecao):
                 )
             item("Inserir antes", lambda: self.inserir_rapido(self.bloco, self.i))
             item("Inserir depois", lambda: self.inserir_rapido(self.bloco, self.i + 1))
-            if p["tipo"] in RAMOS:
-                item("Expandir" if fechado(p) else "Recolher", self.alternar_grupo)
+            item("Expandir" if fechado(p) else "Recolher", self.alternar_grupo)
             if p["tipo"] == "group":
                 item("Adicionar ao grupo", lambda: self.selecionar_ramo("acoes"))
                 dentro = item("Colar dentro", self.colar_dentro)
@@ -586,7 +573,7 @@ class Arvore(Selecao):
         self.depurar.setText("Depurar" + (f" ({qtd_paradas})" if qtd_paradas else ""))
         area, coluna = box(False, (0, 15, 0, 18), 0, "diagrama")
         quadro, l = box(False, (0, 0, 0, 0), 0, "trilha")
-        quadro.setMaximumWidth(846)
+        quadro.setMaximumWidth(LARGURA_ACAO + 2 * RECUO * altura(self.passos) + 86)
         faixa_central, centro = box(True, gap=0)
         centro.addStretch()
         centro.addWidget(quadro, 1000)
@@ -607,7 +594,7 @@ class Arvore(Selecao):
         def montar(bloco, trilhos):
             for i, p in enumerate(bloco):
                 if i:
-                    l.addWidget(Ligacao(self, bloco, i, len(trilhos)))
+                    l.addWidget(Ligacao(self, bloco, i, trilhos))
                 ativo = self.bloco is bloco and self.i == i
                 numero = self.posicoes[id(p)]
                 card = self.tipo_cartao(
@@ -619,19 +606,20 @@ class Arvore(Selecao):
                 card.preparar_destino(self, bloco, i)
                 card.detalhe = self.detalhe(p)
                 card.setToolTip(
-                    card.detalhe
+                    card.titulo
+                    + " • "
+                    + card.detalhe
                     + "\nCtrl + clique para selecionar outras ações. Shift + clique para um intervalo."
                 )
                 self.cards.append(card)
                 if ativo:
                     self.marcado = card
                 l.addWidget(card)
-                if p["tipo"] in RAMOS:
-                    card.configurar_grupo(p)
-                    if fechado(p):
-                        continue
+                card.configurar_cartao(p)
+                if fechado(p):
+                    continue
                 for k in RAMOS.get(p["tipo"], ()):
-                    filhos = trilhos + [73 + len(trilhos) * 22]
+                    filhos = trilhos + [card.altura]
                     qtd = len(p[k])
                     faixa(
                         p[k],
@@ -644,7 +632,7 @@ class Arvore(Selecao):
                     )
                     montar(p[k], filhos)
                 if p["tipo"] in RAMOS:
-                    l.addWidget(Ligacao(self, bloco, i, len(trilhos), fechar=True))
+                    l.addWidget(Ligacao(self, bloco, i, trilhos, card.altura))
 
         montar(self.passos, [])
         if len(self.cards) < n:

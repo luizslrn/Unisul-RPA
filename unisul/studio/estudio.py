@@ -211,12 +211,16 @@ class Estudio:
                 self.atualizar()
                 self.marcado.setFocus()
 
-    def todos_blocos(self):
-        blocos = [(b, i) for b, i in posicoes(self.passos) if b[i]["tipo"] in RAMOS]
+    def todos_blocos(self, *, simples=False):
+        blocos = [
+            (b, i)
+            for b, i in posicoes(self.passos)
+            if not simples or b[i]["tipo"] not in RAMOS
+        ]
         if not blocos:
             return
         fechar = not all(fechado(b[i]) for b, i in blocos)
-        if fechar and self.bloco is not self.passos:
+        if fechar and not simples and self.bloco is not self.passos:
             from unisul.motor.logica import destino_valido
 
             self.i = next(
@@ -294,7 +298,15 @@ class Estudio:
         if not hasattr(self, "passos"):
             return
         self.mostrar_projeto()
-        blocos = [fechado(p) for p in iterar(self.passos) if p["tipo"] in RAMOS]
+        simples = [fechado(p) for p in iterar(self.passos) if p["tipo"] not in RAMOS]
+        self.compactar.setEnabled(bool(simples))
+        self.compactar.setToolTip(
+            "Expandir ações simples" if all(simples) else "Compactar ações simples"
+        )
+        self.compactar.setAccessibleName(self.compactar.toolTip())
+        self.menu_compactar.setText(self.compactar.toolTip())
+        self.menu_compactar.setEnabled(bool(simples))
+        blocos = [fechado(p) for p in iterar(self.passos)]
         self.dobrar.setEnabled(bool(blocos))
         self.dobrar.setIcon(icone("expand" if all(blocos) else "collapse"))
         self.dobrar.setToolTip("Expandir tudo" if all(blocos) else "Recolher tudo")
