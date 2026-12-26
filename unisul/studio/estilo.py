@@ -152,6 +152,9 @@ QPushButton {background:white;border:1px solid #D8D8DC;padding:8px 11px;border-r
 QPushButton:hover {background:#F6F6F7;border-color:#BCBCC1}
 QPushButton:disabled,QCheckBox:disabled {color:#85858B}
 QPushButton#primary {background:#D71928;color:white;border:0;padding:9px 15px;font-weight:650}
+QPushButton#primary:disabled {background:#909096;color:white}
+QPushButton#parar:enabled {background:#D71928;color:white;border-color:#D71928;font-weight:650}
+QPushButton#parar:enabled:hover {background:#B91020}
 QPushButton#primary:hover {background:#B91020}
 QPushButton#primary:pressed {background:#9C0D18}
 QPushButton#flat,QPushButton#item {border:none;background:transparent;padding:7px 11px}

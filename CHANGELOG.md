@@ -30,6 +30,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 25/12/2026 | [Unisul RPA 0.16 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.16-preview.1) | Elementos compartilhados, navegador e abas | [Comparar com v0.15](https://github.com/luizslrn/Unisul-RPA/compare/v0.15...v0.16-preview.1) |
 | 26/12/2026 | [Unisul RPA 0.17 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.17-preview.1) | Mensagens, entradas e histórico local opcional | [Comparar com a 0.16](https://github.com/luizslrn/Unisul-RPA/compare/v0.16-preview.1...v0.17-preview.1) |
 | 26/12/2026 | [Unisul RPA 0.18 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.18-preview.1) | Inspetor web e leitura do Excel original | [Comparar com a 0.17](https://github.com/luizslrn/Unisul-RPA/compare/v0.17-preview.1...v0.18-preview.1) |
+| 26/12/2026 | [Unisul RPA 0.19 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.19-preview.1) | Acompanhamento, parada e gerenciador de versões | [Comparar com a 0.18](https://github.com/luizslrn/Unisul-RPA/compare/v0.18-preview.1...v0.19-preview.1) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 
@@ -230,3 +231,10 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - Alternativas no executor e recorte opcional para clicar em um botão ou link visível. Alvos ambíguos bloqueiam a ação.
 - Leitura de XLSX com margem vazia à direita. Colunas sem título com dados ou fórmulas continuam bloqueadas.
 - [Guia e limitações](docs/inspetor-018.md) e [Input Forms](exemplos/input-forms/Input-Forms.json) com o Excel original. O teste no Firefox acertou 70 de 70 campos no Linux X11. A 0.15 continua estável.
+
+## Unisul RPA 0.19 • Prévia 1
+
+- Preferência local para manter o Studio aberto durante a execução e a depuração. O editor bloqueia alterações e mostra o andamento do fluxo.
+- Botão Parar ao lado de Executar. Esc continua disponível com o editor oculto. A interrupção preserva ações já realizadas.
+- Consulta manual ao catálogo de versões do GitHub, com notas, download de ZIP, verificação SHA-256 e instalação em pasta separada.
+- [Guia com telas e limites](docs/execucao-019.md). A 0.15 permanece estável.

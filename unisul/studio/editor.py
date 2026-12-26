@@ -24,6 +24,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+from unisul.studio.execucao import ControlesExecucao
+from unisul.sistema.versoes import ATUAL
 from unisul.caminhos import EXEMPLOS, LABORATORIO
 from unisul.studio.edicao import (
     HistoricoEdicao,
@@ -189,13 +191,16 @@ class Cartao(Origem, Destino, QFrame):
         w, h = self.width(), self.height()
         p.setRenderHint(QPainter.Antialiasing)
         x = 90 + 22 * len(self.trilhos)
-        realce = self.ativo or self.underMouse() or self.hasFocus()
+        controles = self.editor.controles
+        executando = controles.job is not None
+        ativo = controles.passo == int(self.numero) if executando else self.ativo
+        realce = ativo or self.underMouse() or self.hasFocus()
         p.fillRect(
             self.rect(),
-            QColor("#ECEEF1" if self.ativo else "#F5F6F7" if realce else "white"),
+            QColor("#ECEEF1" if ativo else "#F5F6F7" if realce else "white"),
         )
-        p.fillRect(0, 0, 55, h, QColor("#E6E8EB" if self.ativo else "#F6F7F8"))
-        if self.ativo:
+        p.fillRect(0, 0, 55, h, QColor("#E6E8EB" if ativo else "#F6F7F8"))
+        if ativo:
             p.fillRect(55, 0, 3, h, QColor("#CC1424"))
         self.guias(p)
         if self.parada or (self.underMouse() and self.executavel):
@@ -207,8 +212,8 @@ class Cartao(Origem, Destino, QFrame):
         fonte.setPixelSize(12)
         fonte.setWeight(fonte.Weight.Medium)
         p.setFont(fonte)
-        p.setPen(QColor("#292A2E" if self.ativo else "#72757F"))
-        if (
+        p.setPen(QColor("#292A2E" if ativo else "#72757F"))
+        if (ativo and executando) or (
             self.editor.problema is not None
             and self.editor.posicoes.get(id(self.editor.problema))
             == int(self.numero) - 1
@@ -217,7 +222,7 @@ class Cartao(Origem, Destino, QFrame):
             p.setPen(QColor("white"))
         p.drawText(20, 0, 33, h, Qt.AlignCenter, self.numero)
         situacao = getattr(self.editor, "situacoes", {}).get(int(self.numero))
-        if situacao is not None:
+        if situacao is not None and not executando:
             p.fillRect(0, 3, 4, h - 6, QColor("#17734C" if situacao else "#BE1423"))
         fim = w - 40
         espaco = max(0, fim - x)
@@ -225,7 +230,7 @@ class Cartao(Origem, Destino, QFrame):
         fonte.setPixelSize(13 if estreito else 14)
         fonte.setWeight(
             fonte.Weight.DemiBold
-            if self.ativo or hasattr(self, "seta")
+            if ativo or hasattr(self, "seta")
             else fonte.Weight.Medium
         )
         p.setFont(fonte)
@@ -256,8 +261,8 @@ class Cartao(Origem, Destino, QFrame):
             alinhamento,
             detalhe,
         )
-        if realce:
-            icone("plus", "#C31220" if self.ativo else "#60636C").paint(
+        if realce and not executando:
+            icone("plus", "#C31220" if ativo else "#60636C").paint(
                 p, w - 32, (h - 18) // 2, 18, 18
             )
         p.end()
@@ -293,7 +298,7 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Unisul RPA 0.18 prévia 1[*]  •  Estúdio de automação")
+        self.setWindowTitle(f"Unisul RPA {ATUAL.rotulo}[*]  •  Estúdio de automação")
         self.copia_passo = None
         self.setWindowIcon(icone("logo"))
         geo = QApplication.primaryScreen().availableGeometry()
@@ -363,6 +368,7 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
         self.run = botao("Executar", "run", self.executar, "primary")
         self.run.setToolTip("Executar sem pausas")
         barra.addWidget(self.run)
+        self.controles = ControlesExecucao(self, topo, barra)
         layout.addWidget(topo)
         self.vertical = QSplitter(Qt.Vertical)
         layout.addWidget(self.vertical, 1)
@@ -450,7 +456,7 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
         super().resizeEvent(evento)
         if not hasattr(self, "contagem"):
             return
-        compacto = self.width() < 1080
+        compacto = self.width() < 1170
         self.demo.setText("Teste" if compacto else "Usar formulário de teste")
         self.contagem.setVisible(not compacto)
         self.nome.setStyleSheet("QLineEdit#name {font-size:18px}" if compacto else "")
@@ -1352,9 +1358,12 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
             self.estado.setText("Verifique o alvo")
             self.aviso(exc)
 
-    def preparar(self, fn, origem=None):
+    def preparar(self, fn, origem=None, *, fluxo=False):
         self.ocupado = True
-        self.hide()
+        if fluxo:
+            self.controles.preparar()
+        else:
+            self.hide()
         if self.demo.isChecked():
             self.form = Formulario()
             self.form.move(
@@ -1385,6 +1394,9 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
                 if self.form:
                     self.form.close()
                     self.form = None
+                if fluxo:
+                    self.controles.liberar()
+                    self.estado.setText("Falha ao iniciar")
                 self.voltar()
                 self.aviso(exc)
 
@@ -1511,9 +1523,14 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
             except Exception as exc:
                 self.aviso(exc)
                 return
+            janela = (
+                "O Studio permanecerá aberto."
+                if self.controles.manter.isChecked()
+                else "O Studio ficará oculto."
+            )
             msg = (
                 f"Executar {len(plano)} passo(s) para {len(dados)} registro(s)?\n\n"
-                "O editor vai se ocultar. Você terá 3 segundos para focar a janela de destino. "
+                f"{janela} Você terá 3 segundos para focar a janela de destino. "
                 "O fluxo controla o mouse e o teclado e pode substituir a área de transferência.\n\n"
                 "Segure Esc para interromper."
             )
@@ -1597,12 +1614,14 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
             if depurar:
                 self.job.depurar(paradas(origem), primeiro)
                 self.painel_debug = Depurador(self, self.job)
+            self.controles.acompanhar(self.job)
             self.job.fim.connect(self.terminar)
             self.job.iniciar(0.45 if self.form else 3)
 
-        self.preparar(iniciar, origem)
+        self.preparar(iniciar, origem, fluxo=True)
 
     def terminar(self, ok, msg):
+        self.controles.liberar()
         if getattr(self, "painel_debug", None):
             self.painel_debug.hide()
             self.painel_debug.deleteLater()
@@ -1637,7 +1656,8 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
         self.estado.setText(("" if ok else "⚠   ") + msg)
         self.estado.setStyleSheet("color:" + ("#252528" if ok else "#BE1320"))
         if not ok:
-            self.aviso(msg)
+            if not (self.controles.cancelado and msg == self.job.motivo_parada):
+                self.aviso(msg)
         elif registros is not None:
             if base:
                 self.dialogo(

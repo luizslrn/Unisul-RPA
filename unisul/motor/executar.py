@@ -134,6 +134,8 @@ class Execucao(QObject, Rolagem, Tratamento, Extensoes):
         self.historico = Historico()
         self.iniciar_tratamento()
         self.paradas = set()
+        self.guarda_studio = None
+        self.motivo_parada = "Depuração interrompida."
         self.passo_a_passo = self.pausado = self.cancelado = False
         self.guarda_retomada = None
 
@@ -170,10 +172,14 @@ class Execucao(QObject, Rolagem, Tratamento, Extensoes):
         self.quando = monotonic() + espera
         self.timer.start()
 
+    def solicitar_parada(self):
+        self.motivo_parada = "Execução interrompida pelo usuário."
+        self.cancelado = True
+
     def avancar(self):
         try:
             if self.cancelado:
-                self.finalizar(False, "Depuração interrompida.")
+                self.finalizar(False, self.motivo_parada)
             elif self.entrada.parar():
                 self.finalizar(False, "Interrompido com Esc.")
             elif not self.pausado and monotonic() >= self.quando:
@@ -229,9 +235,10 @@ class Execucao(QObject, Rolagem, Tratamento, Extensoes):
 
     def verificar(self, ponto=None):
         self.verificar_foco()
-        if self.protecao:
+        guarda = self.protecao or self.guarda_studio
+        if guarda:
             try:
-                self.protecao(ponto)
+                guarda(ponto)
             except Exception as exc:
                 raise Interrupcao(str(exc)) from exc
 
