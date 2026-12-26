@@ -1,8 +1,10 @@
 # Acompanhar uma execução e escolher uma versão
 
-[Baixar a prévia 0.19](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.19-pre.1.zip?raw=true) · [Instalação e requisitos](../README.md) · [Histórico](../CHANGELOG.md)
+> Guia histórico. Desde a 0.21 estável, os ZIPs ficam nas releases. Para migrar das prévias, consulte o [guia de atualização](atualizar.md). Os gerenciadores antigos não baixam mais os ZIPs.
 
-Quem está na 0.18 ou em versões anteriores precisa baixar a 0.19 uma vez. Extraia o ZIP em uma pasta nova. Dentro de **Unisul-RPA**, abra `iniciar.bat` no Windows ou rode `bash iniciar.sh` no Linux. A 0.15 continua sendo a versão estável.
+[Baixar a prévia 0.19](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.19-preview.1/Unisul-RPA-0.19-pre.1.zip) · [Instalação e requisitos](../README.md) · [Histórico](../CHANGELOG.md)
+
+Quem está na 0.18 ou em versões anteriores precisa baixar a 0.19 uma vez. Extraia o ZIP em uma pasta nova. Dentro de **Unisul-RPA**, abra `iniciar.bat` no Windows ou rode `bash iniciar.sh` no Linux. A versão estável atual é a 0.21.
 
 ## Manter o Studio aberto
 

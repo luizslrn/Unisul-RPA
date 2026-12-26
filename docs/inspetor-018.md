@@ -1,6 +1,6 @@
 # Inspetor web • Unisul RPA 0.18
 
-[Baixar a prévia 1](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.18-pre.1.zip?raw=true) · [Fluxo Input Forms](../exemplos/input-forms/Input-Forms.json) · [Planilha oficial](../exemplos/input-forms/challenge.xlsx)
+[Baixar a prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.18-preview.1/Unisul-RPA-0.18-pre.1.zip) · [Fluxo Input Forms](../exemplos/input-forms/Input-Forms.json) · [Planilha oficial](../exemplos/input-forms/challenge.xlsx)
 
 Aponte para um campo no navegador para gerar seletores, comparar alternativas e vincular o alvo à ação. O inspetor usa uma janela temporária do Playwright, separada do navegador que você usa no dia a dia. A versão estável continua na 0.15. Extraia a prévia em uma pasta nova e guarde cópias dos fluxos anteriores.
 

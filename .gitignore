@@ -12,3 +12,5 @@ SIMULACAO-*.xlsx
 *.trilha-pendente.txt.lock
 *.xlsx.revisao-*.txt
 execucoes.sqlite3*
+
+.atualizacoes/

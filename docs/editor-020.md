@@ -1,8 +1,10 @@
 # Editor de fluxos • 0.20 prévia 1
 
+> Guia histórico. Desde a 0.21 estável, os ZIPs ficam nas releases. Para migrar das prévias, consulte o [guia de atualização](atualizar.md). Os gerenciadores antigos não baixam mais os ZIPs.
+
 Se já usa a 0.19, abra **Procurar atualizações** no rodapé, selecione **0.20 prévia 1** e clique em **Instalar em nova pasta**. Abra a pasta e use `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. A instalação anterior continua disponível.
 
-[Baixar o ZIP](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.20-pre.1.zip?raw=true) · [Requisitos](../README.md) · [Gerenciador de versões](execucao-019.md)
+[Baixar o ZIP](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.20-preview.1/Unisul-RPA-0.20-pre.1.zip) · [Requisitos](../README.md) · [Gerenciador de versões](execucao-019.md)
 
 ## Excluir dois cliques de uma vez
 

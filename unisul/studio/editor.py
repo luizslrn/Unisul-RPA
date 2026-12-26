@@ -1819,6 +1819,36 @@ def main():
             "Use uma sessão Linux X11/Xorg para permitir captura e automação da tela.",
         )
         sys.exit(1)
-    editor = Editor()
-    editor.show()
-    sys.exit(app.exec())
+    from atualizar import PASTA, reiniciar, sessao
+    from unisul.caminhos import RAIZ
+
+    try:
+        trava = sessao(RAIZ)
+    except RuntimeError as erro:
+        QMessageBox.warning(None, "Unisul RPA", str(erro))
+        sys.exit(1)
+    except OSError:
+        # A execução continua disponível em instalações somente para leitura.
+        trava = None
+    try:
+        editor = Editor()
+        editor.show()
+        nome = os.environ.pop("UNISUL_REINICIO", "")
+        if nome.startswith("versao-") and Path(nome).name == nome:
+            pasta = RAIZ / PASTA / nome
+            if pasta.is_dir() and not pasta.is_symlink():
+
+                def pronto():
+                    (pasta / "pronto").touch()
+                    editor.estado.setText(
+                        f"Atualizado para {ATUAL.rotulo} • Backup em {pasta / 'backup'}"
+                    )
+
+                QTimer.singleShot(0, pronto)
+        codigo = app.exec()
+    finally:
+        if trava:
+            trava.unlock()
+    if getattr(editor, "atualizacao", None):
+        reiniciar(editor.atualizacao)
+    sys.exit(codigo)

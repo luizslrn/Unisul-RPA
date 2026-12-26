@@ -1,8 +1,6 @@
 # Unisul RPA 0.21 • Blocos abertos e compactos
 
-Na 0.19 ou na 0.20, abra **Procurar atualizações** no rodapé, selecione **0.21 prévia 1** e escolha **Instalar em nova pasta**. Depois abra a nova pasta e execute `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. A instalação anterior continua disponível.
-
-[Baixar o ZIP](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.21-pre.1.zip?raw=true) · [Instalação](../README.md) · [Seleção de várias ações](editor-020.md)
+[Instalação e atualização](atualizar.md) · [Seleção de várias ações](editor-020.md)
 
 ## Veja o fluxo completo
 

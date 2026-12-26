@@ -6,6 +6,7 @@ from io import BytesIO
 import ntpath
 from pathlib import Path, PureWindowsPath
 import re
+import subprocess
 import shutil
 import stat
 from tempfile import TemporaryDirectory
@@ -13,6 +14,9 @@ from threading import Event
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from zipfile import ZipFile
 
+# Fixar aqui a chave pública Ed25519 quando começar a assinatura em produção.
+# Uma chave configurada exige assinatura válida, sem retorno ao modo sem assinatura.
+CHAVE_PUBLICA = ""
 BASE = "https://raw.githubusercontent.com/luizslrn/Unisul-RPA/pacotes/"
 NOME = re.compile(
     r"(?:Unisul-RPA|Trilha(?:-Completo)?)-([0-9]{1,4}\.[0-9]{1,4}(?:\.[0-9]{1,4})?)"
@@ -57,7 +61,7 @@ def identificar(nome, soma=""):
     return Versao(nome, m[1], int(m[2] or 0), soma)
 
 
-ATUAL = identificar("Unisul-RPA-0.21-pre.1.zip")
+ATUAL = identificar("Unisul-RPA-0.21.zip")
 
 
 def catalogo(texto):
@@ -88,6 +92,10 @@ def conferir(cancelar):
 
 def obter(nome, limite, cancelar):
     conferir(cancelar)
+    if nome.endswith(".zip"):
+        from atualizar import obter_anexo
+
+        return obter_anexo(nome, limite, cancelar)
     req = Request(
         BASE + nome, headers={"User-Agent": "Unisul-RPA", "Cache-Control": "no-cache"}
     )
@@ -103,8 +111,52 @@ def obter(nome, limite, cancelar):
                 raise ValueError("O download excedeu o limite permitido.")
 
 
+def verificar_assinatura(dados, assinatura, chave):
+    if (
+        not chave.startswith("ssh-ed25519 ")
+        or len(chave.split()) != 2
+        or not assinatura
+    ):
+        raise ValueError("Chave pública ou assinatura inválida.")
+    with TemporaryDirectory() as tmp:
+        permitidos = Path(tmp) / "assinantes"
+        arquivo = Path(tmp) / "catalogo.sig"
+        permitidos.write_text("unisul " + chave.strip() + "\n", encoding="ascii")
+        arquivo.write_bytes(assinatura)
+        try:
+            subprocess.run(
+                [
+                    "ssh-keygen",
+                    "-Y",
+                    "verify",
+                    "-f",
+                    str(permitidos),
+                    "-I",
+                    "unisul",
+                    "-n",
+                    "unisul-rpa",
+                    "-s",
+                    str(arquivo),
+                ],
+                input=dados,
+                capture_output=True,
+                check=True,
+                timeout=10,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise ValueError(
+                "Não foi possível autenticar o catálogo. Confira o OpenSSH e a assinatura."
+            ) from exc
+
+
 def consultar(cancelar: Event):
-    return catalogo(obter("SHA256SUMS", MB, cancelar).decode("utf-8-sig"))
+    dados = obter("SHA256SUMS", MB, cancelar)
+    if CHAVE_PUBLICA:
+        verificar_assinatura(
+            dados, obter("SHA256SUMS.sig", 16384, cancelar), CHAVE_PUBLICA
+        )
+    conferir(cancelar)
+    return catalogo(dados.decode("utf-8-sig"))
 
 
 def reservado(nome):

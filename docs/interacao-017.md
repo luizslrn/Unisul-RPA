@@ -1,6 +1,6 @@
 # Mensagens e histórico • Unisul RPA 0.17
 
-[Baixar a prévia 1](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.17-pre.1.zip?raw=true) · [Fluxo de exemplo](../exemplos/dialogos.json) · [Instalação](../README.md)
+[Baixar a prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.17-preview.1/Unisul-RPA-0.17-pre.1.zip) · [Fluxo de exemplo](../exemplos/dialogos.json) · [Instalação](../README.md)
 
 A 0.15 continua estável. Extraia a prévia em outra pasta. Abra `iniciar.bat` no Windows ou execute `bash iniciar.sh` no Linux X11. Salve seus testes com outro nome para preservar os fluxos anteriores.
 

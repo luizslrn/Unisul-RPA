@@ -109,7 +109,26 @@ def versoes(e, pasta):
         d.recarregar.click()
         esperar(lambda: d.tarefa is None)
         assert "0.21" in d.resumo.text() and "0.15" in d.resumo.text()
+        assert d.atualizar.isEnabled()
+        with patch.object(e, "sujo", True):
+            d.atualizar.click()
+            assert "Salve" in d.estado.text() and d.tarefa is None
+        with (
+            patch.object(e, "sujo", False),
+            patch.object(e, "indice_doc", 0),
+            patch.object(e, "docs", [None, ("outra", False, {"sujo": True})]),
+        ):
+            d.atualizar.click()
+            assert "Salve" in d.estado.text() and d.tarefa is None
+        with (
+            patch.object(e, "sujo", False),
+            patch.object(e, "confirmar", return_value=False),
+            patch("unisul.studio.versoes.verificar_instalacao"),
+        ):
+            d.atualizar.click()
+            assert d.tarefa is None
         d.lista.setCurrentItem(d.lista.topLevelItem(1))
+        assert not d.atualizar.isEnabled()
         assert "antigas" in d.estado.text()
         for b, instalar in ((d.zip, False), (d.instalar, True)):
             b.click()
