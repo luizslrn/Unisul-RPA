@@ -1,6 +1,6 @@
 # Laboratório de NF-e · Unisul RPA 0.14
 
-[Baixar kit de teste](Kit-NFe.zip?raw=true) · [Baixar vídeo de 46 s](Teste-NFe.mp4?raw=true) · [Planilha processada](notas-processadas.xlsx?raw=true) · [Ver fluxo](fluxo.json)
+[Baixar kit de teste](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.14/Kit-NFe.zip) · [Baixar vídeo de 46 s](Teste-NFe.mp4?raw=true) · [Planilha processada](notas-processadas.xlsx?raw=true) · [Ver fluxo](fluxo.json)
 
 **Resultado no Linux X11**. O robô confirmou cinco notas fictícias, no valor total de R$ 5.609,64. O ID 2 manteve o valor Sim. O segundo acionamento encontrou zero pendências. Na [prova de divergência](recusa-ID-3.png), uma diferença de R$ 1,00 no ID 3 interrompeu o lote sem marcar a linha.
 

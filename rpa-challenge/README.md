@@ -2,7 +2,7 @@
 
 **100% de acerto** · 70 de 70 campos · 10 rodadas · 76,267 segundos no cronômetro do site
 
-[Baixar o kit completo](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/rpa-challenge/Kit-Input-Forms.zip?raw=true) · [Gravação da execução](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/rpa-challenge/Input-Forms.mp4?raw=true) · [Fluxo JSON](Input-Forms.json) · [Excel original](challenge.xlsx?raw=true) · [Histórico](historico.csv)
+[Baixar o kit completo](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.17-preview.1/Kit-Input-Forms.zip) · [Gravação da execução](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/rpa-challenge/Input-Forms.mp4?raw=true) · [Fluxo JSON](Input-Forms.json) · [Excel original](challenge.xlsx?raw=true) · [Histórico](historico.csv)
 
 ![Placar final da execução](placar.png)
 
