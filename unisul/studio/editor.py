@@ -293,7 +293,7 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Unisul RPA 0.17 prévia 1[*]  •  Estúdio de automação")
+        self.setWindowTitle("Unisul RPA 0.18 prévia 1[*]  •  Estúdio de automação")
         self.copia_passo = None
         self.setWindowIcon(icone("logo"))
         geo = QApplication.primaryScreen().availableGeometry()
@@ -330,6 +330,7 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
                 "Exemplos",
                 [
                     ("Exemplo simples", self.exemplo),
+                    ("RPA Challenge • Input Forms", self.exemplo_web),
                     ("Mensagens e histórico", self.exemplo_dialogos),
                     ("Exemplo com decisão", self.exemplo_logica),
                     ("Planilha e filtros", self.exemplo_planilha),
@@ -886,6 +887,21 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
             self.definir(d["nome"], d["passos"], True)
             self.escolher(0)
 
+    def exemplo_web(self):
+        if not self.continuar():
+            return
+        pasta = EXEMPLOS / "input-forms"
+        try:
+            d = json.loads((pasta / "Input-Forms.json").read_text(encoding="utf-8"))
+            passos = validar(desserializar(d["passos"], pasta))
+            self.definir(d["nome"], passos, False, pasta / "challenge.xlsx", False)
+            self.escolher(1)
+            self.estado.setText(
+                "Exemplo web • Executar envia os 10 registros ao RPA Challenge. Use somente a base de teste."
+            )
+        except Exception as exc:
+            self.aviso(exc)
+
     def exemplo_dialogos(self):
         if not self.continuar():
             return
@@ -1073,8 +1089,50 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
             w.currentIndexChanged.connect(fn)
             destino.addWidget(w)
 
-        if t in METODOS.values():
+        from unisul.studio.inspetor import abrir as inspecionar, navegador_dono
+
+        dono = navegador_dono(self.passos, p)
+        if t in ("browser", "element") or (
+            dono
+            and t
+            in (
+                "smart",
+                "fill",
+                "choose",
+                "check_value",
+                "attribute",
+                "get_text",
+                "hover",
+                "drag",
+                "table",
+                "wait_element",
+            )
+        ):
+            l.addWidget(
+                botao(
+                    "Indicar elemento na página",
+                    None,
+                    lambda: inspecionar(self, p),
+                    "accent",
+                )
+            )
+            if t == "element" and p.get("alternativas"):
+                l.addWidget(
+                    label(
+                        f"{len(p['alternativas'])} alternativa(s) • abra o inspetor para testar ou editar.",
+                        "hint",
+                        True,
+                    )
+                )
+        if t in METODOS.values() and not (dono and t == "smart"):
             self.configurar_clique(l, p, combo)
+        if dono and t == "smart":
+            combo(
+                "Tipo de clique",
+                ["Simples", "Duplo", "Botão direito"],
+                p["modo"],
+                lambda i: self.atualizar_campo("modo", i),
+            )
         if t == "scroll":
             configurar_rolagem(self, l, p, combo)
         if t == "app":
@@ -1162,7 +1220,7 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
                     r.addWidget(w)
                 l.addWidget(a)
 
-        elif t == "smart" and not p.get("ref"):
+        elif t == "smart" and not p.get("ref") and not dono:
             self.configurar_inteligente(l, p, combo)
         elif t == "click":
             l.addWidget(label(self.detalhe(p), "hint"))
@@ -1210,7 +1268,7 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
             w.setSuffix(" s")
             w.valueChanged.connect(lambda v: self.atualizar_campo("segundos", v))
             l.addWidget(w)
-        if t in ("smart", "ocr") and (not p.get("ref") or p.get("busca")):
+        if not dono and t in ("smart", "ocr") and (not p.get("ref") or p.get("busca")):
             l = self.secao_propriedade(principal, "Espera e rolagem")
             configurar_rolagem(self, l, p, combo)
         principal.addStretch()

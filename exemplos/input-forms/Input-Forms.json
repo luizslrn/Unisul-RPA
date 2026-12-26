@@ -1,0 +1,552 @@
+{
+  "versao": 2,
+  "nome": "RPA Challenge • Input Forms",
+  "passos": [
+    {
+      "tipo": "group",
+      "titulo": "Seletores do formulário",
+      "recolhido": true,
+      "acoes": [
+        {
+          "tipo": "element",
+          "perfil": "Elemento",
+          "aplicativo": "",
+          "papel": "",
+          "identificador": "",
+          "texto": "",
+          "aproximar": false,
+          "ancora": "",
+          "lado": "À esquerda",
+          "area": null,
+          "imagem": null,
+          "dx": 0,
+          "dy": 0,
+          "modo": 0,
+          "nome": "iniciar",
+          "origem": "XPath",
+          "seletor": "//button[normalize-space(.)='Start']",
+          "alternativas": []
+        },
+        {
+          "tipo": "element",
+          "perfil": "Elemento",
+          "aplicativo": "",
+          "papel": "",
+          "identificador": "",
+          "texto": "",
+          "aproximar": false,
+          "ancora": "",
+          "lado": "À esquerda",
+          "area": null,
+          "imagem": null,
+          "dx": 0,
+          "dy": 0,
+          "modo": 0,
+          "nome": "nome",
+          "origem": "CSS",
+          "seletor": "input[ng-reflect-name=\"labelFirstName\"]",
+          "alternativas": [
+            {
+              "origem": "XPath",
+              "seletor": "//label[normalize-space(.)='First Name']/..//input"
+            },
+            {
+              "origem": "XPath",
+              "seletor": "//input[@ng-reflect-name='labelFirstName']"
+            }
+          ]
+        },
+        {
+          "tipo": "element",
+          "perfil": "Elemento",
+          "aplicativo": "",
+          "papel": "",
+          "identificador": "",
+          "texto": "",
+          "aproximar": false,
+          "ancora": "",
+          "lado": "À esquerda",
+          "area": null,
+          "imagem": null,
+          "dx": 0,
+          "dy": 0,
+          "modo": 0,
+          "nome": "sobrenome",
+          "origem": "CSS",
+          "seletor": "input[ng-reflect-name=\"labelLastName\"]",
+          "alternativas": [
+            {
+              "origem": "XPath",
+              "seletor": "//label[normalize-space(.)='Last Name']/..//input"
+            },
+            {
+              "origem": "XPath",
+              "seletor": "//input[@ng-reflect-name='labelLastName']"
+            }
+          ]
+        },
+        {
+          "tipo": "element",
+          "perfil": "Elemento",
+          "aplicativo": "",
+          "papel": "",
+          "identificador": "",
+          "texto": "",
+          "aproximar": false,
+          "ancora": "",
+          "lado": "À esquerda",
+          "area": null,
+          "imagem": null,
+          "dx": 0,
+          "dy": 0,
+          "modo": 0,
+          "nome": "empresa",
+          "origem": "CSS",
+          "seletor": "input[ng-reflect-name=\"labelCompanyName\"]",
+          "alternativas": [
+            {
+              "origem": "XPath",
+              "seletor": "//label[normalize-space(.)='Company Name']/..//input"
+            },
+            {
+              "origem": "XPath",
+              "seletor": "//input[@ng-reflect-name='labelCompanyName']"
+            }
+          ]
+        },
+        {
+          "tipo": "element",
+          "perfil": "Elemento",
+          "aplicativo": "",
+          "papel": "",
+          "identificador": "",
+          "texto": "",
+          "aproximar": false,
+          "ancora": "",
+          "lado": "À esquerda",
+          "area": null,
+          "imagem": null,
+          "dx": 0,
+          "dy": 0,
+          "modo": 0,
+          "nome": "cargo",
+          "origem": "CSS",
+          "seletor": "input[ng-reflect-name=\"labelRole\"]",
+          "alternativas": [
+            {
+              "origem": "XPath",
+              "seletor": "//label[normalize-space(.)='Role in Company']/..//input"
+            },
+            {
+              "origem": "XPath",
+              "seletor": "//input[@ng-reflect-name='labelRole']"
+            }
+          ]
+        },
+        {
+          "tipo": "element",
+          "perfil": "Elemento",
+          "aplicativo": "",
+          "papel": "",
+          "identificador": "",
+          "texto": "",
+          "aproximar": false,
+          "ancora": "",
+          "lado": "À esquerda",
+          "area": null,
+          "imagem": null,
+          "dx": 0,
+          "dy": 0,
+          "modo": 0,
+          "nome": "endereco",
+          "origem": "CSS",
+          "seletor": "input[ng-reflect-name=\"labelAddress\"]",
+          "alternativas": [
+            {
+              "origem": "XPath",
+              "seletor": "//label[normalize-space(.)='Address']/..//input"
+            },
+            {
+              "origem": "XPath",
+              "seletor": "//input[@ng-reflect-name='labelAddress']"
+            }
+          ]
+        },
+        {
+          "tipo": "element",
+          "perfil": "Elemento",
+          "aplicativo": "",
+          "papel": "",
+          "identificador": "",
+          "texto": "",
+          "aproximar": false,
+          "ancora": "",
+          "lado": "À esquerda",
+          "area": null,
+          "imagem": null,
+          "dx": 0,
+          "dy": 0,
+          "modo": 0,
+          "nome": "email",
+          "origem": "CSS",
+          "seletor": "input[ng-reflect-name=\"labelEmail\"]",
+          "alternativas": [
+            {
+              "origem": "XPath",
+              "seletor": "//label[normalize-space(.)='Email']/..//input"
+            },
+            {
+              "origem": "XPath",
+              "seletor": "//input[@ng-reflect-name='labelEmail']"
+            }
+          ]
+        },
+        {
+          "tipo": "element",
+          "perfil": "Elemento",
+          "aplicativo": "",
+          "papel": "",
+          "identificador": "",
+          "texto": "",
+          "aproximar": false,
+          "ancora": "",
+          "lado": "À esquerda",
+          "area": null,
+          "imagem": null,
+          "dx": 0,
+          "dy": 0,
+          "modo": 0,
+          "nome": "telefone",
+          "origem": "CSS",
+          "seletor": "input[ng-reflect-name=\"labelPhone\"]",
+          "alternativas": [
+            {
+              "origem": "XPath",
+              "seletor": "//label[normalize-space(.)='Phone Number']/..//input"
+            },
+            {
+              "origem": "XPath",
+              "seletor": "//input[@ng-reflect-name='labelPhone']"
+            }
+          ]
+        },
+        {
+          "tipo": "element",
+          "perfil": "Elemento",
+          "aplicativo": "",
+          "papel": "",
+          "identificador": "",
+          "texto": "",
+          "aproximar": false,
+          "ancora": "",
+          "lado": "À esquerda",
+          "area": null,
+          "imagem": null,
+          "dx": 0,
+          "dy": 0,
+          "modo": 0,
+          "nome": "enviar",
+          "origem": "CSS",
+          "seletor": "input[value=\"Submit\"]",
+          "alternativas": []
+        },
+        {
+          "tipo": "element",
+          "perfil": "Elemento",
+          "aplicativo": "",
+          "papel": "",
+          "identificador": "",
+          "texto": "",
+          "aproximar": false,
+          "ancora": "",
+          "lado": "À esquerda",
+          "area": null,
+          "imagem": null,
+          "dx": 0,
+          "dy": 0,
+          "modo": 0,
+          "nome": "placar",
+          "origem": "XPath",
+          "seletor": "//*[contains(text(),'Your success rate') or contains(text(),'out of 70')]"
+        }
+      ]
+    },
+    {
+      "tipo": "browser",
+      "url": "https://rpachallenge.com/",
+      "motor": "Firefox",
+      "limite": 60000,
+      "passos": [
+        {
+          "id": "step_13",
+          "action": "wait_element",
+          "target": {
+            "ref": "iniciar"
+          },
+          "options": {
+            "condition": "appear",
+            "timeout_ms": 30000,
+            "poll_interval_ms": 200,
+            "require_visible": true,
+            "require_stable": true,
+            "on_timeout": "fail"
+          },
+          "next_if_found": "step_14",
+          "next_if_timeout": "step_14"
+        },
+        {
+          "tipo": "smart",
+          "perfil": "Elemento",
+          "aplicativo": "",
+          "papel": "",
+          "identificador": "",
+          "texto": "",
+          "aproximar": false,
+          "ancora": "",
+          "lado": "À esquerda",
+          "area": null,
+          "imagem": null,
+          "dx": 0,
+          "dy": 0,
+          "modo": 0,
+          "ref": "iniciar",
+          "depois": "Desaparecer",
+          "verificar_ref": "iniciar",
+          "prazo": 15000,
+          "id": "step_14",
+          "next": "step_15"
+        },
+        {
+          "id": "step_15",
+          "action": "wait_element",
+          "target": {
+            "ref": "nome"
+          },
+          "options": {
+            "condition": "appear",
+            "timeout_ms": 30000,
+            "poll_interval_ms": 200,
+            "require_visible": true,
+            "require_stable": true,
+            "on_timeout": "fail"
+          },
+          "next_if_found": "step_16",
+          "next_if_timeout": "step_16"
+        },
+        {
+          "tipo": "each",
+          "fonte": "planilha",
+          "nome": "item",
+          "texto": "",
+          "corpo": [
+            {
+              "tipo": "fill",
+              "texto": "{{First Name}}",
+              "ponto": null,
+              "area": null,
+              "tecla": "Tab",
+              "modo": 0,
+              "substituir": true,
+              "segundos": 1,
+              "dx": 0,
+              "dy": 0,
+              "ref": "nome",
+              "entrada": "Definir valor web",
+              "conferir": true,
+              "tentativas": 1
+            },
+            {
+              "tipo": "fill",
+              "texto": "{{Last Name}}",
+              "ponto": null,
+              "area": null,
+              "tecla": "Tab",
+              "modo": 0,
+              "substituir": true,
+              "segundos": 1,
+              "dx": 0,
+              "dy": 0,
+              "ref": "sobrenome",
+              "entrada": "Definir valor web",
+              "conferir": true,
+              "tentativas": 1
+            },
+            {
+              "tipo": "fill",
+              "texto": "{{Company Name}}",
+              "ponto": null,
+              "area": null,
+              "tecla": "Tab",
+              "modo": 0,
+              "substituir": true,
+              "segundos": 1,
+              "dx": 0,
+              "dy": 0,
+              "ref": "empresa",
+              "entrada": "Definir valor web",
+              "conferir": true,
+              "tentativas": 1
+            },
+            {
+              "tipo": "fill",
+              "texto": "{{Role in Company}}",
+              "ponto": null,
+              "area": null,
+              "tecla": "Tab",
+              "modo": 0,
+              "substituir": true,
+              "segundos": 1,
+              "dx": 0,
+              "dy": 0,
+              "ref": "cargo",
+              "entrada": "Definir valor web",
+              "conferir": true,
+              "tentativas": 1
+            },
+            {
+              "tipo": "fill",
+              "texto": "{{Address}}",
+              "ponto": null,
+              "area": null,
+              "tecla": "Tab",
+              "modo": 0,
+              "substituir": true,
+              "segundos": 1,
+              "dx": 0,
+              "dy": 0,
+              "ref": "endereco",
+              "entrada": "Definir valor web",
+              "conferir": true,
+              "tentativas": 1
+            },
+            {
+              "tipo": "fill",
+              "texto": "{{Email}}",
+              "ponto": null,
+              "area": null,
+              "tecla": "Tab",
+              "modo": 0,
+              "substituir": true,
+              "segundos": 1,
+              "dx": 0,
+              "dy": 0,
+              "ref": "email",
+              "entrada": "Definir valor web",
+              "conferir": true,
+              "tentativas": 1
+            },
+            {
+              "tipo": "fill",
+              "texto": "{{Phone Number}}",
+              "ponto": null,
+              "area": null,
+              "tecla": "Tab",
+              "modo": 0,
+              "substituir": true,
+              "segundos": 1,
+              "dx": 0,
+              "dy": 0,
+              "ref": "telefone",
+              "entrada": "Definir valor web",
+              "conferir": true,
+              "tentativas": 1
+            },
+            {
+              "tipo": "smart",
+              "perfil": "Elemento",
+              "aplicativo": "",
+              "papel": "",
+              "identificador": "",
+              "texto": "",
+              "aproximar": false,
+              "ancora": "",
+              "lado": "À esquerda",
+              "area": null,
+              "imagem": null,
+              "dx": 0,
+              "dy": 0,
+              "modo": 0,
+              "ref": "enviar"
+            },
+            {
+              "tipo": "if",
+              "texto": "{{indice}}",
+              "operador": "Igual a",
+              "valor": "10",
+              "entao": [
+                {
+                  "id": "step_26",
+                  "action": "wait_element",
+                  "target": {
+                    "ref": "placar"
+                  },
+                  "options": {
+                    "condition": "appear",
+                    "timeout_ms": 30000,
+                    "poll_interval_ms": 200,
+                    "require_visible": true,
+                    "require_stable": true,
+                    "on_timeout": "fail"
+                  },
+                  "next_if_found": null,
+                  "next_if_timeout": null
+                }
+              ],
+              "senao": [
+                {
+                  "tipo": "check_value",
+                  "ref": "nome",
+                  "texto": "",
+                  "limite": 10000
+                }
+              ]
+            },
+            {
+              "tipo": "log",
+              "nivel": "Info",
+              "texto": "Rodada {{indice}} de 10 enviada",
+              "privado": false
+            }
+          ],
+          "id": "step_16",
+          "next": "step_29"
+        },
+        {
+          "tipo": "get_text",
+          "ref": "placar",
+          "leitura": "Automática",
+          "aparar": true,
+          "formato": "Texto",
+          "nome": "resultado",
+          "id": "step_29",
+          "next": "step_30"
+        },
+        {
+          "tipo": "log",
+          "nivel": "Info",
+          "texto": "{{resultado}}",
+          "privado": false,
+          "id": "step_30",
+          "next": "step_31"
+        },
+        {
+          "tipo": "wait",
+          "texto": "",
+          "ponto": null,
+          "area": null,
+          "tecla": "Tab",
+          "modo": 0,
+          "substituir": true,
+          "segundos": 8,
+          "dx": 0,
+          "dy": 0,
+          "id": "step_31",
+          "next": null
+        }
+      ]
+    }
+  ],
+  "teste": false,
+  "planilha": "challenge.xlsx",
+  "todos": false
+}

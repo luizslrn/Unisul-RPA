@@ -1,12 +1,10 @@
-# Unisul RPA 0.17 • Prévia 1
+# Unisul RPA 0.18 • Prévia 1
 
-[Baixar a prévia 0.17](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.17-pre.1.zip?raw=true) · [Guia de mensagens e histórico](docs/interacao-017.md) · [Fluxo de exemplo](exemplos/dialogos.json) · [Recursos da 0.16](docs/previa-016.md)
+[Baixar a prévia 0.18](https://github.com/luizslrn/Unisul-RPA/blob/pacotes/Unisul-RPA-0.18-pre.1.zip?raw=true) · [Instalar e usar o inspetor web](docs/inspetor-018.md) · [Input Forms com Excel original](exemplos/input-forms) · [Mensagens e histórico](docs/interacao-017.md) · [Recursos da 0.16](docs/previa-016.md)
 
-Extraia em uma pasta nova e abra **Exemplos → Mensagens e histórico**. Execute o fluxo, escolha uma filial e responda **Não**. Em **Histórico**, filtre por **Warn** e pesquise `1042`. Repita com **Sim** para comparar as decisões. O exemplo usa dados fictícios e dispensa ERP.
+Extraia em uma pasta nova e siga a instalação do Firefox do Playwright no guia. Abra **Exemplos → RPA Challenge • Input Forms**, selecione **Usar navegador** e clique em **Indicar elemento na página**. Abra a página e escolha um campo para revisar os seletores gerados. Para rodar a prova, mantenha a planilha de exemplo. Os dez registros serão enviados ao site do desafio. A 0.15 continua estável.
 
-O histórico fica em memória por padrão. Ative **Guardar localmente** antes de executar para consultar as últimas 50 execuções. Revise os dados pessoais ou fiscais antes de gravar ou exportar. Mantenha a 0.15 para uso estável.
-
-![Histórico de uma decisão no Studio](docs/imagens/historico-017.png)
+![Inspetor web com sugestões para o primeiro nome](docs/imagens/inspetor-018.png)
 
 Editor visual em português para Linux X11 e Windows. A versão foi exercitada no Linux. O leitor UI Automation foi verificado com respostas simuladas e ainda precisa de validação em uma instalação real do Windows. O Unisul RPA roda na máquina em que você abre o aplicativo. Para controlar janelas do Linux, instale-o dentro da VM Linux.
 
@@ -424,7 +422,7 @@ O fluxo **Cadastro com verificação** vem aberto. Mantenha **Usar formulário d
 4. Quando houver **Para cada** de planilha, o fluxo principal roda uma vez e cada bloco desse tipo percorre as linhas selecionadas quando alcançado. A opção antiga **Repetir por registro** fica desativada para evitar repetição dupla. Variáveis definidas no corpo persistem entre iterações. No modo antigo, cada repetição do fluxo inteiro começa com variáveis vazias.
 5. Arraste uma ação ou bloco para a faixa **Então**, **Senão**, **Repetir** ou **Fluxo principal** para colocar no final. Solte sobre a metade superior ou inferior de uma linha para inserir antes ou depois. Também é possível selecionar uma faixa e clicar na ação ou usar o menu de três pontos do passo. Há suporte para até oito níveis e 500 ações. Um bloco não pode entrar dentro de si mesmo.
 
-**Compatibilidade.** A prévia 0.17 abre fluxos JSON do Unisul RPA 0.5 a 0.16 e das versões 0.1 a 0.4 do Trilha. Os arquivos com passos desativados usam o formato 3. Os demais mantêm o formato 2. Registrar mensagem e as novas opções de diálogo exigem a prévia 0.17. Os recursos de navegador e elementos reutilizáveis exigem a 0.16 ou posterior. Fluxos com conferência de XML exigem a 0.15 ou posterior. As ações de célula, o filtro e os comandos de laço exigem a versão 0.14 ou posterior. O bloco Tratar erro exige a versão 0.13 ou posterior. Fluxos com Aguardar Elemento exigem a versão 0.10 ou posterior. A espera antiga por OCR mantém o tipo `until` e aparece como Aguardar texto (OCR). Para abrir fluxos com rolagem, espera integrada ou os novos atalhos, use a versão 0.9 ou posterior. Para abrir novos fluxos com o método Elemento, use a versão 0.8.1 ou posterior. As versões anteriores à 0.7 não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
+**Compatibilidade.** A prévia 0.18 abre fluxos JSON do Unisul RPA 0.5 a 0.17 e das versões 0.1 a 0.4 do Trilha. Os arquivos com passos desativados usam o formato 3. Os demais mantêm o formato 2. Elementos salvos pelo inspetor com alternativas exigem a prévia 0.18. Registrar mensagem e as novas opções de diálogo exigem a 0.17 ou posterior. Os recursos de navegador e elementos reutilizáveis exigem a 0.16 ou posterior. Fluxos com conferência de XML exigem a 0.15 ou posterior. As ações de célula, o filtro e os comandos de laço exigem a versão 0.14 ou posterior. O bloco Tratar erro exige a versão 0.13 ou posterior. Fluxos com Aguardar Elemento exigem a versão 0.10 ou posterior. A espera antiga por OCR mantém o tipo `until` e aparece como Aguardar texto (OCR). Para abrir fluxos com rolagem, espera integrada ou os novos atalhos, use a versão 0.9 ou posterior. Para abrir novos fluxos com o método Elemento, use a versão 0.8.1 ou posterior. As versões anteriores à 0.7 não reconhecem o bloco Atividades. Salve com outro nome para manter uma cópia compatível com editores antigos. Os valores definidos na execução ficam disponíveis em memória até abrir outro fluxo ou executar de novo. Evite dados sensíveis.
 
 ## Controlar uma janela
 
@@ -440,7 +438,7 @@ Exemplo de ordem para uma aplicação externa — **Usar aplicativo → Controla
 
 ## Usar aplicativo
 
-Extraia a prévia 0.17 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
+Extraia a prévia 0.18 em uma pasta nova para preservar seus fluxos. Abra `iniciar.bat` no Windows ou `bash iniciar.sh` no Linux. Você pode carregar fluxos JSON anteriores. O instalador já escolhe o PySide6 compatível com a versão do Python. Se for a primeira instalação, consulte as seções de Linux e Windows abaixo.
 
 **Para um teste rápido**, clique em **Abrir** e selecione `exemplos/abrir-windows.json` (Bloco de Notas) ou `exemplos/abrir-linux.json` (Mousepad). Os dois exemplos têm apenas o passo de abertura. Confira o caminho, clique em **Executar** e confirme. Se o programa não estiver instalado nesse local, escolha outro executável na sua máquina.
 

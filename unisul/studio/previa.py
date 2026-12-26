@@ -143,6 +143,13 @@ class Previa:
             v = p.get(k, padrao(esquema))
 
             def atualizar(x, k=k):
+                if t == "element" and k in ("origem", "seletor") and p.get(k) != x:
+                    if p.get("alternativas") or p.get("imagem"):
+                        p.pop("alternativas", None)
+                        p["imagem"] = None
+                        self.estado.setText(
+                            "Seletor alterado. Reservas anteriores removidas."
+                        )
                 self.atualizar_campo(k, x)
                 if k in ("origem", "depois") or (t == "input" and k == "entrada"):
                     self.propriedades()

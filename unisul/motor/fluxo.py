@@ -150,7 +150,9 @@ def _validar(passos, completo, nivel, prefixo, total, laco=False, linha=False):
                 set(p)
                 - set(OPCIONAIS.get(p["tipo"], {}))
                 - (
-                    {"busca"}
+                    {"alternativas"}
+                    if p["tipo"] == "element"
+                    else {"busca"}
                     if p["tipo"] in ("smart", "ocr")
                     else {"filtro"}
                     if p["tipo"] == "each"

@@ -148,6 +148,23 @@ def validar_campos(p, completo, erro):
         from unisul.sistema.inteligente import validar_alvo
 
         validar_alvo(p, completo and p["origem"] == "Desktop")
+        alternativas = p.get("alternativas", [])
+        if (
+            not isinstance(alternativas, list)
+            or len(alternativas) > 5
+            or (alternativas and p["origem"] not in ("CSS", "XPath"))
+        ):
+            erro("Use até cinco alternativas para um elemento web.")
+        for item in alternativas:
+            if (
+                not isinstance(item, dict)
+                or set(item) != {"origem", "seletor"}
+                or item["origem"] not in ("CSS", "XPath")
+                or not isinstance(item["seletor"], str)
+                or not item["seletor"].strip()
+                or len(item["seletor"]) > 4096
+            ):
+                erro("Seletor alternativo inválido.")
         if completo and (
             (p["origem"] == "Área OCR" and not p["area"])
             or (p["origem"] in ("CSS", "XPath") and not p["seletor"].strip())

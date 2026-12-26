@@ -4,6 +4,10 @@ from urllib.parse import urlsplit
 from unisul.sistema.tela import Ausente
 
 
+class SemCorrespondencia(Ausente):
+    """Nenhum seletor encontrou um nó no DOM."""
+
+
 class Navegador:
     def abrir(self, motor, url, limite):
         try:
@@ -37,24 +41,57 @@ class Navegador:
             if hasattr(self, "api"):
                 self.api.stop()
 
-    def localizar(self, p):
-        alvo = self.page.locator(p["origem"].lower() + "=" + p["seletor"])
-        if alvo.count() > 1:
-            raise ValueError("Seletor web ambíguo.")
-        if not alvo.is_visible():
-            raise Ausente("Elemento web ausente.")
-        return alvo
+    def localizar(self, p, visivel=True):
+        for item in (p, *p.get("alternativas", [])):
+            alvo = self.page.locator(item["origem"].lower() + "=" + item["seletor"])
+            n = alvo.count()
+            if n > 1:
+                raise ValueError("Seletor web ambíguo. Revise o elemento no inspetor.")
+            if n == 1:
+                if visivel and not alvo.is_visible():
+                    raise Ausente("Elemento web oculto.")
+                return alvo
+        raise SemCorrespondencia("Elemento web ausente.")
+
+    def clique_visual(self, p, modo):
+        from PySide6.QtGui import QImage
+        from unisul.sistema.inteligente import imagens
+
+        def buscar():
+            tela = QImage.fromData(self.page.screenshot(scale="css"))
+            achados = imagens(tela, p["imagem"])
+            if len(achados) != 1:
+                raise ValueError("Recorte web ausente ou repetido na área visível.")
+            centro = achados[0].center()
+            return [centro.x(), centro.y()]
+
+        ponto = buscar()
+        alvo = self.page.evaluate_handle(
+            """([x,y])=>document.elementFromPoint(x,y)?.closest(
+            'button,a[href],[role="button"],input[type="button"],input[type="submit"]')""",
+            ponto,
+        ).as_element()
+        if (
+            not alvo
+            or buscar() != ponto
+            or not alvo.evaluate(
+                "(e,[x,y])=>e.contains(document.elementFromPoint(x,y))", ponto
+            )
+        ):
+            raise ValueError("O recorte não identifica um botão ou link estável.")
+        alvo.click(
+            button="right" if modo == 2 else "left", click_count=2 if modo == 1 else 1
+        )
 
     def executar(self, p, acao, valor="", extra=None):
         if acao == "existe":
-            alvo = self.page.locator(p["origem"].lower() + "=" + p["seletor"])
-            n = alvo.count()
-            if not n:
-                raise Ausente("Elemento ausente no DOM.")
-            if n > 1:
-                raise ValueError("Seletor web ambíguo.")
-            return alvo.bounding_box() or (0, 0, 0, 0)
-        a = self.localizar(p)
+            return self.localizar(p, False).bounding_box() or (0, 0, 0, 0)
+        try:
+            a = self.localizar(p)
+        except SemCorrespondencia:
+            if acao == "smart" and "alternativas" in p and p.get("imagem"):
+                return self.clique_visual(p, valor)
+            raise
         if acao == "presente":
             return a.bounding_box()
         if acao == "senha":

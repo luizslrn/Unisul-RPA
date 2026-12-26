@@ -29,6 +29,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 25/12/2026 | [Unisul RPA 0.15](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.15) | Conferência e retomada de NF-e | [Comparar com v0.14](https://github.com/luizslrn/Unisul-RPA/compare/v0.14...v0.15) |
 | 25/12/2026 | [Unisul RPA 0.16 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.16-preview.1) | Elementos compartilhados, navegador e abas | [Comparar com v0.15](https://github.com/luizslrn/Unisul-RPA/compare/v0.15...v0.16-preview.1) |
 | 26/12/2026 | [Unisul RPA 0.17 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.17-preview.1) | Mensagens, entradas e histórico local opcional | [Comparar com a 0.16](https://github.com/luizslrn/Unisul-RPA/compare/v0.16-preview.1...v0.17-preview.1) |
+| 26/12/2026 | [Unisul RPA 0.18 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.18-preview.1) | Inspetor web e leitura do Excel original | [Comparar com a 0.17](https://github.com/luizslrn/Unisul-RPA/compare/v0.17-preview.1...v0.18-preview.1) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 
@@ -222,3 +223,10 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - Solicitar entrada com texto, escolha ou senha. O modo Senha restringe o preenchimento a campos de senha do navegador controlado pelo robô.
 - Histórico por aba com pesquisa, filtros e exportação em CSV. O armazenamento local opcional mantém as 50 últimas execuções em banco sem criptografia.
 - [Guia com telas e limites](docs/interacao-017.md) e [simulação de pedido](exemplos/dialogos.json). A versão estável permanece na 0.15.
+
+## Unisul RPA 0.18 • Prévia 1
+
+- Indicação visual no navegador de edição. Sugestões de CSS e XPath, âncoras por rótulo, edição, ordem de tentativa e teste após recarga.
+- Alternativas no executor e recorte opcional para clicar em um botão ou link visível. Alvos ambíguos bloqueiam a ação.
+- Leitura de XLSX com margem vazia à direita. Colunas sem título com dados ou fórmulas continuam bloqueadas.
+- [Guia e limitações](docs/inspetor-018.md) e [Input Forms](exemplos/input-forms/Input-Forms.json) com o Excel original. O teste no Firefox acertou 70 de 70 campos no Linux X11. A 0.15 continua estável.
