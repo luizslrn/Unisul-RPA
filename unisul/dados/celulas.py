@@ -14,7 +14,7 @@ from openpyxl.utils import column_index_from_string, get_column_letter
 from unisul.motor.fluxo import linhas, separador
 from unisul.motor.logica import CELULAS, iterar, substituir_vars
 from unisul.dados.notas import editar_aba
-from unisul.dados.planilha import conferir_nome, primeira_aba
+from unisul.dados.planilha import conferir_nome, dados_xlsx
 from unisul.motor.tratamento import Interrupcao
 
 
@@ -44,8 +44,8 @@ def decodificar(raw):
 def ler_tabela(raw, xlsx):
     posicoes = []
     if xlsx:
-        with primeira_aba(BytesIO(raw)) as aba:
-            return linhas(aba.values, posicoes), posicoes, aba._worksheet_path
+        with dados_xlsx(BytesIO(raw)) as (caminho, valores):
+            return linhas(valores, posicoes), posicoes, caminho
     _, _, texto = decodificar(raw)
     f = StringIO(texto, newline="")
     return (

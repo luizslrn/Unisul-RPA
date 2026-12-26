@@ -9,7 +9,7 @@ from unisul.motor.contrato import desserializar
 from unisul.sistema.aplicativo import executavel
 from unisul.sistema.inteligente import novo_alvo, validar_alvo
 from unisul.sistema.rolagem import nova_rolagem, validar_rolagem
-from unisul.dados.planilha import conferir_nome, primeira_aba
+from unisul.dados.planilha import conferir_nome, dados_xlsx
 from unisul.motor.logica import (
     CELULAS,
     MAX_NIVEL,
@@ -291,8 +291,8 @@ def ler(caminho):
     path = Path(caminho)
     conferir_nome(path)
     if path.suffix.lower() == ".xlsx":
-        with path.open("rb") as arquivo, primeira_aba(arquivo) as aba:
-            return linhas(aba.values)
+        with path.open("rb") as arquivo, dados_xlsx(arquivo) as (_, valores):
+            return linhas(valores)
     if path.suffix.lower() != ".csv":
         raise ValueError("Selecione um CSV ou XLSX.")
     with path.open("rb") as arquivo:

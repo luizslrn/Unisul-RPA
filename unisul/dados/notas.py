@@ -17,7 +17,7 @@ from defusedxml.minidom import parseString
 from openpyxl.utils import column_index_from_string, get_column_letter
 
 from unisul.motor.fluxo import linhas
-from unisul.dados.planilha import conferir_nome, primeira_aba
+from unisul.dados.planilha import conferir_nome, dados_xlsx
 
 CAMPOS = ("ID", "NumNota", "DataValidade", "Total", "Registro")
 MARCAS = ("OK", "LANÇADO")
@@ -45,8 +45,8 @@ def reais(valor):
 
 
 def ler_lote(conteudo):
-    with primeira_aba(BytesIO(conteudo)) as aba:
-        caminho, valores = aba._worksheet_path, list(aba.values)
+    with dados_xlsx(BytesIO(conteudo)) as (caminho, registros):
+        valores = list(registros)
     return caminho, *selecionar(valores)
 
 

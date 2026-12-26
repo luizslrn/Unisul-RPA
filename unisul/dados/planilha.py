@@ -84,3 +84,36 @@ def primeira_aba(arquivo):
         raise ValueError(diagnostico(amostra)) from erro
     except (KeyError, ErroCompressao, EOFError, SyntaxError) as erro:
         raise ValueError(INCOMPLETO + ORIENTACAO) from erro
+
+
+@contextmanager
+def dados_xlsx(arquivo):
+    """Mantém as posições físicas e ignora apenas a margem vazia à direita."""
+    with primeira_aba(arquivo) as aba:
+        cabecalho = next(aba.values, ())
+        largura = len(cabecalho)
+        while largura and cabecalho[largura - 1] in (None, ""):
+            largura -= 1
+        if not largura or largura == len(cabecalho):
+            yield aba._worksheet_path, aba.values
+            return
+
+        # data_only pode ocultar fórmulas sem resultado em cache. Antes de
+        # limitar a leitura, confira a margem também com as fórmulas visíveis.
+        arquivo.seek(0)
+        original = load_workbook(
+            arquivo, read_only=True, data_only=False, keep_links=False
+        )
+        try:
+            margem = original.worksheets[0].iter_rows(
+                min_col=largura + 1, values_only=True
+            )
+            for numero, linha in enumerate(margem, 1):
+                if any(v not in (None, "") for v in linha):
+                    raise ValueError(
+                        f"Coluna sem título com conteúdo na linha {numero}. "
+                        "Informe o cabeçalho na primeira linha."
+                    )
+        finally:
+            original.close()
+        yield aba._worksheet_path, aba.iter_rows(max_col=largura, values_only=True)
