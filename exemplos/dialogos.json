@@ -1,0 +1,70 @@
+{
+  "versao": 2,
+  "nome": "Conferência de pedido",
+  "teste": false,
+  "todos": false,
+  "planilha": null,
+  "passos": [
+    {
+      "tipo": "input",
+      "texto": "Qual filial deve processar o pedido 1042?",
+      "nome": "filial",
+      "titulo": "Simulação de compra",
+      "entrada": "Escolha",
+      "opcoes": "Matriz|Filial Norte|Filial Sul",
+      "estado": "estadoFilial",
+      "cancelar": "Interromper",
+      "frente": true
+    },
+    {
+      "tipo": "log",
+      "nivel": "Info",
+      "texto": "Pedido 1042 • {{filial}}",
+      "privado": false
+    },
+    {
+      "tipo": "message",
+      "texto": "Confirmar o pedido 1042 da unidade {{filial}}? Esta simulação não altera o ERP.",
+      "titulo": "Conferência",
+      "botoes": "Sim / Não / Cancelar",
+      "frente": true,
+      "fechar_s": 30,
+      "cancelar": "Continuar",
+      "nome": "decisao"
+    },
+    {
+      "tipo": "if",
+      "texto": "{{decisao}}",
+      "operador": "Igual a",
+      "valor": "Sim",
+      "entao": [
+        {
+          "tipo": "log",
+          "nivel": "Trace",
+          "texto": "Confirmação recebida",
+          "privado": false
+        },
+        {
+          "tipo": "log",
+          "nivel": "Info",
+          "texto": "Pedido 1042 confirmado na simulação.",
+          "privado": false
+        }
+      ],
+      "senao": [
+        {
+          "tipo": "log",
+          "nivel": "Warn",
+          "texto": "Pedido 1042 não confirmado. Resposta: {{decisao}}",
+          "privado": false
+        }
+      ]
+    },
+    {
+      "tipo": "log",
+      "nivel": "Info",
+      "texto": "Fim da simulação. Nenhum dado enviado.",
+      "privado": false
+    }
+  ]
+}

@@ -277,7 +277,11 @@ def validar_novo(p, completo, erro):
         erro("Selecione OK ou LANÇADO.")
     if not completo:
         return
-    if "nome" in p and (t != "each" or p["fonte"] == "lista"):
+    if (
+        "nome" in p
+        and not (t == "message" and not p["nome"])
+        and (t != "each" or p["fonte"] == "lista")
+    ):
         if not p["nome"].isidentifier() or len(p["nome"]) > 64 or p["nome"] == "indice":
             erro("Use um nome de variável sem espaços. O nome indice é reservado.")
     if t in ("until", "exists", "window", "if") and not p["texto"].strip():

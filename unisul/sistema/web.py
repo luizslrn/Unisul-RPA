@@ -57,6 +57,12 @@ class Navegador:
         a = self.localizar(p)
         if acao == "presente":
             return a.bounding_box()
+        if acao == "senha":
+            protegido = a.and_(self.page.locator('input[type="password"]'))
+            if protegido.count() != 1:
+                raise ValueError("Campo de senha esperado.")
+            protegido.fill(valor)
+            return
         if acao == "smart":
             a.click(
                 button="right" if valor == 2 else "left",

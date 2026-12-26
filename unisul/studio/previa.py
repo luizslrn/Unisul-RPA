@@ -1,4 +1,4 @@
-"""Editor de ações e documentos da prévia 0.16."""
+"""Editor de ações e documentos das prévias."""
 
 from copy import deepcopy
 from pathlib import Path
@@ -26,6 +26,14 @@ from unisul.motor.logica import ROTULOS, iterar, RAMOS
 from unisul.sistema.inteligente import PERFIS, perfil_atual
 
 TITULOS = dict(
+    nivel="Nível",
+    privado="Ocultar conteúdo no histórico",
+    frente="Manter em primeiro plano",
+    botoes="Botões",
+    fechar_s="Fechar após (s, zero desativa)",
+    cancelar="Ao cancelar ou expirar",
+    opcoes="Opções separadas por | ou {{lista}}",
+    estado="Salvar estado em (opcional)",
     ref="Elemento",
     origem="Localizar por",
     nome="Salvar em",
@@ -63,6 +71,9 @@ TITULOS = dict(
     prazo="Tempo de conferência (ms)",
 )
 AJUDA = dict(
+    log="Registra no Histórico sem pausar. O nível Fatal também permite continuar o fluxo.",
+    message="O resultado pode ser OK, Sim, Não, Cancelar ou Tempo esgotado. Use uma variável para decidir o próximo passo.",
+    input="Em Escolha, use duas ou três opções para botões e quatro ou mais para uma lista. Em Senha, a resposta fica oculta nos registros e no depurador.",
     scope="Se o título não for encontrado, o programa indicado será aberto. Deixe o caminho vazio para apenas aguardar.",
     browser="Sessão isolada do Playwright. O navegador fecha ao sair do bloco.",
     choose="Escolhe pelo rótulo em um campo select da página.",
@@ -101,6 +112,8 @@ class Previa:
             l = self.secao_propriedade(l, "Alvo e preenchimento", bool(p.get("ref")))
         base = l
         for k, esquema in campos(t).items():
+            if k == "opcoes" and p.get("entrada") != "Escolha":
+                continue
             if k == "depois":
                 l = self.secao_propriedade(
                     base, "Conferir após a ação", p.get(k, "Nenhuma") != "Nenhuma"
@@ -115,6 +128,12 @@ class Previa:
             if k == "seletor" and p["origem"] not in ("CSS", "XPath"):
                 continue
             nome = {
+                ("message", "nome"): "Salvar botão em (opcional)",
+                ("message", "titulo"): "Título da janela",
+                ("input", "titulo"): "Título da janela",
+                ("input", "entrada"): "Tipo de entrada",
+                ("input", "texto"): "Pergunta",
+                ("input", "cancelar"): "Ao cancelar",
                 ("element", "nome"): "Nome do elemento",
                 ("scope", "texto"): "Título da janela",
                 ("scope", "caminho"): "Programa se ausente (opcional)",
@@ -125,7 +144,7 @@ class Previa:
 
             def atualizar(x, k=k):
                 self.atualizar_campo(k, x)
-                if k in ("origem", "depois"):
+                if k in ("origem", "depois") or (t == "input" and k == "entrada"):
                     self.propriedades()
 
             if isinstance(esquema, list):
@@ -145,7 +164,11 @@ class Previa:
                 l.addWidget(label(nome, "title"))
                 if type(v) == int:
                     w = QSpinBox()
-                    w.setRange(0, 3) if k == "tentativas" else w.setRange(1, 600000)
+                    w.setRange(
+                        *{"tentativas": (0, 3), "fechar_s": (0, 86400)}.get(
+                            k, (1, 600000)
+                        )
+                    )
                     w.setValue(v)
                     w.valueChanged.connect(atualizar)
                 elif k in ("ref", "destino_ref", "verificar_ref"):
@@ -175,7 +198,15 @@ class Previa:
                         campo.setText(caminho)
 
                 l.addWidget(botao("Escolher programa", None, procurar))
-            elif k in ("texto", "esperado", "formula", "destino", "caminho", "url"):
+            elif k in (
+                "texto",
+                "opcoes",
+                "esperado",
+                "formula",
+                "destino",
+                "caminho",
+                "url",
+            ):
                 self.inserir_variavel(l, w)
             if k == "formula":
                 valores = {**(self.dados[0] if self.dados else {}), **self.resultados}
@@ -294,6 +325,8 @@ class Previa:
                     )
                 if "nome" in item and item["tipo"] != "element":
                     nomes.add(item["nome"])
+                if item.get("estado"):
+                    nomes.add(item["estado"])
                 if item["tipo"] == "each":
                     nomes.update(("indice", "linha_planilha"))
                 if item["tipo"] == "try":
@@ -328,7 +361,7 @@ class Previa:
             )
 
     def guardar_aba(self):
-        campos = "passos bloco i arquivo dados todos sujo logs resultados situacoes historico_edicao".split()
+        campos = "passos bloco i arquivo dados todos sujo logs eventos resultados situacoes historico_edicao".split()
         self.docs[self.indice_doc] = (
             self.nome.text(),
             self.demo.isChecked(),

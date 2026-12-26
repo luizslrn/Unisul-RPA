@@ -28,6 +28,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 24/12/2026 | [Unisul RPA 0.14](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.14) | Células, filtros e controles de laço | [Comparar com v0.13](https://github.com/luizslrn/Unisul-RPA/compare/v0.13...v0.14) |
 | 25/12/2026 | [Unisul RPA 0.15](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.15) | Conferência e retomada de NF-e | [Comparar com v0.14](https://github.com/luizslrn/Unisul-RPA/compare/v0.14...v0.15) |
 | 25/12/2026 | [Unisul RPA 0.16 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.16-preview.1) | Elementos compartilhados, navegador e abas | [Comparar com v0.15](https://github.com/luizslrn/Unisul-RPA/compare/v0.15...v0.16-preview.1) |
+| 26/12/2026 | [Unisul RPA 0.17 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.17-preview.1) | Mensagens, entradas e histórico local opcional | [Comparar com a 0.16](https://github.com/luizslrn/Unisul-RPA/compare/v0.16-preview.1...v0.17-preview.1) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 
@@ -213,3 +214,11 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - Extração de texto, atributos e tabelas HTML, operações em arquivos locais, XML, PDF, GET HTTPS, interação e novos blocos de controle.
 - Expressões limitadas, valores tipados, abas com histórico independente, projeto, anotações, desativação e execução parcial.
 - Três exemplos locais e [guia de instalação, validação e limitações](docs/previa-016.md). A 0.15 permanece estável.
+
+## Unisul RPA 0.17 • Prévia 1
+
+- Registrar mensagem com cinco níveis e opção de ocultar o conteúdo no histórico.
+- Exibir mensagem com resposta em variável, botões configuráveis, contagem regressiva e escolha do comportamento ao cancelar.
+- Solicitar entrada com texto, escolha ou senha. O modo Senha restringe o preenchimento a campos de senha do navegador controlado pelo robô.
+- Histórico por aba com pesquisa, filtros e exportação em CSV. O armazenamento local opcional mantém as 50 últimas execuções em banco sem criptografia.
+- [Guia com telas e limites](docs/interacao-017.md) e [simulação de pedido](exemplos/dialogos.json). A versão estável permanece na 0.15.

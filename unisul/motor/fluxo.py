@@ -107,14 +107,18 @@ def validar(passos, completo=True):
                     "Use um único Para cada NF-e no fluxo principal, sem outro laço de planilha."
                 )
             for p in iterar(passos):
-                if p.get("nome") in (
-                    "ID",
-                    "NumNota",
-                    "DataValidade",
-                    "Total",
-                    "Registro",
-                    "Valor01",
-                    "Valor02",
+                if any(
+                    p.get(k)
+                    in (
+                        "ID",
+                        "NumNota",
+                        "DataValidade",
+                        "Total",
+                        "Registro",
+                        "Valor01",
+                        "Valor02",
+                    )
+                    for k in ("nome", "estado")
                 ):
                     raise ValueError(
                         "Use um nome de variável diferente das colunas de NF-e."

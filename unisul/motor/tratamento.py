@@ -91,7 +91,9 @@ class Tratamento:
                     proteger_janela()
                 if i == regra["repeticoes"]:
                     raise
-                self.historico.append(f"{self.pos} • Tentativa {i + 1} falhou • {exc}")
+                self.historico.append(
+                    f"{self.pos} • Tentativa {i + 1} falhou • {exc}", "Warn"
+                )
                 atraso = regra["intervalo_ms"] / 1000
                 self.progresso.emit(f"{self.pos} • Nova tentativa em {atraso:g} s")
                 yield atraso
@@ -133,7 +135,9 @@ class Tratamento:
             self.verificar_foco()
             pos, passo, tentativa = self.pos, self.passo_atual, self.tentativa
             motivo = str(exc) or type(exc).__name__
-            self.historico.append(f"{pos} • Falha na tentativa {tentativa} • {motivo}")
+            self.historico.append(
+                f"{pos} • Falha na tentativa {tentativa} • {motivo}", "Error"
+            )
             caminho = self.registrar_imagem() if p["capturar"] else ""
             dados = {
                 **locais,

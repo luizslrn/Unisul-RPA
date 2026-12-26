@@ -293,7 +293,7 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Unisul RPA 0.16 prévia 1[*]  •  Estúdio de automação")
+        self.setWindowTitle("Unisul RPA 0.17 prévia 1[*]  •  Estúdio de automação")
         self.copia_passo = None
         self.setWindowIcon(icone("logo"))
         geo = QApplication.primaryScreen().availableGeometry()
@@ -301,6 +301,7 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
         self.setMinimumSize(920, 590)
         self.ocupado = self.sujo = False
         self.arquivo = None
+        self.eventos = []
         self.logs = []
         self.resultados = {}
         self.form = None
@@ -329,6 +330,7 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
                 "Exemplos",
                 [
                     ("Exemplo simples", self.exemplo),
+                    ("Mensagens e histórico", self.exemplo_dialogos),
                     ("Exemplo com decisão", self.exemplo_logica),
                     ("Planilha e filtros", self.exemplo_planilha),
                     ("Tratamento de erros", self.exemplo_erros),
@@ -495,6 +497,7 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
         dados = ler(arquivo) if arquivo else []
         self.situacoes = {}
         self.resultados = {}
+        self.eventos = []
         self.logs = []
         self.nome.setText(nome)
         self.nome.setCursorPosition(0)
@@ -882,6 +885,14 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
             )
             self.definir(d["nome"], d["passos"], True)
             self.escolher(0)
+
+    def exemplo_dialogos(self):
+        if not self.continuar():
+            return
+        d = json.loads((EXEMPLOS / "dialogos.json").read_text(encoding="utf-8"))
+        self.definir(d["nome"], validar(d["passos"]), False, None, False)
+        self.escolher(0)
+        self.abrir_saida(1)
 
     def exemplo_logica(self):
         if not self.continuar():
@@ -1551,7 +1562,9 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
             except Exception as exc:
                 msg += f" • Reimporte a planilha. {exc}"
                 ok = False
-        self.logs = self.job.historico + [msg]
+        from unisul.studio.historico import concluir
+
+        msg = concluir(self, ok, msg)
         self.situacoes = (
             getattr(self.job, "situacoes", {})
             if getattr(self, "indicar_resultados", False)

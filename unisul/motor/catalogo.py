@@ -1,6 +1,7 @@
 """Esquema único das ações adicionadas na prévia."""
 
 from copy import deepcopy
+from unisul.dados.registros import NIVEIS
 from unisul.motor.expressoes import TIPOS
 
 # Valores possíveis ficam na ordem em que aparecem no inspetor.
@@ -41,6 +42,7 @@ ACOES = {
     "do_until": ("Repetir até", dict(formula="", maximo=100)),
     "switch": ("Escolher caso", dict(texto="", caso1="sim", caso2="não")),
     "subflow": ("Subfluxo", dict(titulo="Rotina", isolado=False)),
+    "log": ("Registrar mensagem", dict(nivel=NIVEIS, texto="", privado=False)),
     "message": ("Exibir mensagem", dict(texto="")),
     "input": ("Solicitar entrada", dict(texto="", nome="resposta")),
     "file_exists": ("Verificar arquivo", dict(caminho="", nome="existe")),
@@ -55,6 +57,22 @@ ACOES = {
 BLOCOS = {k: ("passos",) for k in ("scope", "browser", "subflow", "while", "do_until")}
 BLOCOS["switch"] = ("primeiro", "segundo", "padrao")
 OPCIONAIS = {
+    "message": dict(
+        titulo="Unisul RPA",
+        botoes=["OK / Cancelar", "OK", "Sim / Não", "Sim / Não / Cancelar"],
+        nome="",
+        frente=False,
+        fechar_s=0,
+        cancelar=["Interromper", "Continuar"],
+    ),
+    "input": dict(
+        titulo="Unisul RPA",
+        entrada=["Texto", "Escolha", "Senha"],
+        opcoes="",
+        frente=False,
+        cancelar=["Interromper", "Continuar"],
+        estado="",
+    ),
     "fill": dict(
         ref="",
         clicar=True,
@@ -91,7 +109,7 @@ def modelo(t):
 
 
 def campos(t):
-    return ACOES[t][1] if t in ACOES else OPCIONAIS.get(t, {})
+    return {**(ACOES[t][1] if t in ACOES else {}), **OPCIONAIS.get(t, {})}
 
 
 def validar_campos(p, completo, erro):
@@ -107,12 +125,17 @@ def validar_campos(p, completo, erro):
         ):
             erro("Configuração inválida • " + k)
         if type(x) == int and not (
-            0 <= x <= 3 if k == "tentativas" else 1 <= x <= 600000
+            0 <= x <= 3
+            if k == "tentativas"
+            else 0 <= x <= 86400
+            if k == "fechar_s"
+            else 1 <= x <= 600000
         ):
             erro("Número fora do limite • " + k)
         if (
             completo
             and t in ACOES
+            and k not in OPCIONAIS.get(t, {})
             and k not in ("sufixo", "seletor")
             and isinstance(x, str)
             and not x.strip()
@@ -132,6 +155,20 @@ def validar_campos(p, completo, erro):
             erro("Indique a área ou o seletor do elemento.")
     if not completo:
         return
+    if t == "input":
+        if p.get("entrada") == "Escolha":
+            itens = p.get("opcoes", "")
+            if "{{" not in itens:
+                from unisul.motor.interacao import opcoes
+
+                opcoes(itens, {})
+        estado = p.get("estado", "")
+        if estado and (
+            not estado.isidentifier()
+            or len(estado) > 64
+            or estado in ("indice", p["nome"])
+        ):
+            erro("Use uma variável de estado válida e diferente da resposta.")
     if t in BLOCOS and t != "switch" and not p["passos"]:
         erro("Adicione ações ao bloco.")
     if p.get("depois", "Nenhuma") != "Nenhuma" and not p.get("verificar_ref"):

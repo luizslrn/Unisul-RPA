@@ -1,8 +1,10 @@
 """Ações cooperativas. Acesso à tela e ao clipboard permanece na thread Qt."""
 
 from time import monotonic
-from PySide6.QtCore import QRect, Qt
-from PySide6.QtWidgets import QApplication, QInputDialog, QMessageBox
+from PySide6.QtCore import QRect
+from PySide6.QtWidgets import QApplication
+from unisul.motor.interacao import dialogo, Senha
+from unisul.motor.logica import VAR
 from unisul.motor.expressoes import avaliar, converter
 from unisul.motor.logica import ControleLaco, substituir_vars
 from unisul.motor.tratamento import Interrupcao
@@ -34,28 +36,6 @@ def executar_async(pool, fn, *args):
     while not futuro.done():
         yield 0.03
     return futuro.result()
-
-
-def dialogo(t, mensagem):
-    if t == "input":
-        d = QInputDialog()
-        d.setLabelText(mensagem)
-    else:
-        d = QMessageBox()
-        d.setTextFormat(Qt.PlainText)
-        d.setText(mensagem)
-        d.setStandardButtons(QMessageBox.Ok | QMessageBox.Cancel)
-    d.setWindowTitle("Unisul RPA")
-    d.show()
-    try:
-        while d.isVisible():
-            yield 0.1
-        if d.result() != (1 if t == "input" else QMessageBox.Ok):
-            raise Interrupcao("Diálogo cancelado.")
-        if t == "input":
-            return d.textValue()
-    finally:
-        d.close()
 
 
 class Extensoes:
@@ -210,6 +190,32 @@ class Extensoes:
         alvo = self.alvo(p["ref"], c) if p.get("ref") else None
         web = alvo and alvo["origem"] in ("CSS", "XPath")
         modo = p.get("entrada", "Colar")
+        protegidas = [
+            m
+            for m in VAR.finditer(p["texto"])
+            if isinstance(c.get(m[1].strip()), Senha)
+        ]
+        if protegidas:
+            if (
+                not web
+                or not VAR.fullmatch(p["texto"])
+                or p.get("conferir")
+                or p.get("tentativas")
+            ):
+                raise ValueError(
+                    "Use a senha sozinha em um campo web de senha, sem releitura ou repetição."
+                )
+            try:
+                yield from self.consultar_alvo(
+                    alvo, "senha", c[protegidas[0][1].strip()].preencher()
+                )
+            except Exception:
+                raise Interrupcao(
+                    "Não foi possível preencher o campo de senha."
+                ) from None
+            if p.get("final", "Nenhuma") != "Nenhuma":
+                yield from self.consultar_alvo(alvo, "final", p["final"])
+            return
         if modo == "Definir valor web" and not web:
             raise ValueError("Escolha um elemento web.")
         for i in range(1 + p.get("tentativas", 0)):
@@ -378,7 +384,17 @@ class Extensoes:
                 self.pool, consultar, expandir("url"), p["json"]
             )
         elif t in ("message", "input"):
-            resultado = yield from dialogo(t, expandir("texto"))
+            if p.get("estado") in locais:
+                raise ValueError("Nome de estado em uso no laço.")
+            resultado, estado = yield from dialogo(p, c)
+            if p.get("estado"):
+                self.variaveis[p["estado"]] = estado
+            if p.get("nome"):
+                self.variaveis[p["nome"]] = resultado
+            if estado in ("Cancelar", "Tempo esgotado"):
+                self.historico.append(self.pos + " • " + estado, "Warn")
+            yield 0.2
+            return
         else:
             a = self.alvo(p["ref"], c)
             if t == "check_value":

@@ -36,6 +36,16 @@ def detalhe_novo(p):
     t = p["tipo"]
     from unisul.motor.catalogo import ACOES
 
+    if t == "log":
+        return (
+            p["nivel"]
+            + "  ·  "
+            + ("[Mensagem privada]" if p["privado"] else p["texto"])
+        )
+    if t == "input":
+        return p.get("entrada", "Texto") + "  →  " + p["nome"]
+    if t == "message":
+        return p.get("botoes", "OK / Cancelar") + "  ·  " + p["texto"]
     if t in ACOES:
         return (
             "  ·  ".join(
@@ -156,6 +166,8 @@ class Propriedades:
                 and (p["tipo"] != "each" or p["fonte"] == "lista")
             ):
                 refs.append(p["nome"])
+            if p.get("estado"):
+                refs.append(p["estado"])
             if p["tipo"] in ("each", "nfe"):
                 refs.append("indice")
                 if p["tipo"] == "nfe" and "xml" in p:

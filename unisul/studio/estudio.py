@@ -10,7 +10,6 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
-    QPlainTextEdit,
     QVBoxLayout,
     QStackedWidget,
     QTreeWidget,
@@ -47,7 +46,7 @@ GRUPOS = (
         ),
     ),
     ("Blocos", ("scope", "browser", "subflow", "while", "do_until", "switch")),
-    ("Dados e interação", ("expression", "input", "message", "http")),
+    ("Dados e interação", ("expression", "log", "input", "message", "http")),
     (
         "Arquivos",
         (
@@ -62,6 +61,9 @@ GRUPOS = (
     ),
 )
 TERMOS = {
+    "log": "log message logs histórico registrar",
+    "input": "input dialog senha escolha",
+    "message": "message box mensagem diálogo",
     "smart": "clique inteligente clicar em texto clicar no ponto fixo elemento seletor âncora imagem rdp firefox fuzzy estrito ocr automático windows uia",
     "scroll": "rolar rolagem roda scroll mouse para cima para baixo",
     "until": "ocr esperar",
@@ -406,11 +408,9 @@ class Estudio:
                 else label("As variáveis aparecem aqui após a execução.", "hint")
             )
         elif i == 1:
-            w = QPlainTextEdit()
-            w.setReadOnly(True)
-            w.setPlainText(
-                "\n".join(self.logs) or "Execute o fluxo para consultar o histórico."
-            )
+            from unisul.studio.historico import PainelHistorico
+
+            w = PainelHistorico(self)
         else:
             w = self.verificar_fluxo()
         self.conteudo.addWidget(w)

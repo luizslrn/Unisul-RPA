@@ -4,6 +4,8 @@ from concurrent.futures import ThreadPoolExecutor
 from time import monotonic
 
 from PySide6.QtCore import QObject, QTimer, Signal
+from unisul.motor.interacao import Senha, publicos
+from unisul.dados.registros import Historico
 from unisul.motor.catalogo import ACOES as EXTRAS
 from unisul.motor.extensoes import Extensoes
 from unisul.dados.operacoes import ARQUIVOS
@@ -129,7 +131,7 @@ class Execucao(QObject, Rolagem, Tratamento, Extensoes):
         self.colado = None
         self.pos = "Preparação"
         self.quando = 0
-        self.historico = []
+        self.historico = Historico()
         self.iniciar_tratamento()
         self.paradas = set()
         self.passo_a_passo = self.pausado = self.cancelado = False
@@ -152,7 +154,9 @@ class Execucao(QObject, Rolagem, Tratamento, Extensoes):
         if not self.passo_a_passo and n not in self.paradas:
             return
         self.pausado = True
-        self.pausa.emit(n, prefixo, (dict(row), dict(self.variaveis), dict(locais)))
+        self.pausa.emit(
+            n, prefixo, (publicos(row), publicos(self.variaveis), publicos(locais))
+        )
         while self.pausado:
             yield 0
         guarda, self.guarda_retomada = self.guarda_retomada, None
@@ -212,6 +216,15 @@ class Execucao(QObject, Rolagem, Tratamento, Extensoes):
         clip = QApplication.clipboard()
         if self.colado is not None and clip.text() == self.colado:
             clip.setText(self.anterior)
+        for v in self.variaveis.values():
+            if isinstance(v, Senha):
+                v.apagar()
+        self.variaveis = publicos(self.variaveis)
+        self.historico.registrar(
+            msg,
+            "Info" if sucesso else "Error",
+            "" if sucesso else self.passo_atual or "",
+        )
         self.fim.emit(sucesso, msg)
 
     def verificar(self, ponto=None):
@@ -378,6 +391,15 @@ class Execucao(QObject, Rolagem, Tratamento, Extensoes):
             self.verificar_foco()
             if t in ("window", "app", "scope", "browser"):
                 raise Interrupcao("Não troque a janela dentro de Usar janela.")
+        if t == "log":
+            texto = (
+                "[Mensagem privada]"
+                if p["privado"]
+                else substituir_vars(p["texto"], contexto)
+            )
+            self.historico.mensagem(texto, p["nivel"], j, prefixo)
+            yield 0
+            return
         if t in EXTRAS:
             pos = self.pos
             yield from self.extensao(p, row, locais, prefixo, contexto)
