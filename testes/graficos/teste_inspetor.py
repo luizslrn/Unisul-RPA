@@ -1,4 +1,4 @@
-"""Ensaio local de indicação no Firefox e edição no Studio. Requer extras.txt."""
+"""Ensaio local de indicação no Firefox e edição no Studio."""
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread

@@ -13,7 +13,7 @@ class Navegador:
         try:
             from playwright.sync_api import sync_playwright
         except ImportError:
-            raise ValueError("Instale extras.txt e os navegadores do Playwright.")
+            raise ValueError("Playwright indisponível. Reabra o Studio pelo iniciador para concluir a instalação.")
         u = urlsplit(url)
         if (
             not u.hostname

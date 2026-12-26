@@ -1,5 +1,13 @@
 # Atualizações do Unisul RPA
 
+## Web e PDF na 0.22
+
+Na 0.21 estável, salve os fluxos e escolha **Procurar atualizações → 0.22 → Atualizar e reiniciar**. Para uma instalação nova, [baixe o ZIP da 0.22](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.22/Unisul-RPA-0.22.zip), extraia-o e abra `iniciar.bat` no Windows ou execute `bash iniciar.sh` no Linux X11.
+
+A primeira abertura prepara Playwright e pypdf no ambiente do Studio e baixa os navegadores Chromium e Firefox do Playwright que estiverem faltando. Mantenha a conexão ativa e aguarde a janela de progresso fechar. O Studio reutiliza as versões compatíveis nas próximas aberturas. A instalação automática só altera pacotes Python no ambiente local do iniciador (`.venv` ou `.venv-unisul`).
+
+Se houver falha, confira o terminal e selecione **Tentar novamente**. Com **Continuar**, o Studio abre com os recursos disponíveis e tenta completar a instalação na próxima abertura. Em redes corporativas, verifique o acesso ao PyPI e aos downloads do Playwright. No Linux, bibliotecas do sistema indicadas pelo Playwright ainda podem precisar de instalação pelo administrador. O Tesseract continua sendo um pré-requisito externo.
+
 ## Se você já usa uma prévia 0.19, 0.20 ou 0.21
 
 O gerenciador dessas prévias procura os ZIPs antigos na branch `pacotes`. Eles agora ficam nos anexos das releases. A transição para a 0.21 estável é feita **uma vez** por um destes caminhos.

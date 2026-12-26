@@ -81,7 +81,7 @@ AJUDA = dict(
     attribute="No desktop, use name, role, id, enabled, rect ou value.",
     http="GET por HTTPS. Use apenas URLs de confiança.",
     xml="Leitura de uma tag única, com ou sem namespace.",
-    pdf="Até 100 páginas com texto. Instale extras.txt.",
+    pdf="Até 100 páginas com texto. PDFs digitalizados precisam de OCR.",
     subflow="Os passos ficam incorporados a este fluxo.",
     expression="Use Numero(Valor01) + Numero(Valor02), Hoje() ou Concatenar(a, b).",
 )

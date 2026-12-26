@@ -34,6 +34,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 26/12/2026 | [Unisul RPA 0.20 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.20-preview.1) | Seleção múltipla, diagrama e indicação web | [Comparar com a 0.19](https://github.com/luizslrn/Unisul-RPA/compare/v0.19-preview.1...v0.20-preview.1) |
 | 26/12/2026 | [Unisul RPA 0.21 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.21-preview.1) | Blocos centralizados e ações compactas | [Comparar com a 0.20](https://github.com/luizslrn/Unisul-RPA/compare/v0.20-preview.1...v0.21-preview.1) |
 | 26/12/2026 | [Unisul RPA 0.21](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.21) | Versão estável com atualização na pasta atual e backups | [Comparar com a prévia](https://github.com/luizslrn/Unisul-RPA/compare/v0.21-preview.1...v0.21) |
+| 26/12/2026 | [Unisul RPA 0.22](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.22) | Instalação automática de Web e PDF | [Comparar com a 0.21](https://github.com/luizslrn/Unisul-RPA/compare/v0.21...v0.22) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 
@@ -263,3 +264,9 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - Atualização na mesma pasta, verificação de arquivos, cópia dos originais e reinício do Studio. A instalação separada e o download avulso continuam disponíveis.
 - Pacotes distribuídos nos anexos das releases. [Migração das prévias e recuperação](docs/atualizar.md).
 - Verificação opcional de catálogo assinado com Ed25519 via OpenSSH. A assinatura de produção ainda não está habilitada.
+
+## Unisul RPA 0.22 • Estável
+
+- O Studio prepara Playwright, Chromium, Firefox e pypdf na primeira abertura, inclusive após atualizar da 0.21.
+- As aberturas seguintes reutilizam os componentes disponíveis. Se a preparação falhar, é possível tentar novamente ou abrir o Studio com os recursos já instalados.
+- [Instalação e recuperação](docs/atualizar.md#web-e-pdf-na-022).

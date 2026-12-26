@@ -1,6 +1,6 @@
 # Unisul RPA 0.16 • Prévia 1
 
-A 0.15 continua estável. Extraia esta prévia em uma pasta nova e teste com cópias. O Studio controla aplicativos reais. Confira os passos e os valores importados antes de executar um fluxo de outra pessoa. Uma execução parcial também pode enviar entradas, escrever arquivos ou consultar serviços.
+Este guia descreve as funções lançadas na 0.16. Teste com cópias. O Studio controla aplicativos reais. Confira os passos e os valores importados antes de executar um fluxo de outra pessoa. Uma execução parcial também pode enviar entradas, escrever arquivos ou consultar serviços.
 
 ![Projeto, abas e preenchimento conferido](imagens/previa-016.png)
 
@@ -39,23 +39,19 @@ Defina cada nome uma vez no fluxo. **Projeto → Elementos** permite localizar d
 
 ### Teste web opcional
 
-Abra o Studio uma vez para criar o ambiente e feche-o. Os extras são opcionais e foram exercitados com Python 3.12. Instale-os no mesmo ambiente usado pelo Studio. No Linux X11, na raiz extraída, execute
+A partir da versão 0.22, abra o Studio pelo iniciador para preparar os navegadores automaticamente. No Linux X11, na raiz extraída, execute
 
 ~~~bash
-.venv/bin/python -m pip install -r extras.txt
-.venv/bin/python -m playwright install firefox
 .venv/bin/python -m http.server 8765 --bind 127.0.0.1 --directory exemplos/previa016
 ~~~
 
 No Windows PowerShell, use
 
 ~~~powershell
-.\.venv\Scripts\python.exe -m pip install -r extras.txt
-.\.venv\Scripts\python.exe -m playwright install firefox
 .\.venv\Scripts\python.exe -m http.server 8765 --bind 127.0.0.1 --directory exemplos/previa016
 ~~~
 
-Mantenha o servidor local aberto, inicie o Studio e execute [web.json](../exemplos/previa016/web.json). O teste registra um pedido fictício e fecha a janela. Em Variáveis, confira **mensagem = Registrado**, **unidade = Sul** e uma única linha em **linhas** com total **125,40**. Pressione Ctrl+C no terminal para parar o servidor. Para usar Chromium, instale chromium pelo mesmo comando do Playwright e troque o navegador no bloco. O Playwright pode exigir bibliotecas adicionais no Linux.
+Mantenha o servidor local aberto, inicie o Studio e execute [web.json](../exemplos/previa016/web.json). O teste registra um pedido fictício e fecha a janela. Em Variáveis, confira **mensagem = Registrado**, **unidade = Sul** e uma única linha em **linhas** com total **125,40**. Pressione Ctrl+C no terminal para parar o servidor. Para usar Chromium, troque o navegador no bloco. O Playwright pode exigir bibliotecas adicionais no Linux.
 
 ## 5 • Ações e limites
 
@@ -92,7 +88,7 @@ No menu de contexto, anote ou desative uma ação. O formato 3 impede que editor
 
 Os testes funcionais usam uma sessão isolada Linux X11, um formulário Qt em outro processo e uma página local no Firefox. O laboratório de NF-e usa dados fictícios. Windows UI Automation e a resposta da API foram simulados. Chromium, Wayland, RDP real, arraste entre aplicativos, sites de produção e o Sankhya real não foram homologados. Esta versão é para avaliação.
 
-Com o ambiente ativado, rode os testes unitários e, em uma sessão gráfica isolada, os ensaios opcionais. O último comando exige os extras e o Firefox do Playwright.
+Com o ambiente ativado, rode os testes unitários e, em uma sessão gráfica isolada, os ensaios opcionais. O último comando exige o Firefox do Playwright.
 
 ~~~text
 python -m unittest discover -s testes/unitarios

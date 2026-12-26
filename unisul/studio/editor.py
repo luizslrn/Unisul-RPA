@@ -1845,6 +1845,9 @@ def main():
                     )
 
                 QTimer.singleShot(0, pronto)
+        from unisul.studio.preparacao import preparar_studio
+
+        QTimer.singleShot(0, lambda: preparar_studio(editor))
         codigo = app.exec()
     finally:
         if trava:

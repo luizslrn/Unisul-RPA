@@ -1,30 +1,12 @@
-# Inspetor web • Unisul RPA 0.18
+# Inspetor web • Unisul RPA
 
-[Baixar a prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.18-preview.1/Unisul-RPA-0.18-pre.1.zip) · [Fluxo Input Forms](../exemplos/input-forms/Input-Forms.json) · [Planilha oficial](../exemplos/input-forms/challenge.xlsx)
+[Instalação](../README.md#instalar-e-testar) · [Fluxo Input Forms](../exemplos/input-forms/Input-Forms.json) · [Planilha oficial](../exemplos/input-forms/challenge.xlsx)
 
-Aponte para um campo no navegador para gerar seletores, comparar alternativas e vincular o alvo à ação. O inspetor usa uma janela temporária do Playwright, separada do navegador que você usa no dia a dia. A versão estável continua na 0.15. Extraia a prévia em uma pasta nova e guarde cópias dos fluxos anteriores.
+Aponte para um campo no navegador para gerar seletores, comparar alternativas e vincular o alvo à ação. O inspetor usa uma janela temporária do Playwright, separada do navegador que você usa no dia a dia.
 
 ## Preparação
 
-Abra o Studio uma vez e feche-o para que a instalação crie o ambiente. No terminal, entre na pasta extraída que contém `extras.txt` e execute os comandos do seu sistema. O exemplo usa o Firefox do Playwright.
-
-**Linux X11**
-
-```bash
-.venv/bin/python -m pip install -r extras.txt
-.venv/bin/python -m playwright install firefox
-bash iniciar.sh
-```
-
-**Windows PowerShell**
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r extras.txt
-.\.venv\Scripts\python.exe -m playwright install firefox
-.\iniciar.bat
-```
-
-Para usar Chromium, instale também o navegador com `-m playwright install chromium` no mesmo Python. No Linux, instale as bibliotecas do sistema indicadas pelo Playwright caso apareça um aviso de dependências.
+A partir da 0.22, inicie o Studio com internet e aguarde a preparação automática de Chromium e Firefox. O exemplo usa o Firefox do Playwright. [Veja como retomar em caso de erro](atualizar.md#web-e-pdf-na-022).
 
 ## Capturar First Name sem digitar CSS
 

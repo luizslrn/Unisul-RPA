@@ -64,7 +64,7 @@ def operar(pasta, p):
         try:
             from pypdf import PdfReader
         except ImportError:
-            raise ValueError("Instale extras.txt para ler PDF.")
+            raise ValueError("Leitor de PDF indisponível. Reabra o Studio pelo iniciador para concluir a instalação.")
         pdf = PdfReader(a)
         if pdf.is_encrypted or len(pdf.pages) > 100:
             raise ValueError("Use PDF aberto com até 100 páginas.")
