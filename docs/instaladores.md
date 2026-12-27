@@ -1,12 +1,12 @@
-# Instalação experimental · 0.24 prévia 9
+# Instalação experimental · 0.24 estável
 
-**Para atualizar**, feche o Studio e use **Sair** no Robot, inclusive na bandeja. Baixe o [instalador da prévia 9](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.9) para renovar o programa e seus atalhos. O gerenciador interno continua disponível para atualizar o código na mesma pasta. O ZIP mantém a distribuição portátil.
+**Para atualizar**, feche o Studio e use **Sair** no Robot, inclusive na bandeja. Baixe o [instalador da versão 0.24](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24) para renovar o programa e seus atalhos. O gerenciador interno continua disponível para atualizar o código na mesma pasta. O ZIP mantém a distribuição portátil.
 
 Não renomeie a pasta de uma instalação existente. Ela poderá continuar com um número antigo para preservar os caminhos dos fluxos e do Python. Confira a versão na janela do Studio. Se já havia várias instalações, elas serão preservadas. Verifique seus fluxos, planilhas, agendamentos e backups antes de decidir se quer remover as antigas. Guarde projetos pessoais fora da pasta do aplicativo. Os arquivos distribuídos com o programa podem ser substituídos.
 
 Quando as dependências continuam compatíveis, a preparação reutiliza o ambiente Python e o cache dos navegadores. Um ambiente ausente, alterado ou incompatível pode exigir internet e instalação de componentes.
 
-**Primeira instalação** — veja os anexos da [prévia 9](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.9). Use somente o pacote oficial para o seu sistema. Os instaladores são experimentais e não têm assinatura de produção. O ZIP portátil continua disponível. A primeira abertura precisa de internet para preparar as bibliotecas Python, os navegadores e o leitor de PDF. Aguarde o término no primeiro aplicativo antes de iniciar o segundo.
+**Primeira instalação** — veja os anexos da [versão 0.24](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24). Use somente o pacote oficial para o seu sistema. Os instaladores são experimentais e não têm assinatura de produção. O ZIP portátil continua disponível. A primeira abertura precisa de internet para preparar as bibliotecas Python, os navegadores e o leitor de PDF. Aguarde o término no primeiro aplicativo antes de iniciar o segundo.
 
 ## Windows x64
 
@@ -18,7 +18,7 @@ Se o computador não tiver WinGet ou já tiver uma versão incompatível do Pyth
 
 O aviso “Atualização em andamento” da prévia 7 também podia indicar falta de permissão. Cada instalação usa sua própria pasta `.atualizacoes`. Ela contém arquivos de controle e pode guardar backups. Não exclua essa pasta nem remova arquivos de bloqueio manualmente.
 
-1. Encerre o Robot com **Sair** na bandeja, feche o Studio e aguarde qualquer atualização de fato terminar. Reinicie o Windows e abra a prévia 7 normalmente. Se ela abrir, use **Procurar atualizações → 0.24 prévia 9 → Atualizar e reiniciar**.
+1. Encerre o Robot com **Sair** na bandeja, feche o Studio e aguarde qualquer atualização de fato terminar. Reinicie o Windows e abra a prévia 7 normalmente. Se ela abrir, use **Procurar atualizações → 0.24 estável → Atualizar e reiniciar**.
 2. Se o erro persistir, use **Win + R** e abra `%LOCALAPPDATA%\Programs\Unisul RPA\0.24-pre.7`. Se instalou em outro local, confira o destino no atalho. Na pasta `.atualizacoes`, tente criar e excluir um novo documento de texto vazio, sem tocar em arquivos existentes.
 3. Se o Windows negar a gravação, em **Propriedades → Segurança** dessa pasta confira a permissão **Modificar** da conta que usa o Studio. Em um computador pessoal, se faltar essa permissão, use **Editar** e permita **Modificar** somente para sua conta nessa pasta. Em máquina administrada, peça ajuda ao suporte. Não mude as permissões do perfil inteiro.
 4. Teste de novo sem elevação e use o gerenciador para atualizar na mesma pasta. O nome da pasta e a versão registrada pelo instalador podem continuar indicando a prévia 7. Confira a versão na janela do Studio.
@@ -30,11 +30,11 @@ A prévia 8 mostra o PID quando existe um registro de processo e diferencia falh
 
 Os atalhos abrem `Unisul.Studio.exe` e `Unisul.Robot.exe`. Cada um carrega o CPython no próprio processo. O preparo inicial exibe uma pequena janela se demorar. O processo de uma tarefa do Robot e outros auxiliares ainda podem aparecer como Python. Os logs locais de abertura ficam em `%LOCALAPPDATA%\Unisul RPA\Logs`. Confira o conteúdo antes de compartilhá-lo. Para diagnóstico manual, use `iniciar.bat` ou `iniciar.bat --robot`.
 
-Para compilar, extraia o ZIP e defina `UNISUL_FONTE` com o caminho absoluto de Unisul-RPA e `UNISUL_VERSAO` como `0.24-pre.9`. Em PowerShell, execute `./instalador/windows/compilar.ps1` com MSVC x64 e Windows SDK instalados. Em seguida compile `instalador/windows/unisul.iss` com Inno Setup 6. Para gerar novamente os ícones a partir dos SVGs, execute `python instalador/windows/icones.py` com PySide6.
+Para compilar, extraia o ZIP e defina `UNISUL_FONTE` com o caminho absoluto de Unisul-RPA e `UNISUL_VERSAO` como `0.24`. Em PowerShell, execute `./instalador/windows/compilar.ps1` com MSVC x64 e Windows SDK instalados. Em seguida compile `instalador/windows/unisul.iss` com Inno Setup 6. Para gerar novamente os ícones a partir dos SVGs, execute `python instalador/windows/icones.py` com PySide6.
 
 ## Lubuntu e Ubuntu x86-64 com X11
 
-Abra o .deb no instalador de pacotes e confirme a instalação. Se preferir o terminal, na pasta de download execute `sudo apt install ./Unisul-RPA-0.24-pre.9-amd64.deb`. É necessário que os repositórios do sistema forneçam as dependências do pacote. Abra **Unisul Studio** ou **Unisul Robot** pelo menu de aplicativos, usando sua conta normal.
+Abra o .deb no instalador de pacotes e confirme a instalação. Se preferir o terminal, na pasta de download execute `sudo apt install ./Unisul-RPA-0.24-amd64.deb`. É necessário que os repositórios do sistema forneçam as dependências do pacote. Abra **Unisul Studio** ou **Unisul Robot** pelo menu de aplicativos, usando sua conta normal.
 
 Os atalhos abrem sem terminal. Consulte o log de preparação em `$XDG_DATA_HOME/unisul-rpa/inicio.log` ou, por padrão, em `~/.local/share/unisul-rpa/inicio.log`.
 

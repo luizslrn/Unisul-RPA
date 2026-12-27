@@ -53,7 +53,7 @@ try {
     }
     foreach ($tentativa in 1,2) {
         Invoke-TestSetup $setup $param
-        if (!(Select-String '0.24-pre.9.zip' 'unisul\sistema\versoes.py' -SimpleMatch)) { throw 'Old version' }
+        if (!(Select-String '0.24.zip' 'unisul\sistema\versoes.py' -SimpleMatch)) { throw 'Old version' }
         if (Test-Path "$env:LOCALAPPDATA\Programs\Unisul RPA\Aplicativo") { throw 'Duplicate installation' }
         if (Test-Path '.atualizacoes\troca.lock') { throw 'Lock not released' }
         cmd.exe /d /c 'iniciar.bat --preparar <nul'

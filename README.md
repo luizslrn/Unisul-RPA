@@ -2,9 +2,9 @@
 
 Studio de automação em português para Windows e Linux X11. Monte fluxos visuais para preencher formulários, ler planilhas, localizar elementos na tela e automatizar o navegador.
 
-[**Baixar o Unisul RPA 0.22 para Windows e Linux**](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.22/Unisul-RPA-0.22.zip) · [Atualizar uma instalação existente](docs/atualizar.md) · [Histórico](CHANGELOG.md)
+[**Baixar o Unisul RPA 0.24 para Windows e Linux**](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.24/Unisul-RPA-0.24.zip) · [Atualizar uma instalação existente](docs/atualizar.md) · [Histórico](CHANGELOG.md)
 
-[**Testar a 0.24 prévia 9**](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.24-preview.9/Unisul-RPA-0.24-pre.9.zip) · [Instaladores experimentais](docs/instaladores.md) · [Unisul Robot e agendamento](docs/robot-024.md) · [Guia de elementos e seletores](docs/elementos-023.md)
+[Windows x64](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.24/Unisul-RPA-0.24-Windows-x64.exe) · [Ubuntu e Lubuntu](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.24/Unisul-RPA-0.24-amd64.deb) · [Instalação](docs/instaladores.md) · [Unisul Robot e agendamento](docs/robot-024.md) · [Guia de elementos e seletores](docs/elementos-023.md)
 
 ![O Studio compacta os passos de um cadastro e expande o campo selecionado](docs/imagens/studio.gif)
 
@@ -23,4 +23,4 @@ Mantenha **Usar formulário de teste** marcado e clique em **Executar**. O exemp
 
 [Editor de fluxos](docs/editor-021.md) · [Manual](docs/manual.md) · [Laboratório de NF-e](docs/manual.md#laboratório-de-nf-e) · [Inspetor web](docs/inspetor-018.md) · [RPA Challenge](exemplos/input-forms) · [Mensagens e logs](docs/interacao-017.md) · [Atualizações e segurança](docs/atualizar.md)
 
-A 0.22 foi testada em Linux X11. A validação nativa no Windows está pendente. Os pacotes têm SHA-256 e ainda não são assinados em produção.
+A 0.24 é a versão estável. Os instaladores são experimentais. Os pacotes têm SHA-256 e ainda não são assinados em produção.
