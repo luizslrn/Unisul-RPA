@@ -57,6 +57,7 @@ ACOES = {
     "while": ("Enquanto", dict(formula="", maximo=100)),
     "do_until": ("Repetir até", dict(formula="", maximo=100)),
     "switch": ("Escolher caso", dict(texto="", caso1="sim", caso2="não")),
+    "invoke": ("Chamar fluxo", dict(caminho="Rotina.json", entradas="", saidas="")),
     "subflow": ("Subfluxo", dict(titulo="Rotina", isolado=False)),
     "log": ("Registrar mensagem", dict(nivel=NIVEIS, texto="", privado=False)),
     "message": ("Exibir mensagem", dict(texto="")),
@@ -73,6 +74,7 @@ ACOES = {
 BLOCOS = {k: ("passos",) for k in ("scope", "browser", "subflow", "while", "do_until")}
 BLOCOS["switch"] = ("primeiro", "segundo", "padrao")
 OPCIONAIS = {
+    "subflow": dict(entradas="", saidas="", externo=False),
     "message": dict(
         titulo="Unisul RPA",
         botoes=["OK / Cancelar", "OK", "Sim / Não", "Sim / Não / Cancelar"],
@@ -152,7 +154,7 @@ def validar_campos(p, completo, erro):
             completo
             and t in ACOES
             and k not in OPCIONAIS.get(t, {})
-            and k not in ("sufixo", "seletor", "aba", "modelo_xlsx", "criterio")
+            and k not in ("sufixo", "seletor", "aba", "modelo_xlsx", "criterio", "entradas", "saidas")
             and not (k == "coluna" and t in ("unique_rows", "merge_rows"))
             and isinstance(x, str)
             and not x.strip()

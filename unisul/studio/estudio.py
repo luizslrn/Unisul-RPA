@@ -49,7 +49,7 @@ GRUPOS = (
             "table",
         ),
     ),
-    ("Blocos", ("scope", "browser", "subflow", "while", "do_until", "switch")),
+    ("Blocos", ("scope", "browser", "subflow", "invoke", "while", "do_until", "switch")),
     ("Dados e interação", ("declare", "expression", "log", "input", "message", "http")),
     (
         "Arquivos",

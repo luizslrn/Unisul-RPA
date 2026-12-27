@@ -1,0 +1,28 @@
+{
+  "versao": 2,
+  "nome": "Principal",
+  "passos": [
+    {
+      "tipo": "declare",
+      "nome": "valor",
+      "formula": "21",
+      "formato": "Inteiro",
+      "escopo": "Fluxo"
+    },
+    {
+      "tipo": "invoke",
+      "caminho": "Calcular.json",
+      "entradas": "base=valor",
+      "saidas": "dobro=total"
+    },
+    {
+      "tipo": "log",
+      "texto": "Resultado calculado • {{total}}",
+      "nivel": "Info",
+      "privado": false
+    }
+  ],
+  "todos": false,
+  "teste": false,
+  "planilha": null
+}

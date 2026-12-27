@@ -1631,7 +1631,10 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
             return
         try:
             origem = self.selecao_execucao(modo)
-        except ValueError as exc:
+            from unisul.motor.projetos import projeto
+            if any(item["tipo"] == "invoke" for item in iterar(origem)):
+                origem = validar(projeto(origem, self.caminho_fluxo)[0])
+        except (ValueError, OSError, KeyError, TypeError, RecursionError) as exc:
             self.aviso(exc)
             return
         pasta = None
