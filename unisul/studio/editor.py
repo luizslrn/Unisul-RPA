@@ -1,11 +1,12 @@
 import copy
+from hashlib import sha256
 import json
 import os
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, Qt, QTimer, QRectF
-from PySide6.QtGui import QColor, QPainter, QPalette, QPen, QPixmap, QShortcut
+from PySide6.QtCore import QPoint, Qt, QTimer, QRectF, QSaveFile, QIODevice
+from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -41,7 +42,7 @@ from unisul.studio.estudio import Estudio, ferramenta, GRUPOS, corresponde
 from unisul.sistema.aplicativo import abrir_programa, executavel
 from unisul.studio.blocos import Acao, Arvore, Destino, Origem
 from unisul.studio.estilo import (
-    CSS,
+    tema_claro,
     Alternador,
     botao,
     box,
@@ -402,33 +403,46 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
         barra.addSpacing(12)
         barra.addWidget(divisoria(True))
         barra.addSpacing(9)
+        self.arquivo_menu = menu("Arquivo", [])
+        barra.addWidget(self.arquivo_menu)
+        opcoes = self.arquivo_menu.findChild(QMenu)
+        opcoes.setLayoutDirection(Qt.LeftToRight)
         for texto, fn, atalho in [
             ("Novo", self.novo, "Ctrl+N"),
-            ("Abrir", self.abrir, "Ctrl+O"),
+            ("Abrir…", self.abrir, "Ctrl+O"),
             ("Salvar", self.salvar, "Ctrl+S"),
+            ("Salvar como…", self.salvar_como, "Ctrl+Shift+S"),
         ]:
-            b = botao(texto, None, fn, "flat", texto + " (" + atalho + ")")
-            b.setShortcut(atalho)
-            barra.addWidget(b)
-        barra.addWidget(
-            menu(
-                "Exemplos",
-                [
-                    ("Exemplo simples", self.exemplo),
-                    ("RPA Challenge • Input Forms", self.exemplo_web),
-                    ("Mensagens e histórico", self.exemplo_dialogos),
-                    ("Exemplo com decisão", self.exemplo_logica),
-                    ("Planilha e filtros", self.exemplo_planilha),
-                    ("Tratamento de erros", self.exemplo_erros),
-                    ("Atividades", self.exemplo_atividades),
-                    ("Notas fiscais", self.exemplo_notas),
-                    ("Laboratório de NF-e", self.exemplo_laboratorio),
-                ],
-            )
-        )
+            opcoes.addAction(texto + "\t" + atalho, fn)
+            QShortcut(atalho, self, activated=fn).setAutoRepeat(False)
+        exemplos = opcoes.addMenu("Exemplos")
+        for texto, fn in [
+            ("Exemplo simples", self.exemplo),
+            ("RPA Challenge • Input Forms", self.exemplo_web),
+            ("Mensagens e histórico", self.exemplo_dialogos),
+            ("Exemplo com decisão", self.exemplo_logica),
+            ("Planilha e filtros", self.exemplo_planilha),
+            ("Tratamento de erros", self.exemplo_erros),
+            ("Atividades", self.exemplo_atividades),
+            ("Notas fiscais", self.exemplo_notas),
+            ("Laboratório de NF-e", self.exemplo_laboratorio),
+        ]:
+            exemplos.addAction(texto, fn)
+        opcoes.addSeparator()
+        opcoes.addAction("Fechar\tCtrl+W", self.fechar_atual)
+        QShortcut("Ctrl+W", self, activated=self.fechar_atual).setAutoRepeat(False)
         barra.addSpacing(6)
         barra.addWidget(divisoria(True))
         self.configurar_edicao(barra)
+        self.foco_fluxo = botao(
+            "Só fluxo",
+            None,
+            self.alternar_paineis,
+            "flat",
+            "Ocultar ou restaurar painéis laterais (F11)",
+        )
+        barra.addWidget(self.foco_fluxo)
+        QShortcut("F11", self, activated=self.alternar_paineis).setAutoRepeat(False)
         barra.addStretch()
         self.demo = Alternador("Usar formulário de teste")
         self.demo.setToolTip("Abre o formulário local e limita a automação a ele.")
@@ -488,11 +502,11 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
             [
                 (
                     "Mostrar ou ocultar ações",
-                    lambda: self.navegacao.setVisible(self.navegacao.isHidden()),
+                    lambda: self.alternar_lateral(self.navegacao),
                 ),
                 (
                     "Mostrar ou ocultar propriedades",
-                    lambda: self.direita.setVisible(self.direita.isHidden()),
+                    lambda: self.alternar_lateral(self.direita),
                 ),
                 ("Localizar passo    Ctrl+J", self.buscar_passo),
                 (
@@ -530,13 +544,35 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
         QShortcut("Ctrl+F", self, activated=self.buscar_acao)
         self.setFocus()
 
+    def fechar_atual(self):
+        self.fechar_aba(self.indice_doc)
+
+    def sincronizar_paineis(self):
+        ocultos = self.navegacao.isHidden() and self.direita.isHidden()
+        self.foco_fluxo.setText("Mostrar painéis" if ocultos else "Só fluxo")
+
+    def alternar_lateral(self, painel):
+        painel.setVisible(painel.isHidden())
+        self.sincronizar_paineis()
+
+    def alternar_paineis(self):
+        if self.navegacao.isHidden() and self.direita.isHidden():
+            self.navegacao.show()
+            self.direita.show()
+        else:
+            self.navegacao.hide()
+            self.direita.hide()
+        self.sincronizar_paineis()
+
     def restaurar_paineis(self):
         self.navegacao.show()
         self.direita.show()
+        self.sincronizar_paineis()
         self.divisor.setSizes([246, max(337, self.width() - 582), 328])
 
     def buscar_acao(self):
         self.navegacao.show()
+        self.sincronizar_paineis()
         self.abas_navegacao.button(0).click()
         self.esquerda.ensureWidgetVisible(self.busca)
         self.busca.setFocus()
@@ -593,6 +629,8 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
 
     def definir(self, nome, passos, demo=False, arquivo=None, todos=True):
         dados = ler(arquivo) if arquivo else []
+        self.caminho_fluxo = self.resumo_fluxo = None
+        self.fonte_nao_carregada = None
         self.situacoes = {}
         self.resultados = {}
         self.eventos = []
@@ -638,20 +676,43 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
         self.atualizar()
 
     def salvar(self):
-        path, _ = QFileDialog.getSaveFileName(
-            self, "Salvar fluxo", "fluxo.json", "Fluxo (*.json)"
+        if not self.caminho_fluxo:
+            return self.salvar_como()
+        self.gravar_fluxo(self.caminho_fluxo)
+
+    def salvar_como(self):
+        nome, _ = QFileDialog.getSaveFileName(
+            self,
+            "Salvar fluxo como",
+            str(self.caminho_fluxo or "fluxo.json"),
+            "Fluxo (*.json)",
         )
-        if not path:
+        if not nome:
             return
-        if not path.lower().endswith(".json"):
-            path += ".json"
+        if not nome.lower().endswith(".json"):
+            nome += ".json"
+            if Path(nome).exists() and not self.confirmar(
+                "Substituir fluxo", f"Substituir {nome}?"
+            ):
+                return
+        self.gravar_fluxo(Path(nome))
+
+    def gravar_fluxo(self, path):
         try:
+            if path == self.caminho_fluxo and path.exists():
+                if sha256(path.read_bytes()).digest() != self.resumo_fluxo:
+                    if not self.confirmar(
+                        "Arquivo modificado",
+                        "O JSON mudou em outra aba ou programa. Substituir essas alterações?",
+                    ):
+                        return
             arq = None
-            if self.arquivo:
+            fonte = self.arquivo or self.fonte_nao_carregada
+            if fonte:
                 try:
-                    arq = os.path.relpath(self.arquivo, Path(path).parent)
+                    arq = os.path.relpath(fonte, path.parent)
                 except ValueError:
-                    arq = str(self.arquivo)
+                    arq = str(fonte)
             data = dict(
                 versao=3
                 if any(getattr(x, "desativado", False) for x in iterar(self.passos))
@@ -665,9 +726,14 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
             detalhes = preferencias(self.passos)
             if detalhes:
                 data["editor"] = detalhes
-            Path(path).write_text(
-                json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
-            )
+            conteudo = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
+            destino = QSaveFile(str(path))
+            if not destino.open(QIODevice.WriteOnly):
+                raise OSError(destino.errorString())
+            if destino.write(conteudo) != len(conteudo) or not destino.commit():
+                raise OSError(destino.errorString())
+            self.caminho_fluxo = path
+            self.resumo_fluxo = sha256(conteudo).digest()
             self.sujo = False
             self.rotulo_aba()
             self.historico_edicao.grupo = None
@@ -683,7 +749,8 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
         if not path:
             return
         try:
-            d = json.loads(Path(path).read_text(encoding="utf-8"))
+            conteudo = Path(path).read_bytes()
+            d = json.loads(conteudo.decode("utf-8-sig"))
             if (
                 d["versao"] not in (1, 2, 3)
                 or type(d["teste"]) != bool
@@ -706,7 +773,11 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
                 ):
                     arq = p.resolve()
             self.definir(d["nome"], d["passos"], d["teste"], arq, d["todos"])
+            self.caminho_fluxo = Path(path)
+            self.resumo_fluxo = sha256(conteudo).digest()
+            self.rotulo_aba()
             if d["planilha"] and not arq:
+                self.fonte_nao_carregada = p
                 self.aviso(
                     "Fluxo aberto sem dados. Importe a planilha antes de executar."
                 )
@@ -721,6 +792,7 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
             try:
                 self.dados = ler(path)
                 self.arquivo = Path(path)
+                self.fonte_nao_carregada = None
                 self.todos = False
                 self.marcar_edicao()
                 self.historico_edicao = HistoricoEdicao(self)
@@ -733,6 +805,7 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
                 self.aviso(aviso)
 
     def remover_dados(self):
+        self.fonte_nao_carregada = None
         self.dados, self.arquivo = [], None
         self.marcar_edicao()
         self.historico_edicao = HistoricoEdicao(self)
@@ -1803,17 +1876,7 @@ def criar_app():
     app = QApplication(sys.argv)
     app.setApplicationName("Unisul RPA")
     app.setWindowIcon(icone("logo"))
-    app.setStyle("Fusion")
-    app.styleHints().setColorScheme(Qt.ColorScheme.Light)
-    pal = app.palette()
-    pal.setColor(QPalette.Window, QColor("white"))
-    pal.setColor(QPalette.Base, QColor("white"))
-    pal.setColor(QPalette.Text, QColor("#19191C"))
-    pal.setColor(QPalette.PlaceholderText, QColor("#78787D"))
-    pal.setColor(QPalette.HighlightedText, QColor("white"))
-    pal.setColor(QPalette.Highlight, QColor("#D71928"))
-    app.setPalette(pal)
-    app.setStyleSheet(CSS)
+    tema_claro(app)
     app.setQuitOnLastWindowClosed(False)
     return app
 

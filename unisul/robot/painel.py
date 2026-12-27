@@ -35,13 +35,25 @@ from unisul.robot.fila import FALHA, OK, PENDENTE, REVER, RODANDO, Fila
 from unisul.robot.local import bloquear, diretorio
 from unisul.robot.plano import carregar
 from unisul.robot.processos import Despacho
-from unisul.studio.estilo import CSS, botao, box, icone, label, linha
+from unisul.studio.estilo import botao, box, icone, label, linha, tema_claro
 
 from .agenda import LOGIN, MANUAL
 from .horarios import Horarios
 from .login import automatico
 
 ESTILO = """
+QCheckBox::indicator {width:14px;height:14px;border:1px solid #85858D;border-radius:2px;background:white}
+QCheckBox::indicator:hover,QCheckBox::indicator:focus {border-color:#bd1323}
+QCheckBox::indicator:checked {background:#cf1524;border-color:#cf1524;image:url(MARCA)}
+QDateEdit,QTimeEdit {background:white;color:#19191c;border:1px solid #d5d5d9;border-radius:3px;padding:7px 10px;selection-background-color:#cf1524;selection-color:white}
+QDateEdit:focus,QTimeEdit:focus {border-color:#d71928}
+QDateEdit::drop-down {border:0;width:26px}
+QDateEdit::down-arrow,QTimeEdit::down-arrow {image:url(BAIXO);width:14px;height:14px}
+QTimeEdit::up-arrow {image:url(CIMA);width:14px;height:14px}
+QTimeEdit::up-button {subcontrol-origin:border;subcontrol-position:top right;width:26px;border:0;margin:2px 1px 0 0}
+QTimeEdit::down-button {subcontrol-origin:border;subcontrol-position:bottom right;width:26px;border:0;margin:0 1px 2px 0}
+QCalendarWidget QWidget {background:white;color:#19191C}
+QCalendarWidget QAbstractItemView {selection-background-color:#cf1524;selection-color:white}
 QTableWidget {border:1px solid #dedfe2;gridline-color:#eeeef1;outline:0;background:white}
 QTableWidget::item {padding-left:8px;border-bottom:1px solid #ededf0}
 QTableWidget::item:selected {background:#fff0f1;color:#921421}
@@ -51,6 +63,10 @@ QTabBar::tab {min-width:95px;padding:10px 16px;background:white;color:#56565c;bo
 QTabBar::tab:selected {color:#bc1322;border-bottom:2px solid #d71928;font-weight:650}
 QPlainTextEdit {background:#fafafa;border:1px solid #dedfe2;padding:8px}
 """
+for chave, svg in (("MARCA", "marcado"), ("BAIXO", "seta"), ("CIMA", "subir")):
+    ESTILO = ESTILO.replace(
+        chave, '"' + (RAIZ / f"recursos/icones/{svg}.svg").as_posix() + '"'
+    )
 
 
 def perguntar(pai, titulo, texto, pergunta=False):
@@ -696,8 +712,7 @@ def iniciar(login=False):
     app = QApplication(["Unisul Robot"])
     app.setApplicationName("Unisul RPA")
     app.setWindowIcon(icone("logo"))
-    app.setStyle("Fusion")
-    app.setStyleSheet(CSS + ESTILO)
+    tema_claro(app, ESTILO)
     app.setQuitOnLastWindowClosed(False)
     try:
         unico = bloquear("central")

@@ -3,7 +3,7 @@
 from unisul.caminhos import ICONES
 
 from PySide6.QtCore import QSize, Qt, QRectF
-from PySide6.QtGui import QIcon, QPainter, QPixmap, QColor
+from PySide6.QtGui import QIcon, QPalette, QPainter, QPixmap, QColor
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -250,3 +250,21 @@ QTabWidget::pane{border:1px solid #E2E3E6;background:white}
 QTabBar::tab {background:#F4F5F6;padding:6px 13px;color:#424349;border:1px solid #E2E3E6}
 QTabBar::tab:selected {background:#FFF1F2;color:#B81020}
 """
+
+
+def tema_claro(app, adicional=""):
+    app.setStyle("Fusion")
+    app.styleHints().setColorScheme(Qt.ColorScheme.Light)
+    pal = app.palette()
+    pal.setColor(QPalette.Window, QColor("white"))
+    pal.setColor(QPalette.Base, QColor("white"))
+    pal.setColor(QPalette.Text, QColor("#19191C"))
+    pal.setColor(QPalette.PlaceholderText, QColor("#78787D"))
+    pal.setColor(QPalette.HighlightedText, QColor("white"))
+    pal.setColor(QPalette.Highlight, QColor("#D71928"))
+    for papel in (QPalette.Button, QPalette.AlternateBase):
+        pal.setColor(papel, QColor("white"))
+    for papel in (QPalette.ButtonText, QPalette.WindowText):
+        pal.setColor(papel, QColor("#19191C"))
+    app.setPalette(pal)
+    app.setStyleSheet(CSS + adicional)

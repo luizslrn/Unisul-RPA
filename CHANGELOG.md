@@ -37,6 +37,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 26/12/2026 | [Unisul RPA 0.22](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.22) | Instalação automática de Web e PDF | [Comparar com a 0.21](https://github.com/luizslrn/Unisul-RPA/compare/v0.21...v0.22) |
 | 27/12/2026 | [Unisul RPA 0.23 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.23-preview.1) | Gerenciador de elementos e seletores | [Comparar com a 0.22](https://github.com/luizslrn/Unisul-RPA/compare/v0.22...v0.23-preview.1) |
 | 27/12/2026 | [Unisul RPA 0.24 prévia 3](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.3) | Unisul Robot, fila e agendamentos | [Comparar com a prévia 0.23](https://github.com/luizslrn/Unisul-RPA/compare/v0.23-preview.1...v0.24-preview.3) |
+| 27/12/2026 | [Unisul RPA 0.24 prévia 4](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.4) | Menu Arquivo, modo Só fluxo e contraste do Robot | [Comparar com a prévia 3](https://github.com/luizslrn/Unisul-RPA/compare/v0.24-preview.3...v0.24-preview.4) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 
@@ -286,3 +287,10 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - Painel com cadastros, fila, histórico, interrupção e integração com a bandeja.
 - Execução única, diária, em dias úteis, semanal, mensal, por intervalo ou ao iniciar sessão.
 - Revisão de tarefas interrompidas e de horários perdidos. [Guia de teste](docs/robot-024.md).
+
+## Unisul RPA 0.24 prévia 4 — Arquivo e painéis
+
+- **Só fluxo** ou F11 oculta os dois painéis laterais. Pressione F11 novamente para mostrá-los.
+- **Arquivo** reúne Novo, Abrir, Salvar, Salvar como, Exemplos e Fechar. Ctrl+W fecha a aba atual e mantém o Studio aberto.
+- Ctrl+S salva o JSON da aba atual. Ctrl+Shift+S permite trocar o destino. Se o conteúdo no disco mudou desde a abertura ou o último salvamento, o Studio pede confirmação.
+- O Robot usa a paleta clara do Studio. Os campos de data e hora têm fundo branco. As caixas marcadas exibem um sinal branco sobre vermelho.

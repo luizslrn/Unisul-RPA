@@ -383,13 +383,16 @@ class Previa:
 
     def rotulo_aba(self, *_):
         if hasattr(self, "abas"):
+            self.abas.setTabToolTip(
+                self.indice_doc, str(self.caminho_fluxo or "Fluxo sem arquivo")
+            )
             self.abas.setTabText(
                 self.indice_doc,
                 (self.nome.text() or "Fluxo") + (" *" if self.sujo else ""),
             )
 
     def guardar_aba(self):
-        campos = "passos bloco i arquivo dados todos sujo logs eventos resultados situacoes historico_edicao".split()
+        campos = "passos bloco i arquivo caminho_fluxo resumo_fluxo fonte_nao_carregada dados todos sujo logs eventos resultados situacoes historico_edicao".split()
         self.docs[self.indice_doc] = (
             self.nome.text(),
             self.demo.isChecked(),

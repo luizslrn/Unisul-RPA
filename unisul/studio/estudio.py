@@ -169,6 +169,7 @@ class Estudio:
         from PySide6.QtWidgets import QComboBox
 
         self.direita.show()
+        self.sincronizar_paineis()
         w = self.direita.widget()
         if w is None:
             return
@@ -188,6 +189,7 @@ class Estudio:
 
     def renomear_passo(self):
         self.direita.show()
+        self.sincronizar_paineis()
         p = self.bloco[self.i]
         if p["tipo"] == "group":
             self.renomear_grupo()
@@ -284,6 +286,7 @@ class Estudio:
 
     def buscar_passo(self):
         self.navegacao.show()
+        self.sincronizar_paineis()
         self.abas_navegacao.button(1).click()
         self.procurar.setFocus()
         self.procurar.selectAll()
