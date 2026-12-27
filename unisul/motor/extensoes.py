@@ -79,6 +79,17 @@ class Extensoes:
             if acao == "ponto":
                 return pos
             if acao == "smart":
+                if metodo not in ("Estrito", "Aproximado"):
+                    yield 0.12
+                    self.verificar()
+                    nova, recorte, janela = preparar_alvo(p)
+                    segunda = yield from executar_async(
+                        self.pool, localizar, p, nova, recorte, janela
+                    )
+                    if segunda != resultado or recorte != area:
+                        raise ValueError("O alvo visual mudou antes do clique. Aguarde a tela estabilizar.")
+                    self.verificar((pos.x(), pos.y()))
+                    verificar_alvo(nova, recorte, janela, pos)
                 self.entrada.clicar(pos.x(), pos.y(), valor)
                 return
             if acao == "hover":
@@ -398,6 +409,14 @@ class Extensoes:
             finally:
                 self.em_janela = False
                 self.foco = anterior
+        elif t.startswith("web_"):
+            if not self.web:
+                raise ValueError("Abra o navegador antes desta ação.")
+            alvo = self.alvo(p["ref"], c) if p.get("ref") else None
+            args = {k: expandir(k) for k in ("texto", "caminho") if k in p}
+            yield from executar_async(
+                self.pool, self.web.acao_web, {**p, **args}, alvo, self.pasta
+            )
         elif t in TABELAS:
             args = {k: expandir(k) for k in ("criterio", "linha_json", "coluna") if k in p}
             resultado = yield from executar_async(
