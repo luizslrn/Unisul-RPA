@@ -1,0 +1,30 @@
+name: Validar referências públicas do guia de migração
+on:
+  push:
+    branches: [distribuicao/referencias-029]
+permissions: {}
+jobs:
+  conferir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Conferir endereços e conceitos do guia
+        run: |
+          python -m pip -q install beautifulsoup4
+          python - <<'PY'
+          import urllib.request, concurrent.futures, re
+          from bs4 import BeautifulSoup
+          urls = ['studio/standalone/latest/user-guide/'+n for n in ('managing-variables','managing-arguments','the-data-manager-panel','the-expression-editor')]
+          urls += ['activities/other/latest/workflow/'+n for n in ('invoke-workflow-file','filter-data-table','merge-data-table','log-message','assign')]
+          urls += ['activities/other/latest/ui-automation/'+n for n in ('n-check-state','n-click','n-type-into','n-use-application-browser','n-wait-for-download')]
+          urls += ['activities/other/latest/productivity/'+n for n in ('read-range','write-range')]
+          def check(url):
+              try:
+                  with urllib.request.urlopen('https://docs.uipath.com/'+url,timeout=14) as r:
+                      soup=BeautifulSoup(r.read(),'html.parser')
+                      area=soup.select_one('article,main') or soup
+                      txt=' '.join(e.get_text(' ',strip=True) for e in area.select('p,li') if not e.find('li') and len(e.get_text(strip=True))>50)
+                      print('REF',url,str(soup.title.get_text())[:90], re.sub(r'\s+',' ',txt)[:420],flush=True)
+              except Exception as e: print('ERR',url,type(e).__name__,str(e)[:82])
+          with concurrent.futures.ThreadPoolExecutor(4) as pool: list(pool.map(check,urls))
+          PY
