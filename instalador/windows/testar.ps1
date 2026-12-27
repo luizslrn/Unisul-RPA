@@ -2,6 +2,8 @@
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne "true" -or $env:RUNNER_ENVIRONMENT -ne "github-hosted") { throw "Use GitHub-hosted CI." }
 $setup = (Resolve-Path $args[0]).Path
+$anterior = (Resolve-Path $args[1]).Path
+if ((Get-FileHash $anterior).Hash -ne '67ff83e2acfbfd9ef4213fd5f16dd9d153c1a01fdf76d620cb29ff48b46a89ac') { throw 'Unexpected previous installer' }
 $destino = Join-Path $env:RUNNER_TEMP 'Teste Unisul RPA'
 $grupo = Join-Path ([Environment]::GetFolderPath('Programs')) 'Unisul RPA'
 function Invoke-TestSetup($installer, $arguments) {
@@ -9,7 +11,7 @@ function Invoke-TestSetup($installer, $arguments) {
     if ($proc.ExitCode -ne 0) { throw "Setup exit $($proc.ExitCode)" }
 }
 if ((Test-Path $destino) -or (Test-Path $grupo)) { throw 'Use a clean test profile.' }
-Invoke-TestSetup $setup "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=`"atalhos`" /DIR=`"$destino`""
+Invoke-TestSetup $anterior "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=`"atalhos`" /DIR=`"$destino`""
 $wsh = New-Object -ComObject WScript.Shell
 foreach ($nome in 'Studio','Robot') {
     $exe = Join-Path $destino "Unisul.$nome.exe"
@@ -35,6 +37,32 @@ try {
     if ($LASTEXITCODE) { throw 'venv' }
     cmd.exe /d /c 'iniciar.bat --preparar <nul'
     if ($LASTEXITCODE) { throw 'Environment setup' }
+    $marcador = '.venv\instalado.txt'
+    $hora = (Get-Item $marcador).LastWriteTimeUtc
+    Set-Content '.venv\sentinela' 'preservar'
+    Set-Content 'meu fluxo.json' 'preservar'
+    Set-Content 'exemplos/usuario.csv' 'preservar'
+    $param = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS="atalhos"'
+    $controle = New-Item -ItemType Directory -Force '.atualizacoes'
+    $ativo = New-Item -ItemType File '.atualizacoes\studio-1234.lock'
+    try {
+        $ocupado = Start-Process -Wait -PassThru -FilePath $setup -ArgumentList $param
+        if ($ocupado.ExitCode -eq 0) { throw 'Setup did not block a running application' }
+    } finally {
+        $ativo.Delete()
+    }
+    foreach ($tentativa in 1,2) {
+        Invoke-TestSetup $setup $param
+        if (!(Select-String '0.24-pre.9.zip' 'unisul\sistema\versoes.py' -SimpleMatch)) { throw 'Old version' }
+        if (Test-Path "$env:LOCALAPPDATA\Programs\Unisul RPA\Aplicativo") { throw 'Duplicate installation' }
+        if (Test-Path '.atualizacoes\troca.lock') { throw 'Lock not released' }
+        cmd.exe /d /c 'iniciar.bat --preparar <nul'
+        if ($LASTEXITCODE -or (Get-Item $marcador).LastWriteTimeUtc -ne $hora) { throw 'Dependencies installed again' }
+        foreach ($item in '.venv\sentinela','meu fluxo.json','exemplos/usuario.csv') {
+            if ((Get-Content $item) -ne 'preservar') { throw "Lost $item" }
+        }
+    }
+    Write-Host 'OK - upgrade and reinstall kept original path and environment'
     foreach ($nome in 'Studio','Robot') {
         $exe = Join-Path $destino "Unisul.$nome.exe"
         $proc = Start-Process -FilePath $exe -ArgumentList '--verificar' -PassThru -WorkingDirectory $env:RUNNER_TEMP
@@ -93,4 +121,8 @@ if ((Test-Path "$grupo\Unisul Studio.lnk") -or (Test-Path "$destino\iniciar.bat"
 foreach ($file in 'meu fluxo.json','exemplos/robot024/pedidos.csv') {
     if ((Get-Content (Join-Path $destino $file)) -ne 'preservar') { throw 'User data' }
 }
+$padrao = Join-Path $env:LOCALAPPDATA 'Programs\Unisul RPA\Aplicativo'
+Invoke-TestSetup $setup $param
+if (!(Test-Path "$padrao\Unisul.Studio.exe")) { throw 'Default path' }
+Invoke-TestSetup (Join-Path $padrao 'unins000.exe') '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
 Write-Host 'OK - setup, shortcuts, Studio, Robot, uninstall and data preservation'

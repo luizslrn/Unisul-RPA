@@ -42,6 +42,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 27/12/2026 | [Unisul RPA 0.24 prévia 6](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.6) | Abertura do Robot e permissões no Windows | [Comparar com a prévia 5](https://github.com/luizslrn/Unisul-RPA/compare/v0.24-preview.5...v0.24-preview.6) |
 | 27/12/2026 | [Unisul RPA 0.24 prévia 7](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.7) | Executáveis gráficos e atalhos distintos | [Comparar com a prévia 6](https://github.com/luizslrn/Unisul-RPA/compare/v0.24-preview.6...v0.24-preview.7) |
 | 27/12/2026 | [Unisul RPA 0.24 prévia 8](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.8) | Abertura e permissões de atualização | [Comparar com a prévia 7](https://github.com/luizslrn/Unisul-RPA/compare/v0.24-preview.7...v0.24-preview.8) |
+| 27/12/2026 | [Unisul RPA 0.24 prévia 9](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.9) | Pasta de instalação única e reaproveitamento do ambiente | [Comparar com a prévia 8](https://github.com/luizslrn/Unisul-RPA/compare/v0.24-preview.8...v0.24-preview.9) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 
@@ -322,3 +323,9 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - No Windows, novas pastas de atualização herdam as permissões da instalação. Veja [como recuperar a abertura da prévia 7](docs/instaladores.md#se-a-prévia-7-só-abrir-como-administrador).
 - O Studio e o Robot distinguem um bloqueio com PID, falta de permissão e um registro incompleto. Um arquivo vazio antigo permite nova tentativa pelo mecanismo nativo do Qt.
 - O Studio exige o registro da sessão para evitar que uma atualização troque arquivos em uso. Os testes de instalação passam a verificar esse registro nos dois executáveis.
+
+## Unisul RPA 0.24 prévia 9 — Pasta de instalação única
+
+- Os instaladores Windows e Debian reutilizam a instalação existente. Instalações novas usam um caminho fixo.
+- A atualização preserva a pasta do ambiente Python e os arquivos de trabalho. Feche o Studio e saia do Robot antes de atualizar.
+- Os testes de instalação incluem a migração da prévia 8 e o bloqueio da troca com sessão aberta. Consulte o [guia](docs/instaladores.md).
