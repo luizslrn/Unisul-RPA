@@ -44,6 +44,12 @@ echo preservar > "meu fluxo.json"
 echo preservar > exemplos/robot024/pedidos.csv
 xvfb-run -a /usr/bin/unisul-rpa --preparar
 test "$antes" = "$(stat -c '%i %y' .venv/instalado.txt)"
+popd
+xvfb-run -a /usr/bin/unisul-rpa --padronizar --preparar
+test ! -e "$local_antigo"
+pushd "$base/aplicativo"
+test "$antes" = "$(stat -c '%i %y' .venv/instalado.txt)"
+.venv/bin/python -B -m testes.graficos.teste_arquivo
 sudo apt-get remove -y unisul-rpa
 test ! -e /usr/bin/unisul-rpa
 test ! -e /usr/share/applications/unisul-robot.desktop

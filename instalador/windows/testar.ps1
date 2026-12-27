@@ -4,7 +4,7 @@ if ($env:GITHUB_ACTIONS -ne "true" -or $env:RUNNER_ENVIRONMENT -ne "github-hoste
 $setup = (Resolve-Path $args[0]).Path
 $anterior = (Resolve-Path $args[1]).Path
 if ((Get-FileHash $anterior).Hash -ne '67ff83e2acfbfd9ef4213fd5f16dd9d153c1a01fdf76d620cb29ff48b46a89ac') { throw 'Unexpected previous installer' }
-$destino = Join-Path $env:RUNNER_TEMP 'Teste Unisul RPA'
+$destino = Join-Path $env:LOCALAPPDATA 'Programs\Unisul RPA\0.24-pre.8'
 $grupo = Join-Path ([Environment]::GetFolderPath('Programs')) 'Unisul RPA'
 function Invoke-TestSetup($installer, $arguments) {
     $proc = Start-Process -Wait -PassThru -FilePath $installer -ArgumentList $arguments
@@ -53,7 +53,7 @@ try {
     }
     foreach ($tentativa in 1,2) {
         Invoke-TestSetup $setup $param
-        if (!(Select-String '0.24.zip' 'unisul\sistema\versoes.py' -SimpleMatch)) { throw 'Old version' }
+        if (!(Select-String '0.29-pre.1.zip' 'unisul\sistema\versoes.py' -SimpleMatch)) { throw 'Old version' }
         if (Test-Path "$env:LOCALAPPDATA\Programs\Unisul RPA\Aplicativo") { throw 'Duplicate installation' }
         if (Test-Path '.atualizacoes\troca.lock') { throw 'Lock not released' }
         cmd.exe /d /c 'iniciar.bat --preparar <nul'
@@ -116,6 +116,18 @@ else:
 } finally {
     Pop-Location
 }
+Invoke-TestSetup $setup ($param + ' /PADRONIZAR=1')
+if (Test-Path $destino) { throw 'Old directory still exists' }
+$destino = Join-Path $env:LOCALAPPDATA 'Programs\Unisul RPA\Aplicativo'
+if ((Get-Content "$destino\.venv\sentinela") -ne 'preservar') { throw 'Venv migration' }
+if ((Get-Item "$destino\.venv\instalado.txt").LastWriteTimeUtc -ne $hora) { throw 'Changed marker' }
+foreach ($nome in 'Studio','Robot') {
+    $link = $wsh.CreateShortcut((Join-Path $grupo "Unisul $nome.lnk"))
+    if ($link.TargetPath -ne (Join-Path $destino "Unisul.$nome.exe")) { throw 'Shortcut after migration' }
+    $proc = Start-Process -FilePath $link.TargetPath -ArgumentList '--verificar' -PassThru -WorkingDirectory $env:RUNNER_TEMP
+    if (!$proc.WaitForExit(60000) -or $proc.ExitCode -ne 0) { throw 'Launch after migration' }
+}
+Write-Host 'OK - opt-in migration and both native launchers'
 Invoke-TestSetup (Join-Path $destino 'unins000.exe') '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
 if ((Test-Path "$grupo\Unisul Studio.lnk") -or (Test-Path "$destino\iniciar.bat")) { throw 'Uninstall' }
 foreach ($file in 'meu fluxo.json','exemplos/robot024/pedidos.csv') {

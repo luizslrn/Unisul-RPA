@@ -55,6 +55,31 @@ Filename: "{app}\Unisul.Studio.exe"; WorkingDir: "{app}"; Description: "Abrir o 
 [Code]
 var
   Trava: THandle;
+  Anterior, Padrao: String;
+  Movido: Boolean;
+
+procedure InitializeWizard;
+var
+  Raiz, Login: String;
+begin
+  if ExpandConstant('{param:PADRONIZAR|0}') <> '1' then exit;
+  Raiz := ExpandConstant('{localappdata}\Programs\Unisul RPA');
+  Padrao := Raiz + '\Aplicativo';
+  Anterior := RemoveBackslashUnlessRoot(WizardDirValue);
+  if CompareText(Anterior, Padrao) = 0 then
+  begin
+    Anterior := '';
+    exit;
+  end;
+  if (CompareText(ExtractFileDir(Anterior), Raiz) <> 0) or
+     (Pos('0.24-pre.', ExtractFileName(Anterior)) <> 1) or DirExists(Padrao) or
+     not FileExists(Anterior + '\unins000.exe') or DirExists(Anterior + '\.git') then
+    RaiseException('Migração indisponível. Confira a pasta anterior e o destino.');
+  if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Unisul Robot', Login) and
+     (Pos(Lowercase(Anterior), Lowercase(Login)) > 0) then
+    RaiseException('Desative a abertura no login do Robot antes da migração.');
+  WizardForm.DirEdit.Text := Padrao;
+end;
 
 function AbrirTrava(Nome: String; Acesso, Compartilhar: Cardinal; Seguranca: LongWord;
   Disposicao, Flags: Cardinal; Modelo: THandle): THandle;
@@ -74,11 +99,17 @@ end;
 procedure DeinitializeSetup;
 begin
   Liberar;
+  if Movido and not RenameFile(Padrao, Anterior) then
+    Log('Não foi possível restaurar a pasta anterior. Confira ' + Padrao);
 end;
 
 procedure CurStepChanged(Etapa: TSetupStep);
 begin
-  if Etapa = ssPostInstall then Liberar;
+  if Etapa = ssPostInstall then
+  begin
+    Movido := False;
+    Liberar;
+  end;
 end;
 
 function Ordem(Versao: String; var Valor: Int64): Boolean;
@@ -197,7 +228,23 @@ begin
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Sessao: TFindRec;
 begin
+  if (Anterior <> '') and not Movido then
+  begin
+    Result := 'Feche o Studio e o Robot e confira o destino da migração.';
+    if (CompareText(ExpandConstant('{app}'), Padrao) <> 0) or
+       DirExists(Padrao) or not VersaoCompativel(Anterior) or
+       FileExists(Anterior + '\.atualizacoes\troca.lock') then exit;
+    if FindFirst(Anterior + '\.atualizacoes\studio-*.lock', Sessao) then
+    begin
+      FindClose(Sessao);
+      exit;
+    end;
+    if not RenameFile(Anterior, Padrao) then exit;
+    Movido := True;
+  end;
   Result := ConferirDestino;
   if Result <> '' then exit;
   if WizardIsTaskSelected('python') and PrecisaPython then

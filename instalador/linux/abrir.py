@@ -49,7 +49,7 @@ def escolher(base):
 
 
 @contextmanager
-def reservar(destino):
+def reservar(destino, migracao=None):
     controle = destino / ".atualizacoes"
     if controle.is_symlink():
         raise RuntimeError("Pasta de controle redirecionada.")
@@ -66,6 +66,8 @@ def reservar(destino):
                 raise RuntimeError("Feche o Studio e escolha Sair na bandeja do Robot antes de atualizar.")
             yield
         finally:
+            if migracao and not destino.exists():
+                trava = migracao / ".atualizacoes/troca.lock"
             if os.path.samestat(os.fstat(arquivo.fileno()), trava.lstat()):
                 trava.unlink()
 
@@ -139,6 +141,13 @@ def main():
     with (base / "preparacao.lock").open("a") as trava:
         fcntl.flock(trava, fcntl.LOCK_EX)
         destino = preparar(pacote, base)
+        if "--padronizar" in sys.argv[1:] and destino != base / "aplicativo":
+            novo = base / "aplicativo"
+            if novo.exists() or novo.is_symlink():
+                raise RuntimeError("A pasta de destino já existe.")
+            with reservar(destino, novo):
+                destino.rename(novo)
+            destino = novo
         # A segunda janela só usa a venv quando a primeira concluiu o pip.
         comando = ["bash", "iniciar.sh", "--preparar"]
         if "--preparar" in sys.argv[1:]:
