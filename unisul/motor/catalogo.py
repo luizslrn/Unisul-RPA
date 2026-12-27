@@ -5,7 +5,21 @@ from unisul.dados.registros import NIVEIS
 from unisul.motor.expressoes import TIPOS
 
 # Valores possíveis ficam na ordem em que aparecem no inspetor.
+COMPARACOES = ["Igual a", "Diferente de", "Contém", "Não contém", "Começa com",
+               "Termina com", "Maior que", "Menor que", "Maior ou igual",
+               "Menor ou igual", "Está vazio", "Não está vazio"]
 ACOES = {
+    "read_range": ("Ler intervalo", dict(caminho="dados.xlsx", aba="", intervalo="A1:D11", nome="tabela")),
+    "write_range": ("Escrever intervalo", dict(tabela="tabela", caminho="saida.xlsx", modelo_xlsx="", aba="", inicio="A1", cabecalho=True)),
+    "new_book": ("Criar planilha", dict(caminho="novo.xlsx", aba="")),
+    "filter_rows": ("Filtrar tabela", dict(tabela="tabela", coluna="ID", comparacao=COMPARACOES, criterio="", nome="filtrada")),
+    "find_row": ("Buscar linha", dict(tabela="tabela", coluna="ID", comparacao=COMPARACOES, criterio="", nome="linha")),
+    "sort_rows": ("Ordenar tabela", dict(tabela="tabela", coluna="ID", numerico=False, decrescente=False, nome="ordenada")),
+    "row_count": ("Contar linhas", dict(tabela="tabela", nome="quantidade")),
+    "add_row": ("Adicionar linha", dict(tabela="tabela", linha_json='{"ID":1}', nome="tabela")),
+    "remove_row": ("Remover linha", dict(tabela="tabela", posicao=1, nome="tabela")),
+    "unique_rows": ("Remover duplicatas", dict(tabela="tabela", coluna="", nome="unicas")),
+    "merge_rows": ("Combinar tabelas", dict(tabela="tabela", segunda="outra", coluna="", nome="combinada")),
     "element": (
         "Definir elemento",
         dict(nome="campo", origem=["Desktop", "Área OCR", "CSS", "XPath"], seletor=""),
@@ -138,7 +152,8 @@ def validar_campos(p, completo, erro):
             completo
             and t in ACOES
             and k not in OPCIONAIS.get(t, {})
-            and k not in ("sufixo", "seletor")
+            and k not in ("sufixo", "seletor", "aba", "modelo_xlsx", "criterio")
+            and not (k == "coluna" and t in ("unique_rows", "merge_rows"))
             and isinstance(x, str)
             and not x.strip()
             and not (

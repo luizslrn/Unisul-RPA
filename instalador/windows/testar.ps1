@@ -134,6 +134,7 @@ foreach ($file in 'meu fluxo.json','exemplos/robot024/pedidos.csv') {
     if ((Get-Content (Join-Path $destino $file)) -ne 'preservar') { throw 'User data' }
 }
 $padrao = Join-Path $env:LOCALAPPDATA 'Programs\Unisul RPA\Aplicativo'
+Get-ChildItem "$padrao\unisul" -Recurse -Filter *.py -ErrorAction SilentlyContinue | Select-Object -First 8 FullName
 Invoke-TestSetup $setup $param
 if (!(Test-Path "$padrao\Unisul.Studio.exe")) { throw 'Default path' }
 Invoke-TestSetup (Join-Path $padrao 'unins000.exe') '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
