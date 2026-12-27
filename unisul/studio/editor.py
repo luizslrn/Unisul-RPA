@@ -999,6 +999,7 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
         try:
             d = json.loads((pasta / "Input-Forms.json").read_text(encoding="utf-8"))
             passos = validar(desserializar(d["passos"], pasta))
+            aplicar_preferencias(passos, d.get("editor"))
             self.definir(d["nome"], passos, False, pasta / "challenge.xlsx", False)
             self.escolher(1)
             self.estado.setText(

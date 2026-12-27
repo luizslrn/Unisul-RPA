@@ -250,6 +250,11 @@ class Propriedades:
 
         if len(nomes) > 1:
             combo("Elemento do projeto", nomes, nomes.index(ref), vincular)
+        from unisul.studio.repositorio import gerenciar
+
+        l.addWidget(
+            botao("Elementos e seletores", None, lambda: gerenciar(self), "flat")
+        )
         if not ref:
             l.addWidget(botao("Indicar na tela", None, self.indicar_controle, "accent"))
             sistema = "win" if sys.platform == "win32" else "linux"

@@ -146,13 +146,17 @@ class PainelWeb(QDialog):
         r = linha()
         r.addWidget(label("Nome do elemento", "title"))
         self.nome = QLineEdit()
-        self.nome.setMaxLength(64)
+        self.nome.setMaxLength(
+            max(64, len(p["nome"])) if p["tipo"] == "element" else 64
+        )
         self.nome.setAccessibleName("Nome do elemento")
         r.addWidget(self.nome, 1)
         self.nome.setPlaceholderText("Ex. primeiro_nome")
         self.nome.textChanged.connect(self.controles)
         r.addStretch()
         self.testar = botao("Testar sem clicar", None, self.teste)
+        self.destacar = botao("Destacar", None, self.realcar)
+        r.addWidget(self.destacar)
         self.recarregar = botao("Recarregar e testar", None, lambda: self.teste(True))
         r.addWidget(self.testar)
         r.addWidget(self.recarregar)
@@ -271,10 +275,12 @@ class PainelWeb(QDialog):
         self.visual.setEnabled(livre)
         self.nome.setEnabled(livre)
         marcadas = self.selecionados()
-        for b in [self.testar, self.recarregar]:
+        for b in [self.testar, self.recarregar, self.destacar]:
             b.setEnabled(livre and self.conectado and bool(marcadas))
         nome = self.nome.text().strip()
-        valido = nome.isidentifier() and nome not in self.nomes and nome != "indice"
+        valido = (self.nome.isReadOnly() and nome == self.passo["nome"]) or (
+            nome.isidentifier() and nome not in self.nomes and nome != "indice"
+        )
         pronto = (
             bool(marcadas)
             and valido
@@ -396,6 +402,19 @@ class PainelWeb(QDialog):
         if not dados["itens"]:
             msg = "Nenhum seletor único encontrado. Indique outro alvo ou digite e teste um seletor abaixo."
         self.aviso.setText(msg)
+
+    def realcar(self):
+        itens = [
+            dict(origem=m.currentText(), seletor=v.text())
+            for _, m, v, _ in self.selecionados()
+        ]
+
+        def feito(indice):
+            self.aviso.setText(
+                f"Alvo destacado no navegador pelo seletor {indice}. Nenhum clique enviado."
+            )
+
+        self.tarefa(self.web.destacar, feito, itens)
 
     def teste(self, recarregar=False):
         if (

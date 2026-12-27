@@ -117,6 +117,27 @@ class Previa:
             )
         base = l
         for k, esquema in campos(t).items():
+            if t == "element" and k == "nome":
+                from unisul.studio.repositorio import Identidade, gerenciar
+
+                l.addWidget(label("Nome do elemento", "title"))
+                exibir = QLineEdit(p["nome"])
+                exibir.setAccessibleName("Nome do elemento")
+                exibir.setReadOnly(True)
+                l.addWidget(exibir)
+                l.addWidget(
+                    botao(
+                        "Renomear e organizar",
+                        None,
+                        lambda: Identidade(self, self, p).exec(),
+                    )
+                )
+                l.addWidget(
+                    botao(
+                        "Elementos e seletores", None, lambda: gerenciar(self), "flat"
+                    )
+                )
+                continue
             if k == "opcoes" and p.get("entrada") != "Escolha":
                 continue
             if k == "depois":
@@ -202,6 +223,14 @@ class Previa:
                     w.textChanged.connect(atualizar)
             w.setAccessibleName(nome)
             l.addWidget(w)
+            if k == "ref":
+                from unisul.studio.repositorio import gerenciar
+
+                l.addWidget(
+                    botao(
+                        "Elementos e seletores", None, lambda: gerenciar(self), "flat"
+                    )
+                )
             if t == "scope" and k == "caminho":
 
                 def procurar(_, campo=w):
@@ -273,6 +302,9 @@ class Previa:
             d = json.loads(Path(path).read_text(encoding="utf-8"))
             novos = validar(desserializar(d["passos"], Path(path).parent), False)
             aplicar_preferencias(novos, d.get("editor"))
+            from unisul.studio.elementos import ajustar_copias
+
+            ajustar_copias(self.passos, novos)
             teste = deepcopy((self.passos, self.bloco))
             teste[1][self.i]["passos"].extend(novos)
             validar(teste[0], False)
@@ -427,7 +459,22 @@ class Previa:
     def montar_projeto(self):
         self.projeto = QTreeWidget()
         self.projeto.setHeaderHidden(True)
-        self.paginas.addWidget(self.projeto)
+        from PySide6.QtGui import QShortcut
+        from unisul.studio.repositorio import gerenciar
+
+        painel, l = box(False, (12, 8, 12, 10), 8)
+        self.gerenciador = botao(
+            "Elementos e seletores",
+            None,
+            lambda: gerenciar(self),
+            "accent",
+            "Gerenciar elementos • Ctrl+Shift+E",
+        )
+        l.addWidget(self.gerenciador)
+        l.addWidget(self.projeto, 1)
+        self.projeto.setIndentation(13)
+        self.paginas.addWidget(painel)
+        QShortcut("Ctrl+Shift+E", self, activated=lambda: gerenciar(self))
         self.paginas.currentChanged.connect(self.mostrar_projeto)
         self.projeto.itemActivated.connect(self.abrir_item)
 
@@ -444,9 +491,24 @@ class Previa:
             ("subflow", "Subfluxos", "titulo"),
         ):
             grupo = QTreeWidgetItem(self.projeto, [titulo])
+            caminhos = {}
             for n, (b, i) in enumerate(posicoes(self.passos)):
                 if b[i]["tipo"] == tipo:
-                    w = QTreeWidgetItem(grupo, [b[i][chave]])
+                    pai = grupo
+                    if tipo == "element":
+                        app, tela = (
+                            getattr(b[i], "aplicacao", ""),
+                            getattr(b[i], "tela", ""),
+                        )
+                        if app or tela:
+                            for caminho, texto in [
+                                ((app,), app or "Sem aplicação"),
+                                ((app, tela), tela or "Sem tela"),
+                            ]:
+                                if caminho not in caminhos:
+                                    caminhos[caminho] = QTreeWidgetItem(pai, [texto])
+                                pai = caminhos[caminho]
+                    w = QTreeWidgetItem(pai, [b[i][chave]])
                     w.setData(0, Qt.UserRole, ("passo", n))
         if self.arquivo:
             QTreeWidgetItem(self.projeto, [Path(self.arquivo).name])

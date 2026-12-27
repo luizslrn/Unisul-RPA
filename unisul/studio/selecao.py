@@ -1,6 +1,7 @@
 """Seleção transitória das ações visíveis. Nunca é gravada no JSON."""
 
 from copy import deepcopy
+from unisul.studio.elementos import ajustar_copias, pode_excluir
 
 from PySide6.QtCore import Qt
 from unisul.motor.logica import RAMOS, iterar
@@ -86,6 +87,8 @@ class Selecao:
 
     def excluir_selecao(self):
         itens = self.raizes_selecao()
+        if not pode_excluir(self, [b[i] for b, i in itens]):
+            return
         total = sum(1 for b, i in itens for _ in iterar([b[i]]))
         if total > len(itens) and not self.confirmar(
             "Excluir seleção",
@@ -111,6 +114,7 @@ class Selecao:
         copias = deepcopy([b[i] for b, i in itens])
         if not self.copia_permitida(copias, None):
             return
+        ajustar_copias(self.passos, copias)
         # Ordem inversa preserva os índices, mesmo quando há vários ramos.
         for (b, i), copia in reversed(list(zip(itens, copias))):
             b.insert(i + 1, copia)

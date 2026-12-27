@@ -548,5 +548,47 @@
   ],
   "teste": false,
   "planilha": "challenge.xlsx",
-  "todos": false
+  "todos": false,
+  "editor": {
+    "2": {
+      "aplicacao": "RPA Challenge",
+      "tela": "Formulário"
+    },
+    "3": {
+      "aplicacao": "RPA Challenge",
+      "tela": "Formulário"
+    },
+    "4": {
+      "aplicacao": "RPA Challenge",
+      "tela": "Formulário"
+    },
+    "5": {
+      "aplicacao": "RPA Challenge",
+      "tela": "Formulário"
+    },
+    "6": {
+      "aplicacao": "RPA Challenge",
+      "tela": "Formulário"
+    },
+    "7": {
+      "aplicacao": "RPA Challenge",
+      "tela": "Formulário"
+    },
+    "8": {
+      "aplicacao": "RPA Challenge",
+      "tela": "Formulário"
+    },
+    "9": {
+      "aplicacao": "RPA Challenge",
+      "tela": "Formulário"
+    },
+    "10": {
+      "aplicacao": "RPA Challenge",
+      "tela": "Formulário"
+    },
+    "11": {
+      "aplicacao": "RPA Challenge",
+      "tela": "Resultado"
+    }
+  }
 }

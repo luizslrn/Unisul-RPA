@@ -101,6 +101,15 @@ def ensaio(url):
         assert d.isVisible() and e.isVisible()
         assert d.aplicar.isEnabled(), d.aviso.text()
         assert d.linhas[0][2].text() == 'input[ng-reflect-name="labelFirstName"]'
+        d.destacar.click()
+        esperar(lambda: d.futuro is None)
+        assert "Alvo destacado" in d.aviso.text(), d.aviso.text()
+        assert (
+            d.pool.submit(lambda: d.web.page.locator("div input").input_value()).result(
+                5
+            )
+            == ""
+        )
         with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
             d.recarregar.click()
             esperar(lambda: d.futuro is None, 12)
@@ -110,6 +119,9 @@ def ensaio(url):
         d.testar.click()
         esperar(lambda: d.futuro is None)
         assert d.linhas[0][3].text() == "2 alvos"
+        d.destacar.click()
+        esperar(lambda: d.futuro is None)
+        assert "ambíguo" in d.aviso.text(), d.aviso.text()
         d.linhas[0][2].setText('input[ng-reflect-name="labelFirstName"]')
         d.testar.click()
         esperar(lambda: d.futuro is None)

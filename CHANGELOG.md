@@ -35,6 +35,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 26/12/2026 | [Unisul RPA 0.21 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.21-preview.1) | Blocos centralizados e ações compactas | [Comparar com a 0.20](https://github.com/luizslrn/Unisul-RPA/compare/v0.20-preview.1...v0.21-preview.1) |
 | 26/12/2026 | [Unisul RPA 0.21](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.21) | Versão estável com atualização na pasta atual e backups | [Comparar com a prévia](https://github.com/luizslrn/Unisul-RPA/compare/v0.21-preview.1...v0.21) |
 | 26/12/2026 | [Unisul RPA 0.22](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.22) | Instalação automática de Web e PDF | [Comparar com a 0.21](https://github.com/luizslrn/Unisul-RPA/compare/v0.21...v0.22) |
+| 27/12/2026 | [Unisul RPA 0.23 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.23-preview.1) | Gerenciador de elementos e seletores | [Comparar com a 0.22](https://github.com/luizslrn/Unisul-RPA/compare/v0.22...v0.23-preview.1) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 
@@ -270,3 +271,10 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - O Studio prepara Playwright, Chromium, Firefox e pypdf na primeira abertura, inclusive após atualizar da 0.21.
 - As aberturas seguintes reutilizam os componentes disponíveis. Se a preparação falhar, é possível tentar novamente ou abrir o Studio com os recursos já instalados.
 - [Instalação e recuperação](docs/atualizar.md#web-e-pdf-na-022).
+
+## Unisul RPA 0.23 • Prévia 1
+
+- [Elementos e seletores](docs/elementos-023.md) com busca, grupos por aplicação e tela, recortes, usos e acesso às propriedades.
+- Renomeação com atualização dos vínculos diretos, proteção ao excluir e ajuste de nomes nas cópias.
+- Destaque sem clique no Inspetor Web. O exemplo Input Forms inclui grupos de elementos e preserva a planilha original.
+- A 0.22 permanece estável.

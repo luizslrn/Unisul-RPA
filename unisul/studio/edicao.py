@@ -11,6 +11,7 @@ from unisul.motor.logica import RAMOS, iterar, titulo_grupo
 class PassoVisual(dict):
     """Os atributos não fazem parte das propriedades executáveis do passo."""
 
+    aplicacao = tela = ""
     apelido = ""
     fechado = False
     parada = False
@@ -55,12 +56,15 @@ def preferencias(passos):
         str(n): dict(
             **({"anotacao": p.anotacao} if getattr(p, "anotacao", "") else {}),
             **({"desativado": True} if getattr(p, "desativado", False) else {}),
+            **{k: getattr(p, k) for k in ("aplicacao", "tela") if getattr(p, k, "")},
             nome=getattr(p, "apelido", ""),
             fechado=getattr(p, "fechado", False),
             **({"parada": True} if getattr(p, "parada", False) else {}),
         )
         for n, p in enumerate(iterar(passos), 1)
-        if getattr(p, "anotacao", "")
+        if getattr(p, "aplicacao", "")
+        or getattr(p, "tela", "")
+        or getattr(p, "anotacao", "")
         or getattr(p, "desativado", False)
         or getattr(p, "apelido", "")
         or getattr(p, "fechado", False)
@@ -82,6 +86,11 @@ def aplicar_preferencias(passos, dados):
         item = dados.get(str(n))
         if not isinstance(item, dict):
             continue
+        if bloco[i]["tipo"] == "element":
+            for chave in ("aplicacao", "tela"):
+                valor = item.get(chave)
+                if isinstance(valor, str) and valor.isprintable():
+                    setattr(editar(bloco, i), chave, valor.strip()[:100])
         if item.get("desativado") is True:
             editar(bloco, i).desativado = True
         if isinstance(item.get("anotacao"), str):

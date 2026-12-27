@@ -6,7 +6,7 @@ import unicodedata
 
 from PySide6.QtGui import QImage
 from unisul.sistema.inteligente import recorte
-from unisul.sistema.web import Navegador
+from unisul.sistema.web import Navegador, SemCorrespondencia
 
 INICIAR = Path(__file__).with_suffix(".js").read_text(encoding="utf-8")
 ESTADO = "window[Symbol.for('unisul.indicar')]"
@@ -181,6 +181,31 @@ class Inspetor(Navegador):
             itens=validos,
             imagem=foto,
         )
+
+    def destacar(self, itens):
+        # Aplica as mesmas regras de prioridade, ambiguidade e visibilidade do executor.
+        for n, item in enumerate(itens, 1):
+            try:
+                alvo = self.localizar(item)
+            except SemCorrespondencia:
+                continue
+            if conferir(self.page, [item], getattr(self, "indicado", None)) != [
+                "Único"
+            ]:
+                raise ValueError(
+                    "O seletor identifica outro alvo. Confira a indicação."
+                )
+            self.page.bring_to_front()
+            alvo.scroll_into_view_if_needed(timeout=1800)
+            alvo.evaluate(
+                """el => {
+                el.animate([{outline:'3px solid #D71928',outlineOffset:'3px'},
+                            {outline:'3px solid #D71928',outlineOffset:'3px'}],2500);
+            }""",
+                timeout=1800,
+            )
+            return n
+        raise SemCorrespondencia("Elemento web ausente.")
 
     def testar(self, itens, recarregar=False):
         if recarregar:

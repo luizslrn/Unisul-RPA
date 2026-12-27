@@ -1,6 +1,7 @@
 """Manipulação visual da árvore. Apenas arrastes internos são aceitos."""
 
 from copy import deepcopy
+from unisul.studio.elementos import ajustar_copias, pode_excluir
 
 from PySide6.QtCore import QMimeData, QPoint, Qt
 from PySide6.QtGui import QColor, QContextMenuEvent, QDrag, QPainter, QPen
@@ -396,6 +397,7 @@ class Arvore(Selecao):
             return
         pos = self.i + 1 if self.i >= 0 and not dentro else len(destino)
         copias = deepcopy(itens)
+        ajustar_copias(self.passos, copias)
         destino[pos:pos] = copias
         self.bloco, self.i = destino, pos + len(copias) - 1
         self.revelar_destino()
@@ -452,6 +454,8 @@ class Arvore(Selecao):
         adicionando = isinstance(origem, (str, dict))
         if isinstance(origem, str):
             p = novo(origem)
+            if origem == "element":
+                ajustar_copias(self.passos, [p])
             if origem == "fill" and pos:
                 from unisul.studio.inspetor import navegador_dono
 
@@ -527,6 +531,8 @@ class Arvore(Selecao):
         if self.i < 0:
             return
         p = self.bloco[self.i]
+        if not pode_excluir(self, [p]):
+            return
         if any(p[k] for k in RAMOS.get(p["tipo"], ())) and not self.confirmar(
             "Excluir bloco", "Excluir também todas as ações dentro deste bloco?"
         ):
