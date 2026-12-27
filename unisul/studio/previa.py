@@ -22,7 +22,7 @@ from unisul.motor.catalogo import BLOCOS, campos, padrao
 from unisul.motor.contrato import desserializar
 from unisul.motor.expressoes import FUNCOES, avaliar
 from unisul.motor.fluxo import validar, ativos
-from unisul.motor.logica import ROTULOS, iterar, RAMOS
+from unisul.motor.logica import ROTULOS, iterar
 from unisul.sistema.inteligente import PERFIS, perfil_atual
 
 TITULOS = dict(

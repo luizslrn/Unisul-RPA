@@ -42,6 +42,7 @@ class ControlesExecucao:
         self.cancelado = False
         controles = [
             e.vertical,
+            e.abrir_robot,
             self.manter,
             self.atualizar,
             *e.botoes_saida,

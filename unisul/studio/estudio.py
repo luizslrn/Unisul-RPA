@@ -366,6 +366,15 @@ class Estudio:
         b.addSpacing(8)
         b.addWidget(self.controles.manter)
         b.addWidget(linha(True))
+        def abrir_robot():
+            import sys
+            from PySide6.QtCore import QProcess
+            from unisul.caminhos import RAIZ
+            ok,_=QProcess.startDetached(sys.executable,["-E","-B","-m","unisul.robot"],str(RAIZ))
+            if not ok:
+                self.aviso("Não foi possível abrir o Unisul Robot.")
+        self.abrir_robot=botao("Robot",None,abrir_robot,"tab","Abrir Unisul Robot")
+        b.addWidget(self.abrir_robot)
         b.addWidget(self.controles.atualizar)
         self.saida, self.conteudo = box(False, (17, 10, 17, 10), 4, "white")
         self.saida.setMinimumHeight(94)

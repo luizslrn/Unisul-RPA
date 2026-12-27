@@ -50,7 +50,11 @@ if errorlevel 1 goto erro
 copy /y requirements.txt "%VENV%\instalado.txt" >nul
 
 :abrir
-"%PY%" unisul_rpa.py
+if /i "%~1"=="--robot" (
+  "%PY%" -E -B -m unisul.robot
+) else (
+  "%PY%" unisul_rpa.py
+)
 if errorlevel 1 goto erro
 exit /b 0
 :versao
