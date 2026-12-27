@@ -16,6 +16,7 @@ done
 xvfb-run -a /usr/bin/unisul-rpa --preparar
 pushd "$XDG_DATA_HOME/unisul-rpa/$2"
 export QT_QPA_PLATFORM=offscreen
+.venv/bin/python -B -m unittest testes.unitarios.test_travas
 .venv/bin/python -B -m testes.graficos.teste_arquivo
 .venv/bin/python -B -m testes.graficos.teste_robot
 UNISUL_TESTE_ISOLADO=1 .venv/bin/python -B -m testes.graficos.teste_reabrir_robot

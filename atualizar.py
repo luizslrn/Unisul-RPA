@@ -90,19 +90,83 @@ def validar_caminho(local):
         raise ValueError(f"Link ou redirecionamento na instalação: {local}")
 
 
+class AcessoAtualizacao(RuntimeError):
+    """O perfil não conseguiu registrar a sessão com segurança."""
+
+
+def sem_acesso(pasta):
+    return AcessoAtualizacao(
+        f"Sem permissão para gravar os arquivos de controle em {pasta}. "
+        "Confira se a sua conta tem permissão de Modificar nessa pasta. "
+        "Preserve os backups e consulte o guia de instalação."
+    )
+
+
 def base(raiz):
     pasta = raiz / PASTA
-    validar_caminho(pasta)
-    pasta.mkdir(mode=0o700, exist_ok=True)
+    try:
+        validar_caminho(pasta)
+        if sys.platform == "win32":
+            # Python 3.13+ traduz 0700 em uma ACL especial. Herdar da instalação.
+            pasta.mkdir(exist_ok=True)
+        else:
+            pasta.mkdir(mode=0o700, exist_ok=True)
+    except PermissionError as erro:
+        raise sem_acesso(pasta) from erro
     return pasta
+
+
+def travar(arquivo, ocupado, espera=0):
+    """Nunca ignore um bloqueio. Só o Qt pode recuperar uma trava órfã."""
+    try:
+        validar_caminho(arquivo)
+        try:
+            info = arquivo.lstat()
+        except FileNotFoundError:
+            info = None
+        if info and not stat.S_ISREG(info.st_mode):
+            raise RuntimeError(f"Caminho de controle inválido. Confira {arquivo}.")
+        trava = QLockFile(str(arquivo))
+        # Uma gravação interrompida pode deixar zero bytes, sem PID. Neste
+        # caso permita a verificação nativa do Qt só após 30 s. Um registro
+        # com dados nunca expira só por idade, mesmo em uma tarefa longa.
+        vazio = info and info.st_size == 0 and time.time() - info.st_mtime > 30
+        trava.setStaleLockTime(30000 if vazio else 0)
+        if trava.tryLock(espera):
+            trava.setStaleLockTime(0)
+            return trava
+        erro = trava.error()
+        if erro == QLockFile.LockError.PermissionError:
+            raise sem_acesso(arquivo.parent)
+        if erro == QLockFile.LockError.LockFailedError:
+            pid, _, _ = trava.getLockInfo()
+            if pid > 0:
+                raise RuntimeError(f"{ocupado} (PID {pid}).")
+            try:
+                arquivo.lstat()
+            except FileNotFoundError:
+                raise RuntimeError(
+                    f"Não foi possível criar {arquivo}. Confira a permissão de gravação e o espaço livre."
+                ) from None
+            raise RuntimeError(
+                f"Bloqueio sem identificação em {arquivo}. "
+                "Feche o Studio e o Robot, aguarde 30 segundos e tente novamente. "
+                "Se persistir, confira as permissões da pasta."
+            )
+        raise RuntimeError(
+            f"Falha ao registrar o bloqueio em {arquivo}. Confira o espaço livre e a permissão de gravação."
+        )
+    except PermissionError as erro:
+        raise sem_acesso(arquivo.parent) from erro
 
 
 @contextmanager
 def exclusivo(raiz):
-    trava = QLockFile(str(base(raiz) / "troca.lock"))
-    trava.setStaleLockTime(0)
-    if not trava.tryLock(1000):
-        raise RuntimeError("Atualização em andamento. Tente de novo em instantes.")
+    trava = travar(
+        base(raiz) / "troca.lock",
+        "A instalação está em uso. Aguarde a liberação do bloqueio",
+        espera=1000,
+    )
     try:
         yield
     finally:
@@ -112,23 +176,21 @@ def exclusivo(raiz):
 def sessao(raiz):
     """Cada janela principal sinaliza seu processo. Só a troca exige exclusividade."""
     with exclusivo(raiz):
-        trava = QLockFile(str(base(raiz) / f"studio-{os.getpid()}.lock"))
-        trava.setStaleLockTime(0)
-        if not trava.tryLock(0):
-            raise RuntimeError("Não foi possível registrar esta sessão do Studio.")
-        return trava
+        return travar(
+            raiz / PASTA / f"studio-{os.getpid()}.lock",
+            "Já existe uma sessão registrada para este processo",
+        )
 
 
 def conferir_sessoes(raiz):
     for arquivo in base(raiz).glob("studio-*.lock"):
         if arquivo.name == f"studio-{os.getpid()}.lock":
             continue
-        trava = QLockFile(str(arquivo))
-        trava.setStaleLockTime(0)
-        if not trava.tryLock(0):
-            raise RuntimeError(
-                "Finalize as execuções e feche as outras janelas do Studio. No Robot desta pasta, use Sair, inclusive se estiver na bandeja."
-            )
+        trava = travar(
+            arquivo,
+            "Finalize as execuções e feche as outras janelas do Studio. "
+            "No Robot desta pasta, use Sair, inclusive se estiver na bandeja",
+        )
         trava.unlock()
 
 

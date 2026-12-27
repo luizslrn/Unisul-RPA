@@ -46,6 +46,34 @@ try {
     $env:QT_QPA_PLATFORM = 'offscreen'
     $env:PYTHONUTF8 = '1'
     $python = '.venv\Scripts\python.exe'
+    # Restrict only the disposable test directory. Preserve the original ACL.
+    $pasta = Join-Path $destino '.atualizacoes'
+    $antes = Get-Acl -LiteralPath $pasta
+    $negada = Get-Acl -LiteralPath $pasta
+    $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+    $regra = [System.Security.AccessControl.FileSystemAccessRule]::new(
+        $sid, [System.Security.AccessControl.FileSystemRights]::CreateFiles,
+        [System.Security.AccessControl.AccessControlType]::Deny)
+    $negada.AddAccessRule($regra)
+    try {
+        Set-Acl -LiteralPath $pasta -AclObject $negada
+        & $python -E -B -c @'
+from atualizar import RAIZ, sessao, AcessoAtualizacao
+try:
+    sessao(RAIZ)
+except AcessoAtualizacao as erro:
+    print('OK - acesso negado', erro)
+else:
+    raise AssertionError('Permissao negada nao detectada')
+'@
+        if ($LASTEXITCODE) { throw 'Denied write access' }
+    } finally {
+        Set-Acl -LiteralPath $pasta -AclObject $antes
+    }
+    & $python -E -B -c "from atualizar import RAIZ, sessao; sessao(RAIZ).unlock()"
+    if ($LASTEXITCODE) { throw 'Access after restore' }
+    & $python -B -m unittest testes.unitarios.test_travas
+    if ($LASTEXITCODE) { throw 'Update locks' }
     $env:UNISUL_TESTE_ISOLADO = '1'
     foreach ($script in 'testes.graficos.teste_arquivo','testes.graficos.teste_robot','testes.graficos.teste_reabrir_robot') {
         & $python -B -m $script

@@ -784,7 +784,7 @@ def criar_app():
 
 
 def iniciar(login=False):
-    from atualizar import sessao
+    from atualizar import AcessoAtualizacao, sessao
     from unisul.studio.preparacao import preparar_studio
 
     app = criar_app()
@@ -815,6 +815,9 @@ def iniciar(login=False):
                 w.atualizar()
             w.relogio.start()
             return app.exec()
+    except AcessoAtualizacao as exc:
+        perguntar(None, "Permissão da instalação", str(exc))
+        return 2
     except (OSError, sqlite3.Error, RuntimeError, ValueError) as exc:
         perguntar(
             None,

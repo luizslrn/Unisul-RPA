@@ -6,6 +6,7 @@ import sys
 
 from PySide6.QtCore import QStandardPaths
 
+from atualizar import sessao
 from unisul.caminhos import RAIZ
 
 
@@ -28,6 +29,7 @@ def verificar(produto):
         app = criar_app()
         janela = Painel(Fila(":memory:"))
         janela.relogio.stop()
+    trava = sessao(RAIZ)
     janela.show()
     app.processEvents()
     assert janela.isVisible()
@@ -39,5 +41,6 @@ def verificar(produto):
     assert nome.value == "Unisul.RPA." + produto
     ctypes.windll.ole32.CoTaskMemFree(nome)
     janela.hide()
+    trava.unlock()
     print("OK", atual.value, sys.executable, file=sys.stderr)
     return 0

@@ -1,10 +1,10 @@
-# Instalação experimental · 0.24 prévia 7
+# Instalação experimental · 0.24 prévia 8
 
-**Para trocar os atalhos antigos**, use o [instalador da prévia 7](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.7) para o seu sistema. O gerenciador do Studio atualiza o conteúdo do ZIP. Só o instalador registra os novos atalhos e inclui os executáveis gráficos do Windows.
+**Para trocar os atalhos antigos**, use o [instalador da prévia 8](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.8) para o seu sistema. O gerenciador do Studio atualiza o conteúdo do ZIP. Só o instalador registra os novos atalhos e inclui os executáveis gráficos do Windows.
 
 Antes da troca, desative a abertura no login nas preferências do Robot e escolha **Sair** na bandeja. Feche o Studio e guarde uma cópia dos fluxos e planilhas. Abra a nova instalação com a mesma conta e reative a preferência, se desejar. Se tinha fixado o atalho antigo na barra de tarefas, desafixe e fixe o novo.
 
-**Primeira instalação** — veja os anexos da [prévia 7](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.7). Use somente o pacote oficial para o seu sistema. Os instaladores são experimentais e não têm assinatura de produção. O ZIP portátil continua disponível. A primeira abertura precisa de internet para preparar as bibliotecas Python, os navegadores e o leitor de PDF. Aguarde o término no primeiro aplicativo antes de iniciar o segundo.
+**Primeira instalação** — veja os anexos da [prévia 8](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.8). Use somente o pacote oficial para o seu sistema. Os instaladores são experimentais e não têm assinatura de produção. O ZIP portátil continua disponível. A primeira abertura precisa de internet para preparar as bibliotecas Python, os navegadores e o leitor de PDF. Aguarde o término no primeiro aplicativo antes de iniciar o segundo.
 
 ## Windows x64
 
@@ -12,19 +12,31 @@ Execute o instalador de extensão .exe em uma pasta nova. Ele cria atalhos para 
 
 Se o computador não tiver WinGet ou já tiver uma versão incompatível do Python, siga o [guia do Windows](manual.md#windows). Para remover o programa, use Aplicativos instalados. O desinstalador preserva arquivos pessoais, exemplos e o ambiente Python local.
 
+### Se a prévia 7 só abrir como administrador
+
+O aviso “Atualização em andamento” da prévia 7 também podia indicar falta de permissão. Cada instalação usa sua própria pasta `.atualizacoes`. Ela contém arquivos de controle e pode guardar backups. Não exclua essa pasta nem remova arquivos de bloqueio manualmente.
+
+1. Encerre o Robot com **Sair** na bandeja, feche o Studio e aguarde qualquer atualização de fato terminar. Reinicie o Windows e abra a prévia 7 normalmente. Se ela abrir, use **Procurar atualizações → 0.24 prévia 8 → Atualizar e reiniciar**.
+2. Se o erro persistir, use **Win + R** e abra `%LOCALAPPDATA%\Programs\Unisul RPA\0.24-pre.7`. Se instalou em outro local, confira o destino no atalho. Na pasta `.atualizacoes`, tente criar e excluir um novo documento de texto vazio, sem tocar em arquivos existentes.
+3. Se o Windows negar a gravação, em **Propriedades → Segurança** dessa pasta confira a permissão **Modificar** da conta que usa o Studio. Em um computador pessoal, se faltar essa permissão, use **Editar** e permita **Modificar** somente para sua conta nessa pasta. Em máquina administrada, peça ajuda ao suporte. Não mude as permissões do perfil inteiro.
+4. Teste de novo sem elevação e use o gerenciador para atualizar na mesma pasta. O nome da pasta e a versão registrada pelo instalador podem continuar indicando a prévia 7. Confira a versão na janela do Studio.
+5. Se a gravação funciona e o aviso continua, ou se preferir evitar mudanças de permissão, instale a prévia 8 na nova pasta sugerida com sua conta normal. A instalação separada preserva a anterior. Verifique os caminhos dos fluxos, das planilhas e da abertura no login antes de remover qualquer instalação antiga.
+
+A prévia 8 mostra o PID quando existe um registro de processo e diferencia falhas de acesso de bloqueios sem identificação. Um arquivo vazio há mais de 30 segundos pode ser recuperado pelo Qt se estiver livre. O Studio interrompe a abertura se não conseguir registrar uma sessão segura. A atualização não redefine permissões de pastas existentes.
+
 ### Janelas e diagnóstico
 
 Os atalhos abrem `Unisul.Studio.exe` e `Unisul.Robot.exe`. Cada um carrega o CPython no próprio processo. O preparo inicial exibe uma pequena janela se demorar. O processo de uma tarefa do Robot e outros auxiliares ainda podem aparecer como Python. Os logs locais de abertura ficam em `%LOCALAPPDATA%\Unisul RPA\Logs`. Confira o conteúdo antes de compartilhá-lo. Para diagnóstico manual, use `iniciar.bat` ou `iniciar.bat --robot`.
 
-Para compilar, extraia o ZIP e defina `UNISUL_FONTE` com o caminho absoluto de Unisul-RPA e `UNISUL_VERSAO` como `0.24-pre.7`. Em PowerShell, execute `./instalador/windows/compilar.ps1` com MSVC x64 e Windows SDK instalados. Em seguida compile `instalador/windows/unisul.iss` com Inno Setup 6. Para gerar novamente os ícones a partir dos SVGs, execute `python instalador/windows/icones.py` com PySide6.
+Para compilar, extraia o ZIP e defina `UNISUL_FONTE` com o caminho absoluto de Unisul-RPA e `UNISUL_VERSAO` como `0.24-pre.8`. Em PowerShell, execute `./instalador/windows/compilar.ps1` com MSVC x64 e Windows SDK instalados. Em seguida compile `instalador/windows/unisul.iss` com Inno Setup 6. Para gerar novamente os ícones a partir dos SVGs, execute `python instalador/windows/icones.py` com PySide6.
 
 ## Lubuntu e Ubuntu x86-64 com X11
 
-Abra o .deb no instalador de pacotes e confirme a instalação. Se preferir o terminal, na pasta de download execute `sudo apt install ./Unisul-RPA-0.24-pre.7-amd64.deb`. É necessário que os repositórios do sistema forneçam as dependências do pacote. Abra **Unisul Studio** ou **Unisul Robot** pelo menu de aplicativos, usando sua conta normal.
+Abra o .deb no instalador de pacotes e confirme a instalação. Se preferir o terminal, na pasta de download execute `sudo apt install ./Unisul-RPA-0.24-pre.8-amd64.deb`. É necessário que os repositórios do sistema forneçam as dependências do pacote. Abra **Unisul Studio** ou **Unisul Robot** pelo menu de aplicativos, usando sua conta normal.
 
 Os atalhos abrem sem terminal. Consulte o log de preparação em `$XDG_DATA_HOME/unisul-rpa/inicio.log` ou, por padrão, em `~/.local/share/unisul-rpa/inicio.log`.
 
-O pacote fornece atalhos e o ZIP em /usr/share/unisul-rpa. A primeira abertura prepara uma cópia individual em `$XDG_DATA_HOME/unisul-rpa/0.24-pre.7`, normalmente em `~/.local/share/unisul-rpa/0.24-pre.7`. É nessa cópia que o gerenciador do Studio aplica as atualizações. A remoção pelo instalador do sistema ou por `sudo apt remove unisul-rpa` retira o pacote e os atalhos, preservando a cópia individual.
+O pacote fornece atalhos e o ZIP em /usr/share/unisul-rpa. A primeira abertura prepara uma cópia individual em `$XDG_DATA_HOME/unisul-rpa/0.24-pre.8`, normalmente em `~/.local/share/unisul-rpa/0.24-pre.8`. É nessa cópia que o gerenciador do Studio aplica as atualizações. A remoção pelo instalador do sistema ou por `sudo apt remove unisul-rpa` retira o pacote e os atalhos, preservando a cópia individual.
 
 ## Antes de remover ou trocar de instalação
 

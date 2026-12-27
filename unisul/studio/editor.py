@@ -1899,12 +1899,9 @@ def main():
 
     try:
         trava = sessao(RAIZ)
-    except RuntimeError as erro:
+    except (OSError, RuntimeError, ValueError) as erro:
         QMessageBox.warning(None, "Unisul RPA", str(erro))
         sys.exit(1)
-    except OSError:
-        # A execução continua disponível em instalações somente para leitura.
-        trava = None
     try:
         editor = Editor()
         editor.show()
