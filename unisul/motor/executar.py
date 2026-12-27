@@ -244,7 +244,8 @@ class Execucao(QObject, Rolagem, Tratamento, Extensoes):
             "Info" if sucesso else "Error",
             "" if sucesso else self.passo_atual or "",
         )
-        self.fim.emit(sucesso, msg)
+        from unisul.dados.registros import proteger
+        self.fim.emit(sucesso, proteger(msg))
 
     def verificar(self, ponto=None):
         self.verificar_foco()
@@ -421,7 +422,8 @@ class Execucao(QObject, Rolagem, Tratamento, Extensoes):
         self.pos = f"{prefixo}Passo {j} • {NOMES[t]}"
         if not ja_pausou:
             yield from self.antes_do_passo(p, row, locais, prefixo)
-        self.progresso.emit(self.pos)
+        from unisul.dados.registros import proteger
+        self.progresso.emit(proteger(self.pos))
         contexto = {**row, **self.variaveis, **locais}
         if self.em_janela:
             self.verificar_foco()

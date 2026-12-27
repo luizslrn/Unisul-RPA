@@ -136,11 +136,18 @@ class Tratamento:
         except Exception as exc:
             self.verificar_foco()
             pos, passo, tentativa = self.pos, self.passo_atual, self.tentativa
-            motivo = str(exc) or type(exc).__name__
+            from unisul.dados.registros import proteger
+            motivo = proteger(str(exc) or type(exc).__name__)
             self.historico.append(
                 f"{pos} • Falha na tentativa {tentativa} • {motivo}", "Error"
             )
-            caminho = self.registrar_imagem() if p["capturar"] else ""
+            caminho = ""
+            if p["capturar"]:
+                from unisul.motor.logica import iterar
+                if any(a.get("entrada") == "Senha" or a.get("privado") for a in iterar(self.passos)):
+                    self.historico.append("Captura desativada por privacidade.")
+                else:
+                    caminho = self.registrar_imagem()
             dados = {
                 **locais,
                 "erro": motivo,
