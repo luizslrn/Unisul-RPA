@@ -33,6 +33,7 @@ GRUPOS = (
     ("Lógica", ("group", "if", "try", "each", "continue", "break", "nfe", "set")),
     ("Tabelas", ("filter_rows", "find_row", "sort_rows", "row_count", "add_row",
                  "remove_row", "unique_rows", "merge_rows")),
+    ("Navegador", ("web_tab", "web_back", "web_ready", "web_upload", "web_download")),
     ("Excel", ("read_range", "write_range", "new_book")),
     ("Células", ("read_cell", "write_cell")),
     ("Entrada e tempo", ("fill", "key", "select", "wait")),

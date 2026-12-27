@@ -35,9 +35,93 @@ class Navegador:
             {"channel": "chromium"} if oculto and motor.lower() == "chromium" else {}
         )
         self.browser = engine.launch(headless=oculto, timeout=limite, **opcoes)
-        self.page = self.browser.new_page(accept_downloads=False)
-        self.page.set_default_timeout(limite)
+        self.contexto = self.browser.new_context(accept_downloads=True)
+        self.contexto.set_default_timeout(limite)
+        self.inicial = self.page = self.contexto.new_page()
         self.page.goto(url, wait_until="domcontentloaded")
+
+    def acao_web(self, p, alvo=None, pasta=None):
+        from time import monotonic
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        import os
+        from unisul.dados.operacoes import resolver
+
+        tipo = p["tipo"]
+        if tipo == "web_back":
+            if self.inicial.is_closed():
+                raise ValueError("A aba inicial foi fechada.")
+            anterior = self.page
+            self.inicial.bring_to_front()
+            self.page = self.inicial
+            if p["fechar"] and anterior != self.inicial and not anterior.is_closed():
+                anterior.close()
+            return
+        fim = monotonic() + p["limite"] / 1000
+        anterior = None
+
+        def restante():
+            return max(1, int(1000 * (fim - monotonic())))
+
+        while True:
+            if tipo == "web_tab":
+                texto = p["texto"].strip().casefold()
+                if not texto:
+                    raise ValueError("Informe um trecho do título ou URL.")
+                candidatas = []
+                for aba in self.contexto.pages:
+                    if aba.is_closed():
+                        continue
+                    campo = aba.url if p["buscar_aba"] == "URL" else aba.title()
+                    if texto in campo.casefold():
+                        candidatas.append(aba)
+                if len(candidatas) > 1:
+                    raise ValueError("Mais de uma aba corresponde à busca.")
+                if candidatas:
+                    candidatas[0].bring_to_front()
+                    self.page = candidatas[0]
+                    return
+            else:
+                try:
+                    item = self.localizar(alvo, False)
+                except SemCorrespondencia:
+                    item = None
+                if tipo == "web_ready":
+                    estado = p["estado_web"]
+                    visivel = item is not None and item.is_visible()
+                    if estado == "Oculto ou ausente" and not visivel:
+                        return
+                    if estado == "Habilitado" and visivel and item.is_enabled(timeout=restante()):
+                        return
+                    atual = item.bounding_box(timeout=restante()) if visivel else None
+                    if estado == "Visível e estável" and atual and atual == anterior:
+                        return
+                    anterior = atual
+                elif item is not None:
+                    arq = resolver(pasta, p["caminho"])
+                    if tipo == "web_upload":
+                        if not arq.is_file() or not item.evaluate(
+                            "e => e.matches('input[type=file]')", timeout=restante()
+                        ):
+                            raise ValueError("Selecione um arquivo e um campo de upload.")
+                        item.set_input_files(str(arq), timeout=restante())
+                        return
+                    if tipo != "web_download" or arq.exists() or not arq.parent.is_dir():
+                        raise ValueError("Indique um destino novo em uma pasta existente.")
+                    with self.page.expect_download(timeout=restante()) as evento:
+                        item.click(timeout=restante())
+                    with TemporaryDirectory(dir=arq.parent) as temp:
+                        parcial = Path(temp) / "download"
+                        evento.value.save_as(str(parcial))
+                        os.link(parcial, arq)
+                    return
+            if monotonic() >= fim:
+                raise TimeoutError("Tempo esgotado ao aguardar a aba ou o elemento web.")
+            if self.page.is_closed():
+                from time import sleep
+                sleep(min(0.1, restante() / 1000))
+            else:
+                self.page.wait_for_timeout(min(100, restante()))
 
     def fechar(self):
         try:

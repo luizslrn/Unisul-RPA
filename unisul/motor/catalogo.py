@@ -9,6 +9,11 @@ COMPARACOES = ["Igual a", "Diferente de", "Contém", "Não contém", "Começa co
                "Termina com", "Maior que", "Menor que", "Maior ou igual",
                "Menor ou igual", "Está vazio", "Não está vazio"]
 ACOES = {
+    "web_tab": ("Selecionar aba ou pop-up", dict(buscar_aba=["Título", "URL"], texto="Relatório", limite=10000)),
+    "web_back": ("Voltar à aba inicial", dict(fechar=False)),
+    "web_upload": ("Enviar arquivo", dict(ref="arquivo", caminho="entrada.pdf", limite=10000)),
+    "web_download": ("Baixar arquivo", dict(ref="baixar", caminho="saida.pdf", limite=30000)),
+    "web_ready": ("Aguardar alvo web", dict(ref="campo", estado_web=["Visível e estável", "Habilitado", "Oculto ou ausente"], limite=10000)),
     "read_range": ("Ler intervalo", dict(caminho="dados.xlsx", aba="", intervalo="A1:D11", nome="tabela")),
     "write_range": ("Escrever intervalo", dict(tabela="tabela", caminho="saida.xlsx", modelo_xlsx="", aba="", inicio="A1", cabecalho=True)),
     "new_book": ("Criar planilha", dict(caminho="novo.xlsx", aba="")),
@@ -244,6 +249,8 @@ def validar_contexto(passos, elementos, ambiente=None, indice=None):
     for p in passos:
         numero = next(indice)
         tipo = p["tipo"]
+        if tipo.startswith("web_") and ambiente != "browser":
+            raise ErroContexto(numero, tipo, "Coloque a ação dentro de Usar navegador.")
         if ambiente and tipo in ("scope", "browser", "window", "app"):
             raise ValueError(
                 "Não troque de janela ou navegador dentro de outro bloco de aplicativo."

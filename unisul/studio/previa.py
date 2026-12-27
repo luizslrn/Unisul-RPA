@@ -26,6 +26,7 @@ from unisul.motor.logica import ROTULOS, iterar
 from unisul.sistema.inteligente import PERFIS, perfil_atual
 
 TITULOS = dict(
+    buscar_aba="Localizar aba por", estado_web="Esperar até",
     entradas="Entradas (interna=externa)", saidas="Saídas (interna=externa)", externo="Externo",
     tabela="Variável da tabela", coluna="Coluna", segunda="Segunda tabela",
     aba="Aba (vazio usa a ativa)", intervalo="Intervalo com cabeçalho",
@@ -78,6 +79,11 @@ TITULOS = dict(
     prazo="Tempo de conferência (ms)",
 )
 AJUDA = dict(
+    web_tab="Aguarda uma única aba com o trecho indicado, inclusive novas janelas da sessão.",
+    web_back="Volta à aba inicial e, se marcado, fecha a aba de origem.",
+    web_upload="Selecione um campo de arquivo do site. O envio usa um arquivo da pasta de trabalho.",
+    web_download="Clica uma vez e salva um novo arquivo. O destino não pode existir.",
+    web_ready="Confere o estado do seletor. A estabilidade exige duas leituras do mesmo retângulo.",
     invoke="Use um JSON relativo ao fluxo salvo. Exemplo de entradas separadas por vírgula  •  valor=total, id=codigo",
     declare="A expressão define o valor inicial. Use aspas para texto. Bloco restaura o valor anterior ao sair do ramo ou da iteração.",
     log="Registra no Histórico sem pausar. O nível Fatal também permite continuar o fluxo.",
