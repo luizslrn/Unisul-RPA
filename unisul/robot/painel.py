@@ -342,7 +342,7 @@ class Painel(QMainWindow):
         self.setCentralWidget(corpo)
         topo, b = box(True, (22, 13, 22, 13), 6, "top")
         marca = label("")
-        marca.setPixmap(icone("logo").pixmap(32, 32))
+        marca.setPixmap(icone("robot").pixmap(32, 32))
         b.addWidget(marca)
         b.addWidget(label("UNISUL", "brand"))
         b.addWidget(label("ROBOT", "rpa"))
@@ -410,7 +410,7 @@ class Painel(QMainWindow):
         h.addWidget(botao("Sair", None, self.sair, "flat"))
         self.bandeja = None
         if QSystemTrayIcon.isSystemTrayAvailable():
-            self.bandeja = QSystemTrayIcon(icone("logo"), self)
+            self.bandeja = QSystemTrayIcon(icone("robot"), self)
             self.bandeja.setToolTip("Unisul Robot")
             menu = QMenu(self)
             menu.addAction("Abrir Robot", self.exibir)
@@ -772,15 +772,22 @@ def ocupar_central(login):
         raise
 
 
+def criar_app():
+    from unisul.sistema.identidade import configurar_janela, identificar_janela
+
+    identificar_janela("Robot")
+    app = QApplication(["Unisul Robot"])
+    configurar_janela(app, "Robot")
+    tema_claro(app, ESTILO)
+    app.setQuitOnLastWindowClosed(False)
+    return app
+
+
 def iniciar(login=False):
     from atualizar import sessao
     from unisul.studio.preparacao import preparar_studio
 
-    app = QApplication(["Unisul Robot"])
-    app.setApplicationName("Unisul RPA")
-    app.setWindowIcon(icone("logo"))
-    tema_claro(app, ESTILO)
-    app.setQuitOnLastWindowClosed(False)
+    app = criar_app()
     try:
         with ExitStack() as recursos:
             unico = ocupar_central(login)

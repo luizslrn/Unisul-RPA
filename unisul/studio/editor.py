@@ -853,7 +853,8 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
                 f"Abrir o simulador em tela cheia? Use Alt+Tab para voltar ao Studio e clique em Executar.\n\nA planilha e os XMLs fictícios desta sessão estão em {base}.",
             ):
                 self.simulador = subprocess.Popen(
-                    [sys.executable, "-I", str(origem / "simulador.py"), str(base)]
+                    [sys.executable, "-I", str(origem / "simulador.py"), str(base)],
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 )
         except Exception as exc:
             self.aviso(str(exc))
@@ -1872,9 +1873,11 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
 
 
 def criar_app():
+    from unisul.sistema.identidade import configurar_janela, identificar_janela
+
+    identificar_janela("Studio")
     app = QApplication(sys.argv)
-    app.setApplicationName("Unisul RPA")
-    app.setWindowIcon(icone("logo"))
+    configurar_janela(app, "Studio")
     tema_claro(app)
     app.setQuitOnLastWindowClosed(False)
     return app

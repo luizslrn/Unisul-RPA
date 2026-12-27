@@ -1,4 +1,4 @@
-# Unisul Robot · 0.24 prévia 6
+# Unisul Robot · 0.24 prévia 7
 
 O Robot roda fluxos JSON salvos no Studio. Você pode fechar o editor depois de abrir o painel. Cada execução usa um processo separado.
 
@@ -6,7 +6,7 @@ O Robot roda fluxos JSON salvos no Studio. Você pode fechar o editor depois de 
 
 ## Primeiro teste em dois minutos
 
-1. Em **Procurar atualizações**, escolha **0.24 prévia 6**. Outra opção é [baixar o pacote completo](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.24-preview.6/Unisul-RPA-0.24-pre.6.zip) e extraí-lo em uma pasta separada.
+1. Em **Procurar atualizações**, escolha **0.24 prévia 7**. Outra opção é [baixar o pacote completo](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.24-preview.7/Unisul-RPA-0.24-pre.7.zip) e extraí-lo em uma pasta separada.
 2. Abra **Robot** no rodapé do Studio. Para iniciar o painel diretamente, use `iniciar.bat --robot` no Windows ou `bash iniciar.sh --robot` no Linux X11, na pasta do programa.
 3. Clique em **Nova automação** e localize [exemplos/robot024/conferencia.json](../exemplos/robot024/conferencia.json). Deixe [pedidos.csv](../exemplos/robot024/pedidos.csv) na mesma pasta. O exemplo apenas lê o arquivo e registra três mensagens.
 4. Marque **Guardar os eventos no Histórico local do Studio**. Clique em **Verificar fluxo** e confira os três registros. Salve e clique em **Executar**. Em **Histórico → Ver resultado**, procure P001, P002 e P003.
@@ -46,7 +46,7 @@ Execute `python -m unittest discover -s testes/unitarios` no ambiente preparado.
 ## Windows • Robot abre apenas como administrador
 
 1. No Robot anterior, use **Sair** pelo painel ou pela bandeja. Fechar no X pode deixar o processo ativo. Aguarde o fim das execuções e feche outras janelas do Studio.
-2. No Studio, instale a **0.24 prévia 6** em **Procurar atualizações**. Abra normalmente e clique em **Robot**. Com a central já aberta, o botão deve trazê-la para frente.
+2. No Studio, instale a **0.24 prévia 7** em **Procurar atualizações**. Abra normalmente e clique em **Robot**. Com a central já aberta, o botão deve trazê-la para frente.
 3. Se o Windows negar gravação, confira o caminho exibido. Aceite o reparo apenas se for a pasta Robot do seu próprio perfil. Se o Windows impedir o reparo, abra o Robot uma vez com elevação **na mesma conta** e use **Preferências → Reparar acesso à pasta do Robot**. Se o Windows exigir credenciais de outra conta, solicite ajuda ao responsável pelo computador.
 4. Escolha **Sair**, feche o Studio e teste novamente sem elevação. Se ainda falhar, guarde a mensagem exibida. Não apague a pasta Robot, o banco central.sqlite3 ou os arquivos de bloqueio.
 

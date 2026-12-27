@@ -126,7 +126,9 @@ def conferir_sessoes(raiz):
         trava = QLockFile(str(arquivo))
         trava.setStaleLockTime(0)
         if not trava.tryLock(0):
-            raise RuntimeError("Finalize as execuções e feche as outras janelas do Studio. No Robot desta pasta, use Sair, inclusive se estiver na bandeja.")
+            raise RuntimeError(
+                "Finalize as execuções e feche as outras janelas do Studio. No Robot desta pasta, use Sair, inclusive se estiver na bandeja."
+            )
         trava.unlock()
 
 
@@ -310,8 +312,14 @@ def abrir(raiz, pasta=None):
     ambiente = os.environ.copy()
     if pasta:
         ambiente["UNISUL_REINICIO"] = pasta.name
+    host = raiz / "Unisul.Studio.exe"
+    if sys.platform == "win32" and host.is_file():
+        return subprocess.Popen([str(host)], cwd=raiz, env=ambiente)
     return subprocess.Popen(
-        [sys.executable, "-E", "-B", "unisul_rpa.py"], cwd=raiz, env=ambiente
+        [sys.executable, "-E", "-B", "unisul_rpa.py"],
+        cwd=raiz,
+        env=ambiente,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
 
 
@@ -354,7 +362,11 @@ def reiniciar(plano):
     ]
     if sys.platform == "win32":
         # subprocess preserva aspas de caminhos com espaços no Windows.
-        sys.exit(subprocess.call(comando, cwd=RAIZ))
+        sys.exit(
+            subprocess.call(
+                comando, cwd=RAIZ, creationflags=subprocess.CREATE_NO_WINDOW
+            )
+        )
     os.execv(sys.executable, comando)
 
 

@@ -7,6 +7,8 @@
 
 [Setup]
 AppId=Unisul-RPA
+SetupIconFile={#Base}\recursos\icones\instalador.ico
+UninstallDisplayIcon={app}\Unisul.Studio.exe
 AppName=Unisul RPA
 AppVersion={#Versao}
 AppPublisher=Unisul RPA
@@ -41,13 +43,13 @@ Source: "{#Base}\exemplos\*"; DestDir: "{app}\exemplos"; Flags: recursesubdirs c
 Source: "{#Base}\Laboratorio-NFe\*"; DestDir: "{app}\Laboratorio-NFe"; Flags: recursesubdirs createallsubdirs onlyifdoesntexist uninsneveruninstall
 
 [Icons]
-Name: "{group}\Unisul Studio"; Filename: "{app}\iniciar.bat"; WorkingDir: "{app}"
-Name: "{group}\Unisul Robot"; Filename: "{app}\iniciar.bat"; Parameters: "--robot"; WorkingDir: "{app}"
-Name: "{userdesktop}\Unisul Studio"; Filename: "{app}\iniciar.bat"; WorkingDir: "{app}"; Tasks: atalhos
-Name: "{userdesktop}\Unisul Robot"; Filename: "{app}\iniciar.bat"; Parameters: "--robot"; WorkingDir: "{app}"; Tasks: atalhos
+Name: "{group}\Unisul Studio"; Filename: "{app}\Unisul.Studio.exe"; WorkingDir: "{app}"; AppUserModelID: "Unisul.RPA.Studio"
+Name: "{group}\Unisul Robot"; Filename: "{app}\Unisul.Robot.exe"; WorkingDir: "{app}"; AppUserModelID: "Unisul.RPA.Robot"
+Name: "{userdesktop}\Unisul Studio"; Filename: "{app}\Unisul.Studio.exe"; WorkingDir: "{app}"; AppUserModelID: "Unisul.RPA.Studio"; Tasks: atalhos
+Name: "{userdesktop}\Unisul Robot"; Filename: "{app}\Unisul.Robot.exe"; WorkingDir: "{app}"; AppUserModelID: "Unisul.RPA.Robot"; Tasks: atalhos
 
 [Run]
-Filename: "{app}\iniciar.bat"; Description: "Abrir o Studio e preparar os componentes pela internet"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\Unisul.Studio.exe"; WorkingDir: "{app}"; Description: "Abrir o Studio e preparar os componentes pela internet"; Flags: postinstall nowait skipifsilent
 
 [Code]
 function PrecisaPython: Boolean;

@@ -8,6 +8,9 @@ export XDG_CONFIG_HOME="$RUNNER_TEMP/Unisul Config"
 sudo apt-get update -qq
 sudo apt-get install -y --no-install-recommends desktop-file-utils xvfb xauth "$(realpath "$1")"
 for app in studio robot; do
+  test -s "/usr/share/icons/hicolor/scalable/apps/unisul-$app.svg"
+  grep -Fx "Icon=unisul-$app" "/usr/share/applications/unisul-$app.desktop"
+  grep -Fx "Terminal=false" "/usr/share/applications/unisul-$app.desktop"
   desktop-file-validate "/usr/share/applications/unisul-$app.desktop"
 done
 xvfb-run -a /usr/bin/unisul-rpa --preparar

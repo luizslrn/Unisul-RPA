@@ -45,9 +45,33 @@ def main():
         fcntl.flock(trava, fcntl.LOCK_EX)
         destino = preparar(pacote, base)
         # A segunda janela só usa a venv quando a primeira concluiu o pip.
-        subprocess.run(["bash", "iniciar.sh", "--preparar"], cwd=destino, check=True)
-    if "--preparar" in sys.argv[1:]:
-        return
+        comando = ["bash", "iniciar.sh", "--preparar"]
+        if "--preparar" in sys.argv[1:]:
+            subprocess.run(comando, cwd=destino, check=True)
+            return
+        log = base / "inicio.log"
+        with log.open("w") as saida:
+            processo = subprocess.Popen(
+                comando, cwd=destino, stdout=saida, stderr=saida
+            )
+            try:
+                codigo = processo.wait(timeout=0.8)
+            except subprocess.TimeoutExpired:
+                with subprocess.Popen(
+                    [
+                        "/usr/bin/zenity",
+                        "--progress",
+                        "--pulsate",
+                        "--auto-close",
+                        "--no-cancel",
+                        "--title=Unisul RPA",
+                        "--text=Preparando os componentes. A primeira abertura pode demorar alguns minutos.",
+                    ],
+                    stdin=subprocess.PIPE,
+                ):
+                    codigo = processo.wait()
+            if codigo:
+                raise RuntimeError(f"Consulte o diagnóstico em {log}.")
     os.chdir(destino)
     python = ".venv/bin/python"
     alvo = ["-m", "unisul.robot"] if "--robot" in sys.argv[1:] else ["unisul_rpa.py"]
@@ -63,4 +87,14 @@ if __name__ == "__main__":
         print(f"Não foi possível iniciar o Unisul RPA. {erro}", file=sys.stderr)
         if sys.stdin.isatty():
             input("Pressione Enter para fechar.")
+        elif "--preparar" not in sys.argv[1:] and os.geteuid() != 0:
+            subprocess.run(
+                [
+                    "/usr/bin/zenity",
+                    "--error",
+                    "--no-markup",
+                    "--title=Unisul RPA",
+                    f"--text=Não foi possível iniciar o programa. {erro}",
+                ]
+            )
         sys.exit(1)

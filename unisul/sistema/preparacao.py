@@ -78,6 +78,7 @@ def executar(*args):
     subprocess.run(
         [sys.executable, "-I", "-m", *args],
         check=True,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         env={**os.environ, "PLAYWRIGHT_SKIP_BROWSER_GC": "1"},
     )
 

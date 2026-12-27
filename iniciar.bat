@@ -58,7 +58,13 @@ if errorlevel 1 goto erro
 copy /y requirements.txt "%VENV%\instalado.txt" >nul
 
 :abrir
-if /i "%~1"=="--preparar" exit /b 0
+if /i "%~1"=="--preparar" (
+  if /i "%~2"=="--nativo" (
+    "%PY%" -I -B "instalador\windows\runtime.py"
+    if errorlevel 1 goto erro
+  )
+  exit /b 0
+)
 if /i "%~1"=="--robot" (
   "%PY%" -E -B -m unisul.robot
 ) else (
@@ -71,5 +77,6 @@ echo Instale o Python padrao de 64 bits, versao 3.10 a 3.15.
 echo Exemplo: winget install --id Python.Python.3.12 --exact
 :erro
 echo Confira a mensagem acima e o guia README.md.
+if /i "%~1"=="--preparar" exit /b 1
 pause
 exit /b 1

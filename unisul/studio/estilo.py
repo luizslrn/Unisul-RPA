@@ -35,6 +35,8 @@ PATHS = {
 
 
 def icone(nome, cor="#55565A", n=20):
+    if nome == "robot":
+        return QIcon(str(ICONES / "robot.svg"))
     if nome == "logo":
         return QIcon(str(LOGO))
     fill = cor if nome == "run" else "none"

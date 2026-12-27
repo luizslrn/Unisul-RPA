@@ -1,0 +1,45 @@
+#include "versao.h"
+#include <windows.h>
+#ifdef ROBOT
+#define NOME "Unisul Robot"
+#define EXE "Unisul.Robot.exe"
+1 ICON "robot.ico"
+#else
+#define NOME "Unisul Studio"
+#define EXE "Unisul.Studio.exe"
+1 ICON "unisul.ico"
+#endif
+
+1 VERSIONINFO
+FILEVERSION VERSAO
+PRODUCTVERSION VERSAO
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "Unisul RPA"
+            VALUE "FileDescription", NOME
+            VALUE "FileVersion", ROTULO
+            VALUE "OriginalFilename", EXE
+            VALUE "ProductName", "Unisul RPA"
+            VALUE "ProductVersion", ROTULO
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END
+
+101 DIALOGEX 0, 0, 248, 55
+STYLE DS_CENTER | DS_SETFONT | WS_CAPTION | WS_POPUP
+CAPTION NOME
+FONT 10, "Segoe UI"
+BEGIN
+    ICON 1, -1, 12, 16, 20, 20
+    LTEXT "Preparando os componentes...", -1, 44, 12, 194, 13
+    LTEXT "A primeira abertura pode demorar alguns minutos.", -1, 44, 27, 200, 24
+END

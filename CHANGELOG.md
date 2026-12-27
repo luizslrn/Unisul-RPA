@@ -40,6 +40,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 27/12/2026 | [Unisul RPA 0.24 prévia 4](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.4) | Menu Arquivo, modo Só fluxo e contraste do Robot | [Comparar com a prévia 3](https://github.com/luizslrn/Unisul-RPA/compare/v0.24-preview.3...v0.24-preview.4) |
 | 27/12/2026 | [Unisul RPA 0.24 prévia 5](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.5) | Setas laterais, pausa persistente e instalação experimental | [Comparar com a prévia 4](https://github.com/luizslrn/Unisul-RPA/compare/v0.24-preview.4...v0.24-preview.5) |
 | 27/12/2026 | [Unisul RPA 0.24 prévia 6](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.6) | Abertura do Robot e permissões no Windows | [Comparar com a prévia 5](https://github.com/luizslrn/Unisul-RPA/compare/v0.24-preview.5...v0.24-preview.6) |
+| 27/12/2026 | [Unisul RPA 0.24 prévia 7](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.7) | Executáveis gráficos e atalhos distintos | [Comparar com a prévia 6](https://github.com/luizslrn/Unisul-RPA/compare/v0.24-preview.6...v0.24-preview.7) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 
@@ -308,3 +309,9 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - A segunda abertura sinaliza a janela por um canal local da conta. O Robot deixou de gravar o arquivo exibir.
 - Falhas de acesso e de abertura da fila mostram uma mensagem. O tratamento diferencia bloqueio por outro processo de falta de permissão.
 - No Windows, novas pastas do Robot herdam as permissões do perfil. As preferências oferecem [reparo opcional para instalações existentes](docs/robot-024.md).
+
+## Unisul RPA 0.24 prévia 7 — Executáveis e atalhos
+
+- Windows x64 ganha processos gráficos próprios para Studio e Robot, ícones em dez tamanhos e atalhos sem janela de terminal. O botão Robot, a abertura no login e o reinício do Studio reconhecem os executáveis instalados.
+- O pacote Debian usa ícones distintos no menu de aplicativos e mostra o preparo demorado em uma janela.
+- O ZIP continua portátil. Use o [instalador](docs/instaladores.md) para substituir os atalhos antigos.

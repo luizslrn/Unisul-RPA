@@ -381,13 +381,12 @@ class Estudio:
         b.addWidget(linha(True))
 
         def abrir_robot():
-            import sys
             from PySide6.QtCore import QProcess
             from unisul.caminhos import RAIZ
+            from unisul.sistema.identidade import comando_robot
 
-            ok, _ = QProcess.startDetached(
-                sys.executable, ["-E", "-B", "-m", "unisul.robot"], str(RAIZ)
-            )
+            programa, *args = comando_robot()
+            ok, _ = QProcess.startDetached(programa, args, str(RAIZ))
             if not ok:
                 self.aviso("Não foi possível abrir o Unisul Robot.")
 

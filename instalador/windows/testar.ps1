@@ -12,9 +12,19 @@ if ((Test-Path $destino) -or (Test-Path $grupo)) { throw 'Use a clean test profi
 Invoke-TestSetup $setup "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=`"atalhos`" /DIR=`"$destino`""
 $wsh = New-Object -ComObject WScript.Shell
 foreach ($nome in 'Studio','Robot') {
-    $link = $wsh.CreateShortcut((Join-Path $grupo "Unisul $nome.lnk"))
-    if ($link.TargetPath -ne (Join-Path $destino 'iniciar.bat')) { throw "Shortcut $nome" }
-    if (($nome -eq 'Robot') -ne ($link.Arguments -eq '--robot')) { throw 'Shortcut arguments' }
+    $exe = Join-Path $destino "Unisul.$nome.exe"
+    foreach ($pasta in $grupo,([Environment]::GetFolderPath('DesktopDirectory'))) {
+        $link = $wsh.CreateShortcut((Join-Path $pasta "Unisul $nome.lnk"))
+        if ($link.TargetPath -ne $exe -or $link.Arguments) { throw "Shortcut $nome" }
+    }
+    if ((Get-Item $exe).VersionInfo.FileDescription -ne "Unisul $nome") { throw "Product $nome" }
+    $pe = [IO.File]::ReadAllBytes($exe)
+    $offset = [BitConverter]::ToInt32($pe,60)
+    if ([BitConverter]::ToUInt16($pe,$offset+92) -ne 2) { throw "Console $nome" }
+    Add-Type -AssemblyName System.Drawing
+    $ico = [System.Drawing.Icon]::ExtractAssociatedIcon($exe)
+    if (!$ico) { throw "Icon $nome" }
+    $ico.Dispose()
 }
 Push-Location $destino
 try {
@@ -25,6 +35,14 @@ try {
     if ($LASTEXITCODE) { throw 'venv' }
     cmd.exe /d /c 'iniciar.bat --preparar <nul'
     if ($LASTEXITCODE) { throw 'Environment setup' }
+    foreach ($nome in 'Studio','Robot') {
+        $exe = Join-Path $destino "Unisul.$nome.exe"
+        $proc = Start-Process -FilePath $exe -ArgumentList '--verificar' -PassThru -WorkingDirectory $env:RUNNER_TEMP
+        if (!$proc.WaitForExit(60000)) { throw "Timeout $nome" }
+        $log = Join-Path $env:LOCALAPPDATA "Unisul RPA\Logs\$nome-inicio.log"
+        Get-Content $log -Tail 18
+        if ($proc.ExitCode -ne 0 -or !(Select-String -Path $log -Pattern '^OK ')) { throw "Window $nome ($($proc.ExitCode))" }
+    }
     $env:QT_QPA_PLATFORM = 'offscreen'
     $env:PYTHONUTF8 = '1'
     $python = '.venv\Scripts\python.exe'
