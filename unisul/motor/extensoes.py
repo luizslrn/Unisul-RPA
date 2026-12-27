@@ -322,6 +322,26 @@ class Extensoes:
                 if v == expandir("caso2")
                 else "padrao"
             )
+        elif t == "invoke":
+            raise ValueError("Carregue o projeto antes de chamar a rotina.")
+        elif t == "subflow" and p.get("externo"):
+            from unisul.motor.projetos import vinculos
+            from copy import deepcopy
+            entradas, saidas = vinculos(p["entradas"]), vinculos(p["saidas"])
+            if set(saidas.values()) & locais.keys():
+                raise ValueError("Saída em uso no laço.")
+            originais, tipos = self.variaveis, self.tipos
+            try:
+                self.variaveis = {k: deepcopy(c[v]) for k, v in entradas.items()}
+                self.tipos = {}
+                yield from self.bloco(p["passos"], {}, {}, prefixo)
+                valores = {v: converter(self.variaveis[k], tipos.get(v, "Automático"))
+                           for k, v in saidas.items()}
+            except KeyError as exc:
+                raise ValueError("Variável não definida na chamada • " + str(exc)) from exc
+            finally:
+                self.variaveis, self.tipos = originais, tipos
+            originais.update(valores)
         elif t == "subflow":
             tipos = self.tipos.copy()
             anteriores = self.variaveis.copy()

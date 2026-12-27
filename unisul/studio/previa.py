@@ -26,6 +26,7 @@ from unisul.motor.logica import ROTULOS, iterar
 from unisul.sistema.inteligente import PERFIS, perfil_atual
 
 TITULOS = dict(
+    entradas="Entradas (interna=externa)", saidas="Saídas (interna=externa)", externo="Externo",
     tabela="Variável da tabela", coluna="Coluna", segunda="Segunda tabela",
     aba="Aba (vazio usa a ativa)", intervalo="Intervalo com cabeçalho",
     inicio="Célula inicial", cabecalho="Incluir cabeçalho", modelo_xlsx="Modelo XLSX (opcional)",
@@ -77,6 +78,7 @@ TITULOS = dict(
     prazo="Tempo de conferência (ms)",
 )
 AJUDA = dict(
+    invoke="Use um JSON relativo ao fluxo salvo. Exemplo de entradas separadas por vírgula  •  valor=total, id=codigo",
     declare="A expressão define o valor inicial. Use aspas para texto. Bloco restaura o valor anterior ao sair do ramo ou da iteração.",
     log="Registra no Histórico sem pausar. O nível Fatal também permite continuar o fluxo.",
     message="O resultado pode ser OK, Sim, Não, Cancelar ou Tempo esgotado. Use uma variável para decidir o próximo passo.",
@@ -108,6 +110,8 @@ class Previa:
             )
         base = l
         for k, esquema in campos(t).items():
+            if t == "subflow" and k in ("entradas", "saidas", "externo"):
+                continue
             if t == "element" and k == "nome":
                 from unisul.studio.repositorio import Identidade, gerenciar
 

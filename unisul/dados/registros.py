@@ -9,6 +9,23 @@ import re
 import sqlite3
 from PySide6.QtCore import QStandardPaths
 
+_SENSIVEL = re.compile(
+    r"""(?ix)
+    (?:senha|password|passwd|passphrase|secret|token|authorization|cookie|chave[_ -]?api|api[_ -]?key)
+    ["']?\s*[:=]\s* | \bbearer\s+ | https?://[^/\s@]+:[^/\s@]+@
+    """
+)
+
+
+def proteger(valor):
+    """Descarta o restante do evento, inclusive valores multilinha e aninhados."""
+    s = str(valor)
+    achado = _SENSIVEL.search(s)
+    if not achado:
+        return s
+    return s[:achado.start()] + "[protegido]"
+
+
 NIVEIS = ["Info", "Trace", "Warn", "Error", "Fatal"]
 COLUNAS = ("Horário", "Nível", "Passo", "Contexto", "Mensagem")
 MAX_EXECUCOES = 50
@@ -38,15 +55,16 @@ class Historico(list):
     def registrar(self, mensagem, nivel="Info", passo="", contexto=""):
         if nivel not in NIVEIS:
             raise ValueError("Nível de log inválido.")
-        texto = str(mensagem)
+        texto = proteger(mensagem)
         if len(texto) > 10000:
             texto = texto[:9980] + "… [truncado]"
         hora = datetime.now().astimezone().isoformat(timespec="milliseconds")
         self.eventos.append(
-            Evento(hora, nivel, str(passo), contexto.strip(" •"), texto)
+            Evento(hora, nivel, proteger(passo), proteger(contexto).strip(" •"), texto)
         )
 
     def append(self, texto, nivel="Info"):
+        texto = proteger(texto)
         super().append(texto)
         partes = re.match(r"^(.*?)Passo (\d+) • (.*)$", texto, re.S)
         if partes:
@@ -57,7 +75,7 @@ class Historico(list):
     def mensagem(self, texto, nivel, passo, contexto):
         self.registrar(texto, nivel, passo, contexto)
         super().append(
-            f"{contexto}Passo {passo} • {nivel} • {self.eventos[-1].mensagem}"
+            f"{proteger(contexto)}Passo {proteger(passo)} • {nivel} • {self.eventos[-1].mensagem}"
         )
 
 
@@ -104,11 +122,11 @@ class ArquivoLogs:
         with closing(self.abrir()) as db, db:
             chave = db.execute(
                 "INSERT INTO execucoes(inicio,fluxo,sucesso) VALUES (?,?,?)",
-                (historico.inicio, fluxo, int(sucesso)),
+                (historico.inicio, proteger(fluxo), int(sucesso)),
             ).lastrowid
             db.executemany(
                 "INSERT INTO eventos VALUES (?,?,?,?,?,?)",
-                ((chave, *e.campos()) for e in eventos),
+                ((chave, *map(proteger, e.campos())) for e in eventos),
             )
             db.execute(
                 "DELETE FROM execucoes WHERE id NOT IN (SELECT id FROM execucoes ORDER BY id DESC LIMIT ?)",
@@ -127,7 +145,7 @@ class ArquivoLogs:
     def ler(self, chave):
         with closing(self.abrir()) as db:
             return [
-                Evento(*row)
+                Evento(*map(proteger, row))
                 for row in db.execute(
                     "SELECT hora,nivel,passo,contexto,mensagem FROM eventos WHERE execucao=? ORDER BY rowid",
                     (chave,),
@@ -151,4 +169,4 @@ def exportar(destino, eventos):
     with Path(destino).open("w", encoding="utf-8-sig", newline="") as arq:
         w = csv.writer(arq, delimiter=";", quoting=csv.QUOTE_ALL)
         w.writerow(COLUNAS)
-        w.writerows([seguro(x) for x in e.campos()] for e in eventos)
+        w.writerows([seguro(proteger(x)) for x in e.campos()] for e in eventos)
