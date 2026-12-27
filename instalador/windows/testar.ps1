@@ -100,7 +100,7 @@ else:
     }
     & $python -E -B -c "from atualizar import RAIZ, sessao; sessao(RAIZ).unlock()"
     if ($LASTEXITCODE) { throw 'Access after restore' }
-    & $python -B -m unittest discover -s testes/unitarios
+    & $python -B -m unittest discover -s testes/unitarios -v
     if ($LASTEXITCODE) { throw 'Unit tests' }
     & $python -B -m unisul.robot executar exemplos/projeto029/Principal.json --confirmar --sem-log
     if ($LASTEXITCODE) { throw 'Project execution' }
