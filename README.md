@@ -44,3 +44,4 @@ Os ZIPs são anexos das releases. [Atualizar o Studio](https://github.com/luizsl
 | [Unisul RPA 0.24 prévia 7](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.7) | [Unisul-RPA-0.24-pre.7.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.24-preview.7/Unisul-RPA-0.24-pre.7.zip) |
 | [Unisul RPA 0.24 prévia 8](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.8) | [Unisul-RPA-0.24-pre.8.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.24-preview.8/Unisul-RPA-0.24-pre.8.zip) |
 | [Unisul RPA 0.24 prévia 9](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.9) | [Unisul-RPA-0.24-pre.9.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.24-preview.9/Unisul-RPA-0.24-pre.9.zip) |
+| [Unisul RPA 0.24 estável](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24) | [Unisul-RPA-0.24.zip](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.24/Unisul-RPA-0.24.zip) |
