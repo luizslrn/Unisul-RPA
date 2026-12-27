@@ -140,7 +140,8 @@ class TestesRevisao(unittest.TestCase):
         self.p["ArquivoXML"] = str(self.arq)
         docs = verificar_lote(self.lote, self.xml)
         self.assertEqual(list(docs), ["1", "3", "4", "5", "6"])
-        self.assertEqual(docs["1"].caminho, self.arq)
+        # No Windows, TEMP pode usar um alias curto (8.3) para o mesmo diretório.
+        self.assertTrue(docs["1"].caminho.samefile(self.arq))
         self.arq.write_bytes(b"<invalido/>")
         with self.assertRaisesRegex(ValueError, "mudou"):
             verificar_atual(docs["1"])
