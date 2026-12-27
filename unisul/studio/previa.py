@@ -26,6 +26,7 @@ from unisul.motor.logica import ROTULOS, iterar
 from unisul.sistema.inteligente import PERFIS, perfil_atual
 
 TITULOS = dict(
+    escopo="Escopo",
     nivel="Nível",
     privado="Ocultar conteúdo no histórico",
     frente="Manter em primeiro plano",
@@ -71,6 +72,7 @@ TITULOS = dict(
     prazo="Tempo de conferência (ms)",
 )
 AJUDA = dict(
+    declare="A expressão define o valor inicial. Use aspas para texto. Bloco restaura o valor anterior ao sair do ramo ou da iteração.",
     log="Registra no Histórico sem pausar. O nível Fatal também permite continuar o fluxo.",
     message="O resultado pode ser OK, Sim, Não, Cancelar ou Tempo esgotado. Use uma variável para decidir o próximo passo.",
     input="Em Escolha, use duas ou três opções para botões e quatro ou mais para uma lista. Em Senha, a resposta fica oculta nos registros e no depurador.",
@@ -138,6 +140,8 @@ class Previa:
             if k == "seletor" and p["origem"] not in ("CSS", "XPath"):
                 continue
             nome = {
+                ("declare", "nome"): "Nome da variável",
+                ("declare", "formula"): "Valor inicial (expressão)",
                 ("message", "nome"): "Salvar botão em (opcional)",
                 ("message", "titulo"): "Título da janela",
                 ("input", "titulo"): "Título da janela",
@@ -241,6 +245,13 @@ class Previa:
                 )
                 comp.setCaseSensitivity(Qt.CaseInsensitive)
                 w.setCompleter(comp)
+                from unisul.studio.variaveis import validar_formula
+                diagnostico = label("", "hint", True)
+                l.addWidget(diagnostico)
+                def diagnosticar(texto, aviso=diagnostico, conhecidos=set(nomes) | set(valores)):
+                    aviso.setText(validar_formula(texto, conhecidos))
+                w.textChanged.connect(diagnosticar)
+                diagnosticar(w.text())
 
                 def prever():
                     try:
@@ -462,6 +473,8 @@ class Previa:
             "Gerenciar elementos • Ctrl+Shift+E",
         )
         l.addWidget(self.gerenciador)
+        from unisul.studio.variaveis import mostrar_variaveis
+        l.addWidget(botao("Variáveis e escopos", None, lambda: mostrar_variaveis(self), "flat"))
         l.addWidget(self.projeto, 1)
         self.projeto.setIndentation(13)
         self.paginas.addWidget(painel)

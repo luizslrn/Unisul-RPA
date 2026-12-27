@@ -286,8 +286,12 @@ class Extensoes:
         if p.get("nome") in locais:
             raise ValueError("Nome em uso no laço.")
         resultado = None
-        if t == "expression":
+        if t in ("declare", "expression"):
             resultado = avaliar(p["formula"], c, p["formato"])
+            if t == "declare":
+                self.tipos[p["nome"]] = p["formato"]
+            elif p["nome"] in self.tipos:
+                resultado = converter(resultado, self.tipos[p["nome"]])
         elif t in ("while", "do_until"):
 
             def fim():
@@ -318,12 +322,14 @@ class Extensoes:
                 else "padrao"
             )
         elif t == "subflow":
+            tipos = self.tipos.copy()
             anteriores = self.variaveis.copy()
             try:
                 yield from rodar("passos")
             finally:
                 if p["isolado"]:
                     self.variaveis = anteriores
+                    self.tipos = tipos
         elif t == "browser":
             if self.web:
                 raise ValueError("Use um navegador por vez.")

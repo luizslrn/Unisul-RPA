@@ -77,6 +77,11 @@ def converter(v, tipo):
 
 
 FUNCOES = {
+    "Contem": lambda valor, parte: str(parte) in str(valor),
+    "ComecaCom": lambda valor, inicio: str(valor).startswith(str(inicio)),
+    "TerminaCom": lambda valor, fim: str(valor).endswith(str(fim)),
+    "Separar": lambda valor, sep: str(valor).split(str(sep)),
+    "Quantidade": len,
     "Hoje": date.today,
     "Data": data,
     "Numero": numero,
@@ -111,6 +116,29 @@ OPS = {
 
 def limitado():
     raise ValueError("Expressão ou resultado grande demais.")
+
+
+def analisar(texto):
+    """Rejeitar nós não autorizados mesmo em trechos que o curto-circuito pularia."""
+    if len(texto) > 4096:
+        limitado()
+    try:
+        raiz = ast.parse(texto, mode="eval")
+    except (SyntaxError, RecursionError) as exc:
+        raise ValueError("Confira a sintaxe da expressão.") from exc
+    permitidos = (ast.Expression, ast.Name, ast.Load, ast.Constant, ast.UnaryOp,
+                  ast.USub, ast.Not, ast.BoolOp, ast.And, ast.Or, ast.Compare,
+                  ast.BinOp, ast.Call, *OPS)
+    for i, no in enumerate(ast.walk(raiz)):
+        if i >= 100:
+            limitado()
+        if not isinstance(no, permitidos) or (
+            isinstance(no, ast.Call) and (
+                not isinstance(no.func, ast.Name) or no.func.id not in FUNCOES or no.keywords
+            )
+        ) or (isinstance(no, ast.Compare) and len(no.ops) != 1):
+            raise ValueError("Use apenas funções e operadores do Studio.")
+    return raiz
 
 
 def avaliar(fonte, contexto, tipo="Automático"):
@@ -151,6 +179,14 @@ def avaliar(fonte, contexto, tipo="Automático"):
             and not n.keywords
         ):
             return FUNCOES[n.func.id](*(calcular(x) for x in n.args))
+        if isinstance(n, ast.BoolOp):
+            for parte in n.values:
+                condicao = converter(calcular(parte), "Booleano")
+                if condicao == isinstance(n.op, ast.Or):
+                    return condicao
+            return condicao
+        if isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.Not):
+            return not converter(calcular(n.operand), "Booleano")
         if isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.USub):
             return -numero(calcular(n.operand))
         if isinstance(n, ast.Compare) and len(n.ops) == 1 and type(n.ops[0]) in OPS:
@@ -167,9 +203,7 @@ def avaliar(fonte, contexto, tipo="Automático"):
         raise ValueError("Use apenas funções e operadores do Studio.")
 
     try:
-        raiz = ast.parse(texto, mode="eval")
-        if sum(1 for _ in ast.walk(raiz)) > 100:
-            limitado()
+        raiz = analisar(texto)
         with localcontext() as ctx:
             ctx.prec = 38
             return converter(calcular(raiz.body), tipo)
@@ -193,7 +227,7 @@ def dependencias(fonte):
         return "_campo"
 
     try:
-        raiz = ast.parse(re.sub(r"{{([^{}]+)}}", token, fonte.strip()), mode="eval")
+        raiz = analisar(re.sub(r"{{([^{}]+)}}", token, fonte.strip()))
     except (SyntaxError, RecursionError) as exc:
         raise ValueError("Confira a sintaxe da expressão.") from exc
     for no in ast.walk(raiz):

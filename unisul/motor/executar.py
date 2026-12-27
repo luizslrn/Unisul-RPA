@@ -124,6 +124,7 @@ class Execucao(QObject, Rolagem, Tratamento, Extensoes):
                         expandir(p, row)
         self.numeros = {id(p): i for i, p in enumerate(planos, 1)}
         self.registros = 0
+        self.tipos = {}
         self.variaveis = {}
         self.abertos = set()
         self.janelas = None
@@ -370,6 +371,7 @@ class Execucao(QObject, Rolagem, Tratamento, Extensoes):
                 return
         for i, row in enumerate(self.dados[:1] if self.explicito else self.dados, 1):
             self.variaveis = {}
+            self.tipos = {}
             prefixo = "" if self.explicito else f"Registro {i} • "
             yield from self.bloco(
                 self.passos, {} if self.explicito else row, {}, prefixo
@@ -385,6 +387,21 @@ class Execucao(QObject, Rolagem, Tratamento, Extensoes):
         return future.result()
 
     def bloco(self, passos, row, locais, prefixo, *, ja_pausou=False):
+        # Os blocos lógicos preservam os valores externos, inclusive em erro ou break.
+        nomes = {p["nome"] for p in sem_grupos(passos)
+                 if p["tipo"] == "declare" and p["escopo"] == "Bloco"}
+        fora = {k: self.variaveis[k] for k in nomes if k in self.variaveis}
+        tipos = {k: self.tipos[k] for k in nomes if k in self.tipos}
+        try:
+            yield from self.sequencia(passos, row, locais, prefixo, ja_pausou)
+        finally:
+            for nome in nomes:
+                self.variaveis.pop(nome, None)
+                self.tipos.pop(nome, None)
+            self.variaveis.update(fora)
+            self.tipos.update(tipos)
+
+    def sequencia(self, passos, row, locais, prefixo, ja_pausou):
         for p in sem_grupos(passos):
             n = self.numeros[id(p)]
             try:
@@ -590,6 +607,9 @@ class Execucao(QObject, Rolagem, Tratamento, Extensoes):
                 )
             if p["nome"] in locais:
                 raise ValueError("O nome já está em uso pelo laço atual.")
+            if t == "set" and p["nome"] in self.tipos:
+                from unisul.motor.expressoes import converter
+                valor = converter(valor, self.tipos[p["nome"]])
             self.variaveis[p["nome"]] = valor
             self.historico.append(
                 self.pos + " • " + p["nome"] + (" = " + valor if t != "set" else "")

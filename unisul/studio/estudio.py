@@ -47,7 +47,7 @@ GRUPOS = (
         ),
     ),
     ("Blocos", ("scope", "browser", "subflow", "while", "do_until", "switch")),
-    ("Dados e interação", ("expression", "log", "input", "message", "http")),
+    ("Dados e interação", ("declare", "expression", "log", "input", "message", "http")),
     (
         "Arquivos",
         (

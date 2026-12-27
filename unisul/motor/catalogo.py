@@ -34,6 +34,8 @@ ACOES = {
         "Usar navegador",
         dict(url="", motor=["Chromium", "Firefox"], limite=15000),
     ),
+    "declare": ("Declarar variável", dict(nome="valor", formato=TIPOS,
+        formula="0", escopo=["Fluxo", "Bloco"])),
     "expression": (
         "Calcular expressão",
         dict(nome="resultado", formula="", formato=TIPOS),
@@ -172,6 +174,10 @@ def validar_campos(p, completo, erro):
             erro("Indique a área ou o seletor do elemento.")
     if not completo:
         return
+    if "formula" in p:
+        from unisul.motor.expressoes import dependencias
+
+        dependencias(p["formula"])
     if t == "input":
         if p.get("entrada") == "Escolha":
             itens = p.get("opcoes", "")
