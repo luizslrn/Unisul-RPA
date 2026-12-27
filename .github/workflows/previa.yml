@@ -1,0 +1,33 @@
+name: Validação funcional do Studio e do Robot
+on:
+  push:
+    branches: [distribuicao/testes-029]
+permissions:
+  contents: read
+jobs:
+  unidade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Instalar e testar em perfil isolado
+        env:
+          QT_QPA_PLATFORM: offscreen
+          XDG_DATA_HOME: ${{ runner.temp }}/dados
+          XDG_CONFIG_HOME: ${{ runner.temp }}/config
+        run: |
+          set -eu
+          git checkout --detach 84993b015bbd9fd1282e92ad2a572989f6d8ceff
+          python3 -m venv .venv
+          source .venv/bin/activate
+          pip install -q -r requirements.txt -r instalador/web-pdf.txt
+          python -m unittest discover -s testes/unitarios
+          python -m testes.graficos.teste_arquivo
+          python -m testes.graficos.teste_robot
+          if test -f testes/graficos/teste_029.py; then
+            python -m playwright install chromium
+            python -m testes.graficos.teste_029
+          fi
