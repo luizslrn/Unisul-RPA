@@ -1503,6 +1503,7 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
                     self.form.close()
                     self.form = None
                 if fluxo:
+                    self.trava_execucao.unlock()
                     self.controles.liberar()
                     self.estado.setText("Falha ao iniciar")
                 self.voltar()
@@ -1726,9 +1727,17 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
             self.job.fim.connect(self.terminar)
             self.job.iniciar(0.45 if self.form else 3)
 
+        from unisul.robot.local import bloquear
+
+        try:
+            self.trava_execucao = bloquear("executor")
+        except OSError as exc:
+            self.aviso(exc)
+            return
         self.preparar(iniciar, origem, fluxo=True)
 
     def terminar(self, ok, msg):
+        self.trava_execucao.unlock()
         self.controles.liberar()
         if getattr(self, "painel_debug", None):
             self.painel_debug.hide()

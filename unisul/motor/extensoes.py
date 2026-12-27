@@ -328,6 +328,7 @@ class Extensoes:
             if self.web:
                 raise ValueError("Use um navegador por vez.")
             self.web = Navegador()
+            self.web.sem_tela = getattr(self, "sem_tela", False)
             try:
                 yield from executar_async(
                     self.pool, self.web.abrir, p["motor"], expandir("url"), p["limite"]

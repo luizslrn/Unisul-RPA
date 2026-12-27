@@ -13,7 +13,9 @@ class Navegador:
         try:
             from playwright.sync_api import sync_playwright
         except ImportError:
-            raise ValueError("Playwright indisponível. Reabra o Studio pelo iniciador para concluir a instalação.")
+            raise ValueError(
+                "Playwright indisponível. Reabra o Studio pelo iniciador para concluir a instalação."
+            )
         u = urlsplit(url)
         if (
             not u.hostname
@@ -28,7 +30,11 @@ class Navegador:
             raise ValueError("Use HTTPS ou um servidor de teste local.")
         self.api = sync_playwright().start()
         engine = getattr(self.api, motor.lower())
-        self.browser = engine.launch(headless=False, timeout=limite)
+        oculto = getattr(self, "sem_tela", False)
+        opcoes = (
+            {"channel": "chromium"} if oculto and motor.lower() == "chromium" else {}
+        )
+        self.browser = engine.launch(headless=oculto, timeout=limite, **opcoes)
         self.page = self.browser.new_page(accept_downloads=False)
         self.page.set_default_timeout(limite)
         self.page.goto(url, wait_until="domcontentloaded")

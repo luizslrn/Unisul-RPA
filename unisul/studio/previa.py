@@ -21,7 +21,7 @@ from unisul.studio.edicao import editar, aplicar_preferencias, posicoes
 from unisul.motor.catalogo import BLOCOS, campos, padrao
 from unisul.motor.contrato import desserializar
 from unisul.motor.expressoes import FUNCOES, avaliar
-from unisul.motor.fluxo import validar
+from unisul.motor.fluxo import validar, ativos
 from unisul.motor.logica import ROTULOS, iterar, RAMOS
 from unisul.sistema.inteligente import PERFIS, perfil_atual
 
@@ -85,22 +85,6 @@ AJUDA = dict(
     subflow="Os passos ficam incorporados a este fluxo.",
     expression="Use Numero(Valor01) + Numero(Valor02), Hoje() ou Concatenar(a, b).",
 )
-
-
-def ativos(passos):
-    def filtrar(bloco):
-        for p in bloco:
-            if getattr(p, "desativado", False):
-                continue
-            for k in RAMOS.get(p["tipo"], ()):
-                p[k] = list(filtrar(p[k]))
-            yield p
-
-    if any(p["tipo"] == "nfe" for p in iterar(passos)) and any(
-        getattr(p, "desativado", False) for p in iterar(passos)
-    ):
-        raise ValueError("Reative todas as ações antes de executar um lote de NF-e.")
-    return list(filtrar(deepcopy(passos)))
 
 
 class Previa:

@@ -348,3 +348,21 @@ def expandir(p, row):
     if p["tipo"] in ("ocr", "until", "exists", "window") and not texto.strip():
         raise ValueError("O alvo está vazio.")
     return texto
+
+
+def ativos(passos):
+    from copy import deepcopy
+
+    def filtrar(bloco):
+        for p in bloco:
+            if getattr(p, "desativado", False):
+                continue
+            for k in RAMOS.get(p["tipo"], ()):
+                p[k] = list(filtrar(p[k]))
+            yield p
+
+    if any(p["tipo"] == "nfe" for p in iterar(passos)) and any(
+        getattr(p, "desativado", False) for p in iterar(passos)
+    ):
+        raise ValueError("Reative todas as ações antes de executar um lote de NF-e.")
+    return list(filtrar(deepcopy(passos)))

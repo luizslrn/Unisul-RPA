@@ -53,7 +53,15 @@ class Execucao(QObject, Rolagem, Tratamento, Extensoes):
     pausa = Signal(int, str, object)
 
     def __init__(
-        self, passos, dados, protecao=None, lote=None, tabela=None, pasta=None
+        self,
+        passos,
+        dados,
+        protecao=None,
+        lote=None,
+        tabela=None,
+        pasta=None,
+        *,
+        sem_tela=False,
     ):
         super().__init__()
         passos = validar(passos)
@@ -121,7 +129,9 @@ class Execucao(QObject, Rolagem, Tratamento, Extensoes):
         self.janelas = None
         self.foco = None
         self.passos, self.dados, self.protecao = passos, dados, protecao
-        self.entrada = Entrada()
+        self.sem_tela = sem_tela
+        self.entrada = None if sem_tela else Entrada()
+        self.interrompida = False
         self.pool = ThreadPoolExecutor(max_workers=1)
         self.timer = QTimer(self)
         self.timer.setInterval(30)
@@ -180,7 +190,8 @@ class Execucao(QObject, Rolagem, Tratamento, Extensoes):
         try:
             if self.cancelado:
                 self.finalizar(False, self.motivo_parada)
-            elif self.entrada.parar():
+            elif self.entrada is not None and self.entrada.parar():
+                self.interrompida = True
                 self.finalizar(False, "Interrompido com Esc.")
             elif not self.pausado and monotonic() >= self.quando:
                 intervalo = next(self.fluxo)
@@ -218,10 +229,11 @@ class Execucao(QObject, Rolagem, Tratamento, Extensoes):
             msg += f"\nConfira o ID {self.lote.atual['ID']} no ERP e abra Para cada NF-e → Revisar interrupção. Veja {self.lote.aviso.name}."
         self.fluxo.close()
         self.pool.shutdown(wait=False)
-        self.entrada.fechar()
-        clip = QApplication.clipboard()
-        if self.colado is not None and clip.text() == self.colado:
-            clip.setText(self.anterior)
+        if self.entrada is not None:
+            self.entrada.fechar()
+            clip = QApplication.clipboard()
+            if self.colado is not None and clip.text() == self.colado:
+                clip.setText(self.anterior)
         for v in self.variaveis.values():
             if isinstance(v, Senha):
                 v.apagar()
