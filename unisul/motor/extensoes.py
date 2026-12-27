@@ -79,6 +79,17 @@ class Extensoes:
             if acao == "ponto":
                 return pos
             if acao == "smart":
+                if metodo not in ("Estrito", "Aproximado"):
+                    yield 0.12
+                    self.verificar()
+                    nova, recorte, janela = preparar_alvo(p)
+                    segunda = yield from executar_async(
+                        self.pool, localizar, p, nova, recorte, janela
+                    )
+                    if segunda != resultado or recorte != area:
+                        raise ValueError("O alvo visual mudou antes do clique. Aguarde a tela estabilizar.")
+                    self.verificar((pos.x(), pos.y()))
+                    verificar_alvo(nova, recorte, janela, pos)
                 self.entrada.clicar(pos.x(), pos.y(), valor)
                 return
             if acao == "hover":
@@ -322,6 +333,26 @@ class Extensoes:
                 if v == expandir("caso2")
                 else "padrao"
             )
+        elif t == "invoke":
+            raise ValueError("Carregue o projeto antes de chamar a rotina.")
+        elif t == "subflow" and p.get("externo"):
+            from unisul.motor.projetos import vinculos
+            from copy import deepcopy
+            entradas, saidas = vinculos(p["entradas"]), vinculos(p["saidas"])
+            if set(saidas.values()) & locais.keys():
+                raise ValueError("Saída em uso no laço.")
+            originais, tipos = self.variaveis, self.tipos
+            try:
+                self.variaveis = {k: deepcopy(c[v]) for k, v in entradas.items()}
+                self.tipos = {}
+                yield from self.bloco(p["passos"], {}, {}, prefixo)
+                valores = {v: converter(self.variaveis[k], tipos.get(v, "Automático"))
+                           for k, v in saidas.items()}
+            except KeyError as exc:
+                raise ValueError("Variável não definida na chamada • " + str(exc)) from exc
+            finally:
+                self.variaveis, self.tipos = originais, tipos
+            originais.update(valores)
         elif t == "subflow":
             tipos = self.tipos.copy()
             anteriores = self.variaveis.copy()
@@ -378,6 +409,14 @@ class Extensoes:
             finally:
                 self.em_janela = False
                 self.foco = anterior
+        elif t.startswith("web_"):
+            if not self.web:
+                raise ValueError("Abra o navegador antes desta ação.")
+            alvo = self.alvo(p["ref"], c) if p.get("ref") else None
+            args = {k: expandir(k) for k in ("texto", "caminho") if k in p}
+            yield from executar_async(
+                self.pool, self.web.acao_web, {**p, **args}, alvo, self.pasta
+            )
         elif t in TABELAS:
             args = {k: expandir(k) for k in ("criterio", "linha_json", "coluna") if k in p}
             resultado = yield from executar_async(
@@ -456,4 +495,6 @@ class Extensoes:
                     else "",
                 )
         if "nome" in p:
+            if t not in ("declare", "expression") and p["nome"] in self.tipos:
+                resultado = converter(resultado, self.tipos[p["nome"]])
             self.variaveis[p["nome"]] = resultado

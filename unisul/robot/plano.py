@@ -91,7 +91,7 @@ class Plano:
             avisos.append("Modo de teste. As gravações de células serão simuladas.")
         elif "write_cell" in self.tipos:
             avisos.append("Pode gravar alterações na planilha.")
-        if self.tipos & {"move_file", "rename_file", "copy_file"}:
+        if self.tipos & {"move_file", "rename_file", "copy_file", "write_range", "new_book", "web_download"}:
             avisos.append("Pode alterar arquivos na pasta de trabalho.")
         if any(p.get("capturar") for p in iterar(self.passos)):
             avisos.append("Pode salvar capturas locais da tela em caso de erro.")
@@ -122,8 +122,6 @@ def carregar(arquivo, planilha=None, pasta=None, assinatura=None):
     caminho = Path(arquivo).resolve(strict=True)
     raw = caminho.read_bytes()
     resumo = sha256(raw).hexdigest()
-    if assinatura and resumo != assinatura:
-        raise ValueError("O fluxo mudou. Revise o JSON e salve o cadastro novamente.")
     d = json.loads(raw.decode("utf-8-sig"))
     if (
         not isinstance(d, dict)
@@ -135,7 +133,11 @@ def carregar(arquivo, planilha=None, pasta=None, assinatura=None):
     passos = desserializar(d["passos"], caminho.parent)
     validar(passos, False)
     aplicar_preferencias(passos, d.get("editor"))
-    passos = validar(ativos(passos))
+    from unisul.motor.projetos import projeto
+    passos, resumo = projeto(ativos(passos), caminho, resumo)
+    if assinatura and resumo != assinatura:
+        raise ValueError("O fluxo mudou. Revise o JSON e salve o cadastro novamente.")
+    passos = validar(passos)
     tipos = {p["tipo"] for p in iterar(passos)}
     tela = usa_tela(passos)
     if d["teste"] and (tela or tipos & {"http", "browser", *ARQUIVOS}):

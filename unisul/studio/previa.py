@@ -26,6 +26,8 @@ from unisul.motor.logica import ROTULOS, iterar
 from unisul.sistema.inteligente import PERFIS, perfil_atual
 
 TITULOS = dict(
+    buscar_aba="Localizar aba por", estado_web="Esperar até",
+    entradas="Entradas (interna=externa)", saidas="Saídas (interna=externa)", externo="Externo",
     tabela="Variável da tabela", coluna="Coluna", segunda="Segunda tabela",
     aba="Aba (vazio usa a ativa)", intervalo="Intervalo com cabeçalho",
     inicio="Célula inicial", cabecalho="Incluir cabeçalho", modelo_xlsx="Modelo XLSX (opcional)",
@@ -77,6 +79,12 @@ TITULOS = dict(
     prazo="Tempo de conferência (ms)",
 )
 AJUDA = dict(
+    web_tab="Aguarda uma única aba com o trecho indicado, inclusive novas janelas da sessão.",
+    web_back="Volta à aba inicial e, se marcado, fecha a aba de origem.",
+    web_upload="Selecione um campo de arquivo do site. O envio usa um arquivo da pasta de trabalho.",
+    web_download="Clica uma vez e salva um novo arquivo. O destino não pode existir.",
+    web_ready="Confere o estado do seletor. A estabilidade exige duas leituras do mesmo retângulo.",
+    invoke="Use um JSON relativo ao fluxo salvo. Exemplo de entradas separadas por vírgula  •  valor=total, id=codigo",
     declare="A expressão define o valor inicial. Use aspas para texto. Bloco restaura o valor anterior ao sair do ramo ou da iteração.",
     log="Registra no Histórico sem pausar. O nível Fatal também permite continuar o fluxo.",
     message="O resultado pode ser OK, Sim, Não, Cancelar ou Tempo esgotado. Use uma variável para decidir o próximo passo.",
@@ -108,6 +116,8 @@ class Previa:
             )
         base = l
         for k, esquema in campos(t).items():
+            if t == "subflow" and k in ("entradas", "saidas", "externo"):
+                continue
             if t == "element" and k == "nome":
                 from unisul.studio.repositorio import Identidade, gerenciar
 
@@ -226,7 +236,24 @@ class Previa:
                         "Elementos e seletores", None, lambda: gerenciar(self), "flat"
                     )
                 )
-            if t == "scope" and k == "caminho":
+            if t == "invoke" and k == "caminho":
+                def escolher_rotina(_, campo=w):
+                    if not self.caminho_fluxo:
+                        self.aviso("Salve primeiro o fluxo principal.")
+                        return
+                    principal = Path(self.caminho_fluxo).resolve()
+                    caminho, _ = QFileDialog.getOpenFileName(
+                        self, "Escolher rotina", str(principal.parent), "Fluxos (*.json)"
+                    )
+                    if caminho:
+                        rotina = Path(caminho).resolve()
+                        if rotina == principal or not rotina.is_relative_to(principal.parent):
+                            self.aviso("Escolha outro JSON dentro da pasta do projeto.")
+                            return
+                        campo.setText(rotina.relative_to(principal.parent).as_posix())
+
+                l.addWidget(botao("Escolher rotina", None, escolher_rotina))
+            elif t == "scope" and k == "caminho":
 
                 def procurar(_, campo=w):
                     caminho, _ = QFileDialog.getOpenFileName(self, "Escolher programa")
@@ -238,6 +265,7 @@ class Previa:
                 "texto",
                 "opcoes",
                 "esperado",
+                "criterio", "aba", "intervalo", "inicio", "modelo_xlsx",
                 "formula",
                 "destino",
                 "caminho",

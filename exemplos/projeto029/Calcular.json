@@ -1,0 +1,15 @@
+{
+  "versao": 2,
+  "nome": "Calcular",
+  "passos": [
+    {
+      "tipo": "expression",
+      "nome": "dobro",
+      "formula": "{{base}} * 2",
+      "formato": "Inteiro"
+    }
+  ],
+  "todos": false,
+  "teste": false,
+  "planilha": null
+}

@@ -9,6 +9,11 @@ COMPARACOES = ["Igual a", "Diferente de", "Contém", "Não contém", "Começa co
                "Termina com", "Maior que", "Menor que", "Maior ou igual",
                "Menor ou igual", "Está vazio", "Não está vazio"]
 ACOES = {
+    "web_tab": ("Selecionar aba ou pop-up", dict(buscar_aba=["Título", "URL"], texto="Relatório", limite=10000)),
+    "web_back": ("Voltar à aba inicial", dict(fechar=False)),
+    "web_upload": ("Enviar arquivo", dict(ref="arquivo", caminho="entrada.pdf", limite=10000)),
+    "web_download": ("Baixar arquivo", dict(ref="baixar", caminho="saida.pdf", limite=30000)),
+    "web_ready": ("Aguardar alvo web", dict(ref="campo", estado_web=["Visível e estável", "Habilitado", "Oculto ou ausente"], limite=10000)),
     "read_range": ("Ler intervalo", dict(caminho="dados.xlsx", aba="", intervalo="A1:D11", nome="tabela")),
     "write_range": ("Escrever intervalo", dict(tabela="tabela", caminho="saida.xlsx", modelo_xlsx="", aba="", inicio="A1", cabecalho=True)),
     "new_book": ("Criar planilha", dict(caminho="novo.xlsx", aba="")),
@@ -57,6 +62,7 @@ ACOES = {
     "while": ("Enquanto", dict(formula="", maximo=100)),
     "do_until": ("Repetir até", dict(formula="", maximo=100)),
     "switch": ("Escolher caso", dict(texto="", caso1="sim", caso2="não")),
+    "invoke": ("Chamar fluxo", dict(caminho="Rotina.json", entradas="", saidas="")),
     "subflow": ("Subfluxo", dict(titulo="Rotina", isolado=False)),
     "log": ("Registrar mensagem", dict(nivel=NIVEIS, texto="", privado=False)),
     "message": ("Exibir mensagem", dict(texto="")),
@@ -73,6 +79,7 @@ ACOES = {
 BLOCOS = {k: ("passos",) for k in ("scope", "browser", "subflow", "while", "do_until")}
 BLOCOS["switch"] = ("primeiro", "segundo", "padrao")
 OPCIONAIS = {
+    "subflow": dict(entradas="", saidas="", externo=False),
     "message": dict(
         titulo="Unisul RPA",
         botoes=["OK / Cancelar", "OK", "Sim / Não", "Sim / Não / Cancelar"],
@@ -152,7 +159,7 @@ def validar_campos(p, completo, erro):
             completo
             and t in ACOES
             and k not in OPCIONAIS.get(t, {})
-            and k not in ("sufixo", "seletor", "aba", "modelo_xlsx", "criterio")
+            and k not in ("sufixo", "seletor", "aba", "modelo_xlsx", "criterio", "entradas", "saidas")
             and not (k == "coluna" and t in ("unique_rows", "merge_rows"))
             and isinstance(x, str)
             and not x.strip()
@@ -189,6 +196,12 @@ def validar_campos(p, completo, erro):
             erro("Indique a área ou o seletor do elemento.")
     if not completo:
         return
+    if t == "invoke":
+        from unisul.motor.projetos import vinculos
+        vinculos(p["entradas"])
+        vinculos(p["saidas"])
+        if "{{" in p["caminho"] or not p["caminho"].lower().endswith(".json"):
+            erro("Escolha um caminho fixo de rotina JSON.")
     if "formula" in p:
         from unisul.motor.expressoes import dependencias
 
@@ -242,6 +255,8 @@ def validar_contexto(passos, elementos, ambiente=None, indice=None):
     for p in passos:
         numero = next(indice)
         tipo = p["tipo"]
+        if tipo.startswith("web_") and ambiente != "browser":
+            raise ErroContexto(numero, tipo, "Coloque a ação dentro de Usar navegador.")
         if ambiente and tipo in ("scope", "browser", "window", "app"):
             raise ValueError(
                 "Não troque de janela ou navegador dentro de outro bloco de aplicativo."

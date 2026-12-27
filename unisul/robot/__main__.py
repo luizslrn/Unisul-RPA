@@ -17,9 +17,10 @@ from unisul.robot.plano import carregar
 
 
 def emitir(evento, mensagem, **extra):
+    from unisul.dados.registros import proteger
     print(
         json.dumps(
-            dict(evento=evento, mensagem=str(mensagem), **extra), ensure_ascii=True
+            dict(evento=evento, mensagem=proteger(mensagem), **extra), ensure_ascii=True
         ),
         flush=True,
     )
