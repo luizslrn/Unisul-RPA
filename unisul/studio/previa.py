@@ -236,7 +236,24 @@ class Previa:
                         "Elementos e seletores", None, lambda: gerenciar(self), "flat"
                     )
                 )
-            if t == "scope" and k == "caminho":
+            if t == "invoke" and k == "caminho":
+                def escolher_rotina(_, campo=w):
+                    if not self.caminho_fluxo:
+                        self.aviso("Salve primeiro o fluxo principal.")
+                        return
+                    principal = Path(self.caminho_fluxo).resolve()
+                    caminho, _ = QFileDialog.getOpenFileName(
+                        self, "Escolher rotina", str(principal.parent), "Fluxos (*.json)"
+                    )
+                    if caminho:
+                        rotina = Path(caminho).resolve()
+                        if rotina == principal or not rotina.is_relative_to(principal.parent):
+                            self.aviso("Escolha outro JSON dentro da pasta do projeto.")
+                            return
+                        campo.setText(rotina.relative_to(principal.parent).as_posix())
+
+                l.addWidget(botao("Escolher rotina", None, escolher_rotina))
+            elif t == "scope" and k == "caminho":
 
                 def procurar(_, campo=w):
                     caminho, _ = QFileDialog.getOpenFileName(self, "Escolher programa")
@@ -248,6 +265,7 @@ class Previa:
                 "texto",
                 "opcoes",
                 "esperado",
+                "criterio", "aba", "intervalo", "inicio", "modelo_xlsx",
                 "formula",
                 "destino",
                 "caminho",

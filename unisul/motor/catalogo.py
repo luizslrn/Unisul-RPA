@@ -196,6 +196,12 @@ def validar_campos(p, completo, erro):
             erro("Indique a área ou o seletor do elemento.")
     if not completo:
         return
+    if t == "invoke":
+        from unisul.motor.projetos import vinculos
+        vinculos(p["entradas"])
+        vinculos(p["saidas"])
+        if "{{" in p["caminho"] or not p["caminho"].lower().endswith(".json"):
+            erro("Escolha um caminho fixo de rotina JSON.")
     if "formula" in p:
         from unisul.motor.expressoes import dependencias
 

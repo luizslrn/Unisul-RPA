@@ -57,8 +57,8 @@ def projeto(passos, arquivo, resumo=""):
             d = json.loads(raw.decode("utf-8-sig"))
             if (not isinstance(d, dict) or d.get("versao") not in (1, 2, 3)
                     or not isinstance(d.get("passos"), list) or d.get("planilha")
-                    or d.get("todos") or d.get("teste")):
-                raise ValueError("A rotina deve ser um fluxo sem planilha, teste ou repetição global.")
+                    or d.get("teste")):
+                raise ValueError("A rotina deve ser um fluxo sem planilha ou formulário de teste.")
             filhos = desserializar(d["passos"], arq.parent)
             validar(filhos, False)
             aplicar_preferencias(filhos, d.get("editor"))

@@ -495,4 +495,6 @@ class Extensoes:
                     else "",
                 )
         if "nome" in p:
+            if t not in ("declare", "expression") and p["nome"] in self.tipos:
+                resultado = converter(resultado, self.tipos[p["nome"]])
             self.variaveis[p["nome"]] = resultado

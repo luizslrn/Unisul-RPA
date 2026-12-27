@@ -1,5 +1,7 @@
 # Instalação experimental · 0.24 estável
 
+A [prévia 0.29](relatorio-029.md) inclui migração opcional para uma pasta sem número de versão.
+
 **Para atualizar**, feche o Studio e use **Sair** no Robot, inclusive na bandeja. Baixe o [instalador da versão 0.24](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24) para renovar o programa e seus atalhos. O gerenciador interno continua disponível para atualizar o código na mesma pasta. O ZIP mantém a distribuição portátil.
 
 Não renomeie a pasta de uma instalação existente. Ela poderá continuar com um número antigo para preservar os caminhos dos fluxos e do Python. Confira a versão na janela do Studio. Se já havia várias instalações, elas serão preservadas. Verifique seus fluxos, planilhas, agendamentos e backups antes de decidir se quer remover as antigas. Guarde projetos pessoais fora da pasta do aplicativo. Os arquivos distribuídos com o programa podem ser substituídos.

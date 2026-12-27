@@ -138,9 +138,9 @@ class ArquivoLogs:
         if not self.arquivo.exists():
             return []
         with closing(self.abrir()) as db:
-            return db.execute(
+            return [(i, inicio, proteger(fluxo), ok) for i, inicio, fluxo, ok in db.execute(
                 "SELECT id,inicio,fluxo,sucesso FROM execucoes ORDER BY id DESC"
-            ).fetchall()
+            )]
 
     def ler(self, chave):
         with closing(self.abrir()) as db:

@@ -48,6 +48,15 @@ def testar(pasta):
     job = rodar(rotina.passos, pasta)
     assert job.variaveis["total"] == 42 and "dobro" not in job.variaveis
     print("OK • Chamar fluxo, saída 42, sem vazamento da variável interna")
+    escopo = [
+        acao("declare", nome="valor", formato="Inteiro", formula="21"),
+        acao("subflow", passos=[
+            acao("declare", escopo="Bloco", nome="valor", formula="'interno'", formato="Texto")
+        ]),
+        acao("expression", nome="valor", formula="valor * 2")
+    ]
+    assert rodar(escopo, pasta).variaveis["valor"] == 42
+    print("OK • restauração de escopo e tipo")
     etapas = [
         acao("declare", nome="tabela", formato="Tabela", formula="'[]'"),
         acao("add_row", linha_json='{"ID":1}'),
