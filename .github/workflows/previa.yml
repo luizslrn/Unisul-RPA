@@ -1,0 +1,89 @@
+name: Validar a distribuição da versão 0.24
+on:
+  push:
+    branches: [distribuicao/estavel-024]
+permissions:
+  contents: read
+jobs:
+  preparar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Conferir a origem do ZIP
+        run: |
+          set -eu
+          git checkout --detach 3b340c88407ddc1225f9dc2bd4ca88db7fcdfffe
+          python3 - <<'PYTHON'
+          from zipfile import ZipFile, ZipInfo
+          import subprocess
+          from pathlib import Path
+          with ZipFile('Unisul-RPA-0.24.zip','w') as z:
+           for nome in subprocess.check_output(['git','ls-files','-z']).decode().split(chr(0))[:-1]:
+            if nome.startswith('.github/'): continue
+            assert not nome.endswith(('.log','.zip','.pyc','.jsonl','.lock'))
+            info=ZipInfo('Unisul-RPA/'+nome,(2026,12,27,0,0,0))
+            info.external_attr=(0o100755 if nome.endswith('.sh') else 0o100644)<<16
+            z.writestr(info,Path(nome).read_bytes())
+          PYTHON
+          sha256sum *.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pacote
+          path: Unisul-RPA-0.24.zip
+          retention-days: 2
+  linux:
+    needs: preparar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pacote
+      - name: Instalar e remover o pacote Debian
+        run: |
+          set -euo pipefail
+          unzip -q *.zip
+          python3 Unisul-RPA/instalador/linux/deb.py *.zip
+          curl -fsSL --retry 3 -o anterior.deb https://github.com/luizslrn/Unisul-RPA/releases/download/v0.24-preview.8/Unisul-RPA-0.24-pre.8-amd64.deb
+          bash Unisul-RPA/instalador/linux/testar.sh Unisul-RPA-0.24-amd64.deb 0.24 anterior.deb
+          sha256sum *.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb
+          path: 'Unisul-RPA-0.24-amd64.deb'
+          retention-days: 2
+  windows:
+    needs: preparar
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pacote
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.15.2'
+          architecture: x64
+      - name: Compilar e testar o instalador Inno Setup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          Expand-Archive -Path 'Unisul-RPA-0.24.zip' -DestinationPath '.'
+          $env:UNISUL_FONTE=(Resolve-Path 'Unisul-RPA').Path
+          $env:UNISUL_VERSAO='0.24'
+          & '.\Unisul-RPA\instalador\windows\compilar.ps1'
+          $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          & $compiler "/O$pwd" 'Unisul-RPA\instalador\windows\unisul.iss'
+          if ($LASTEXITCODE) { throw 'Falha no compilador' }
+          Invoke-WebRequest 'https://github.com/luizslrn/Unisul-RPA/releases/download/v0.24-preview.8/Unisul-RPA-0.24-pre.8-Windows-x64.exe' -OutFile anterior.exe
+          & '.\Unisul-RPA\instalador\windows\testar.ps1' 'Unisul-RPA-0.24-Windows-x64.exe' 'anterior.exe'
+          Get-FileHash *.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exe
+          path: 'Unisul-RPA-0.24-Windows-x64.exe'
+          retention-days: 2
