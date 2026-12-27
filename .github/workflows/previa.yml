@@ -1,62 +1,43 @@
-name: Publicar a 0.29 prévia 1 após testes dos instaladores
+name: Validar migração pelo catálogo do Studio
 on:
   push:
     branches: [distribuicao/validar-029]
 permissions:
-  actions: read
-  contents: write
+  contents: read
 jobs:
-  entregar:
+  migrar:
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          run-id: 52167771159
-          github-token: ${{ github.token }}
-          merge-multiple: true
-      - name: Conferir os pacotes testados e criar a prévia
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Verificar atualizações da 0.24 estável para a prévia 0.29
         run: |
           set -euo pipefail
-          repo=luizslrn/Unisul-RPA
-          tag=v0.29-preview.1
-          test "$(gh api repos/$repo/actions/runs/52167771159 --jq .conclusion)" = success
-          test "$(gh api repos/$repo/actions/runs/52167771159 --jq .head_sha)" = 57d26dabc9391271457f5922cf596ff4f37ff8c0
-          test "$(gh api repos/$repo/branches/previa%2F0.29 --jq .commit.sha)" = e855496d3b92655ad0a0e41c3a6b835e609ccd25
-          zip=Unisul-RPA-0.29-pre.1.zip
-          exe=Unisul-RPA-0.29-pre.1-Windows-x64.exe
-          deb=Unisul-RPA-0.29-pre.1-amd64.deb
-          echo "05eb5d2a2d527ed25e108096a4939cfbcaa0b4d3119b2587fba89bcac4b65b58  $zip" | sha256sum -c -
-          test "$(gh release view -R "$repo" --json tagName -q .tagName)" = v0.24
-          unzip -p "$zip" Unisul-RPA/docs/relatorio-029.md > relatorio-029.md
-          cat >> relatorio-029.md <<'EOF'
-
-          ## Resultado da revisão empacotada
-
-          [Compilação e validação dos instaladores](https://github.com/luizslrn/Unisul-RPA/actions/runs/52167771159) concluídas com sucesso. A revisão e855496d3b92655ad0a0e41c3a6b835e609ccd25 foi validada com 260 testes aprovados no Linux. No Windows, 259 passaram e um teste exclusivo de Unix sem root foi ignorado. O teste específico de acesso negado no Windows passou. Os cenários gráficos passaram nos dois sistemas e a integração com Chromium passou no Linux. O teste de XML confere se o caminho abreviado do Windows e o nome longo identificam o mesmo arquivo. Os casos com parâmetros fictícios não validam uma sessão de ERP real.
-
-          EOF
-          sha256sum "$zip" "$exe" "$deb" relatorio-029.md | tee somas
-          cat > notas.md <<'EOF'
-          ## Prévia para avaliação
-
-          - [Instalador Windows x64](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.29-preview.1/Unisul-RPA-0.29-pre.1-Windows-x64.exe)
-          - [Ubuntu e Lubuntu x64](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.29-preview.1/Unisul-RPA-0.29-pre.1-amd64.deb)
-          - [ZIP portátil](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.29-preview.1/Unisul-RPA-0.29-pre.1.zip)
-
-          **A 0.24 continua estável.** Esta prévia reúne migração opcional de pasta, variáveis com tipo e escopo, tabelas e intervalos XLSX, chamada de rotinas JSON, proteção de logs, abas, upload e download no navegador.
-
-          Para testar sem alterar a instalação principal, extraia o ZIP em uma pasta separada. Abra **exemplos/projeto029/Principal.json** e confira o resultado 42 no histórico. Faça backup antes de atualizar. Feche o Studio e saia do Robot. Execute o instalador Windows com sua conta normal.
-
-          A mudança de pasta é opcional e requer os passos do relatório. Os instaladores não têm assinatura de produção. O filtro de logs é parcial. Não guarde senhas nos fluxos. Firefox, RDP e ERP real ainda precisam de validação local.
-
-          [Relatório com os resultados](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.29-preview.1/relatorio-029.md) · [Guia e limitações](https://github.com/luizslrn/Unisul-RPA/blob/v0.29-preview.1/docs/relatorio-029.md) · [Testes dos pacotes](https://github.com/luizslrn/Unisul-RPA/actions/runs/52167771159)
-          EOF
-          gh release create "$tag" -R "$repo" --target e855496d3b92655ad0a0e41c3a6b835e609ccd25 --prerelease --latest=false --title 'Unisul RPA 0.29 prévia 1 • Projetos, tabelas e navegador' --notes-file notas.md "$zip" "$exe" "$deb" relatorio-029.md
-          gh release download "$tag" -R "$repo" --dir verificar
-          (cd verificar && sha256sum -c ../somas)
-          test "$(gh release view "$tag" -R "$repo" --json isPrerelease -q .isPrerelease)" = true
-          gh release view "$tag" -R "$repo" --json tagName,url
-          test "$(gh release view -R "$repo" --json tagName -q .tagName)" = v0.24
+          python3 -m venv ambiente
+          . ambiente/bin/activate
+          pip install -q PySide6-Essentials==6.9.3
+          curl -fLsS --retry 3 -o base.zip https://github.com/luizslrn/Unisul-RPA/releases/download/v0.24/Unisul-RPA-0.24.zip
+          echo '4ddf4daecc3d6901e5e7d3a85e29d3ac711f2735ae732648319ab07203fae206  base.zip' | sha256sum -c -
+          unzip -q base.zip
+          cd Unisul-RPA
+          echo preservar > meu-fluxo.json
+          mkdir .venv
+          echo preservar > .venv/marcador
+          python -B - <<'PY'
+          from pathlib import Path
+          import atualizar as a
+          catalogo = a.consultar(a.Event())
+          v = next(v for v in catalogo if v.arquivo == 'Unisul-RPA-0.29-pre.1.zip')
+          assert v.soma == '05eb5d2a2d527ed25e108096a4939cfbcaa0b4d3119b2587fba89bcac4b65b58'
+          plano = a.preparar(Path.cwd(), v, catalogo, a.Event())
+          with a.exclusivo(Path.cwd()):
+              a.conferir_sessoes(Path.cwd())
+              a.trocar(Path.cwd(), plano, plano.resumo_plano())
+          assert (plano.pasta/'backup/unisul/sistema/versoes.py').exists()
+          print('OK', a.ATUAL.rotulo, '->',v.rotulo)
+          PY
+          grep -Fx preservar meu-fluxo.json
+          grep -Fx preservar .venv/marcador
+          grep -F "0.29-pre.1.zip" unisul/sistema/versoes.py
+          test -f unisul/motor/projetos.py
+          test -f exemplos/projeto029/Principal.json
+          test -f docs/relatorio-029.md
