@@ -18,15 +18,23 @@ foreach ($nome in 'Studio','Robot') {
 }
 Push-Location $destino
 try {
+    # Exercise the same interpreter as the reported installation.
+    python -c "import sys; assert sys.version_info[:3] == (3,15,2); print(sys.version)"
+    if ($LASTEXITCODE) { throw 'Use Python 3.15.2 for this test' }
+    python -m venv .venv
+    if ($LASTEXITCODE) { throw 'venv' }
     cmd.exe /d /c 'iniciar.bat --preparar <nul'
     if ($LASTEXITCODE) { throw 'Environment setup' }
     $env:QT_QPA_PLATFORM = 'offscreen'
     $env:PYTHONUTF8 = '1'
     $python = '.venv\Scripts\python.exe'
-    foreach ($script in 'testes.graficos.teste_arquivo','testes.graficos.teste_robot') {
+    $env:UNISUL_TESTE_ISOLADO = '1'
+    foreach ($script in 'testes.graficos.teste_arquivo','testes.graficos.teste_robot','testes.graficos.teste_reabrir_robot') {
         & $python -B -m $script
         if ($LASTEXITCODE) { throw $script }
     }
+    & $python -B -m unittest testes.unitarios.test_acesso_robot
+    if ($LASTEXITCODE) { throw 'Robot data permissions test' }
     & $python -B -m unisul.robot executar exemplos/robot024/conferencia.json --confirmar --sem-log
     if ($LASTEXITCODE) { throw 'Execution' }
     Set-Content 'meu fluxo.json' 'preservar'

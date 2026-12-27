@@ -39,6 +39,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 27/12/2026 | [Unisul RPA 0.24 prévia 3](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.3) | Unisul Robot, fila e agendamentos | [Comparar com a prévia 0.23](https://github.com/luizslrn/Unisul-RPA/compare/v0.23-preview.1...v0.24-preview.3) |
 | 27/12/2026 | [Unisul RPA 0.24 prévia 4](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.4) | Menu Arquivo, modo Só fluxo e contraste do Robot | [Comparar com a prévia 3](https://github.com/luizslrn/Unisul-RPA/compare/v0.24-preview.3...v0.24-preview.4) |
 | 27/12/2026 | [Unisul RPA 0.24 prévia 5](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.5) | Setas laterais, pausa persistente e instalação experimental | [Comparar com a prévia 4](https://github.com/luizslrn/Unisul-RPA/compare/v0.24-preview.4...v0.24-preview.5) |
+| 27/12/2026 | [Unisul RPA 0.24 prévia 6](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.6) | Abertura do Robot e permissões no Windows | [Comparar com a prévia 5](https://github.com/luizslrn/Unisul-RPA/compare/v0.24-preview.5...v0.24-preview.6) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 
@@ -301,3 +302,9 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - Setas nos painéis laterais e F11 para alternar os dois. O botão Só fluxo saiu da barra superior.
 - O Studio avisa quando um JSON alterado precisa de revisão no Robot. A pausa da fila persiste entre sessões.
 - [Instaladores experimentais](docs/instaladores.md) para Windows e Linux, com atalhos separados para Studio e Robot.
+
+## Unisul RPA 0.24 prévia 6 — Abertura do Robot
+
+- A segunda abertura sinaliza a janela por um canal local da conta. O Robot deixou de gravar o arquivo exibir.
+- Falhas de acesso e de abertura da fila mostram uma mensagem. O tratamento diferencia bloqueio por outro processo de falta de permissão.
+- No Windows, novas pastas do Robot herdam as permissões do perfil. As preferências oferecem [reparo opcional para instalações existentes](docs/robot-024.md).

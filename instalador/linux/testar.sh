@@ -15,6 +15,7 @@ pushd "$XDG_DATA_HOME/unisul-rpa/$2"
 export QT_QPA_PLATFORM=offscreen
 .venv/bin/python -B -m testes.graficos.teste_arquivo
 .venv/bin/python -B -m testes.graficos.teste_robot
+UNISUL_TESTE_ISOLADO=1 .venv/bin/python -B -m testes.graficos.teste_reabrir_robot
 .venv/bin/python -B -m unisul.robot executar exemplos/robot024/conferencia.json --confirmar --sem-log
 echo preservar > "meu fluxo.json"
 echo preservar > exemplos/robot024/pedidos.csv

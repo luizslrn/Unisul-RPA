@@ -2,6 +2,8 @@
 
 import json
 import sqlite3
+import sys
+from contextlib import ExitStack
 from datetime import datetime
 from pathlib import Path
 
@@ -32,7 +34,13 @@ from PySide6.QtWidgets import (
 from unisul.caminhos import RAIZ
 from unisul.dados.registros import ArquivoLogs
 from unisul.robot.fila import FALHA, OK, PENDENTE, REVER, RODANDO, Fila
-from unisul.robot.local import bloquear, diretorio
+from unisul.robot.local import (
+    bloquear,
+    diretorio,
+    ouvir_pedidos,
+    pasta_robot,
+    pedir_janela,
+)
 from unisul.robot.plano import carregar
 from unisul.robot.processos import Despacho
 from unisul.studio.estilo import botao, box, icone, label, linha, tema_claro
@@ -430,7 +438,6 @@ class Painel(QMainWindow):
         self.atualizar()
         if qtd:
             self.status(f"{qtd} execução(ões) não finalizada(s). Confira o Histórico.")
-        self.abrir_pedido = diretorio() / "exibir"
 
     def status(self, m):
         self.estado.setText(m.replace("\n", " ")[:260])
@@ -443,9 +450,6 @@ class Painel(QMainWindow):
 
     def tick(self):
         try:
-            if self.abrir_pedido.exists():
-                self.abrir_pedido.unlink(missing_ok=True)
-                self.exibir()
             if self.fila.vencer():
                 self.atualizar()
                 if any(r["bloqueado"] for r in self.linhas[0]):
@@ -481,6 +485,12 @@ class Painel(QMainWindow):
         login.setChecked(antes)
         l.addWidget(avisos)
         l.addWidget(login)
+        if sys.platform == "win32":
+            l.addWidget(
+                botao(
+                    "Reparar acesso à pasta do Robot…", None, lambda: reparar_acesso(d)
+                )
+            )
         l.addWidget(
             label(
                 "Usa esta instalação. Ao desativar, os agendamentos por login ficam sem disparo. Os demais horários continuam enquanto o Robot estiver aberto.",
@@ -492,7 +502,7 @@ class Painel(QMainWindow):
         b.addStretch()
         b.addWidget(botao("Cancelar", None, d.reject, "flat"))
         b.addWidget(botao("Salvar", None, d.accept, "primary"))
-        d.resize(470, 235)
+        d.resize(470, 295 if sys.platform == "win32" else 235)
         if d.exec():
             try:
                 if login.isChecked() != antes:
@@ -714,8 +724,57 @@ class Painel(QMainWindow):
             self.sair()
 
 
+def reparar_acesso(pai):
+    from .acesso import reparar
+
+    if not perguntar(
+        pai,
+        "Reparar acesso do Robot",
+        f"Permitir que a conta atual do Windows modifique a pasta abaixo e seus arquivos?\n\n{pasta_robot()}\n\nUse apenas na sua própria conta. Os cadastros e o histórico serão preservados.",
+        True,
+    ):
+        return False
+    try:
+        reparar()
+    except OSError as exc:
+        perguntar(
+            pai,
+            "Reparo não concluído",
+            str(exc)
+            + "\n\nSe a abertura normal continuar bloqueada, use a mesma conta e tente o reparo uma vez em Robot → Preferências como administrador.",
+        )
+        return False
+    if pai is not None:
+        perguntar(
+            pai,
+            "Permissão aplicada",
+            "Use Sair no Robot, feche o Studio e abra novamente sem elevação para testar.",
+        )
+    return True
+
+
+def ocupar_central(login):
+    try:
+        return bloquear("central")
+    except BlockingIOError as exc:
+        if login or pedir_janela():
+            return None
+        raise OSError(
+            f"{exc}\nA central não respondeu. Abra o Robot pela bandeja ou use Sair na outra versão e tente novamente."
+        ) from exc
+    except PermissionError:
+        if login or sys.platform != "win32":
+            raise
+        if pedir_janela():
+            return None
+        if reparar_acesso(None):
+            return bloquear("central")
+        raise
+
+
 def iniciar(login=False):
     from atualizar import sessao
+    from unisul.studio.preparacao import preparar_studio
 
     app = QApplication(["Unisul Robot"])
     app.setApplicationName("Unisul RPA")
@@ -723,24 +782,36 @@ def iniciar(login=False):
     tema_claro(app, ESTILO)
     app.setQuitOnLastWindowClosed(False)
     try:
-        unico = bloquear("central")
-    except BlockingIOError:
-        (diretorio() / "exibir").touch()
-        return 0
-    registro = sessao(RAIZ)
-    try:
-        from unisul.studio.preparacao import preparar_studio
-
-        fila = Fila(diretorio() / "central.sqlite3")
-        w = Painel(fila)
-        w.relogio.stop()
-        if not login or not w.bandeja:
-            w.show()
-        preparar_studio(w)
-        if login and automatico() and fila.vencer(login=True):
-            w.atualizar()
-        w.relogio.start()
-        return app.exec()
-    finally:
-        registro.unlock()
-        unico.unlock()
+        with ExitStack() as recursos:
+            unico = ocupar_central(login)
+            if unico is None:
+                return 0
+            recursos.callback(unico.unlock)
+            registro = sessao(RAIZ)
+            recursos.callback(registro.unlock)
+            banco = diretorio() / "central.sqlite3"
+            try:
+                fila = Fila(banco)
+            except sqlite3.Error as exc:
+                raise OSError(
+                    f"Não foi possível abrir a fila em {banco}.\n{exc}"
+                ) from exc
+            recursos.callback(fila.db.close)
+            w = Painel(fila)
+            w.relogio.stop()
+            canal = ouvir_pedidos(w)
+            recursos.callback(canal.close)
+            if not login or not w.bandeja:
+                w.show()
+            preparar_studio(w)
+            if login and automatico() and fila.vencer(login=True):
+                w.atualizar()
+            w.relogio.start()
+            return app.exec()
+    except (OSError, sqlite3.Error, RuntimeError, ValueError) as exc:
+        perguntar(
+            None,
+            "Não foi possível abrir o Unisul Robot",
+            f"{exc}\n\nConfira o acesso de leitura e gravação com a mesma conta que instalou o programa. Preserve a pasta Robot e o arquivo central.sqlite3.",
+        )
+        return 2

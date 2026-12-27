@@ -151,7 +151,10 @@ class Despacho(QObject):
         if self.processo:
             self.processo.deleteLater()
         self.processo = self.tarefa = None
-        self.sinal.unlink(missing_ok=True)
+        try:
+            self.sinal.unlink(missing_ok=True)
+        except OSError as exc:
+            msg += f" • Falha ao limpar pedido de parada. {exc}"
         self.mudou.emit()
         resumo = msg if estado == OK else f"{estado} • {msg}"
         self.aviso.emit(f"{t['nome']} • {resumo}")
@@ -160,7 +163,11 @@ class Despacho(QObject):
 
     def parar(self):
         if self.tarefa:
-            self.sinal.touch()
+            try:
+                self.sinal.touch()
+            except OSError as exc:
+                self.aviso.emit(f"Não foi possível enviar a parada. {exc}")
+                return
             self.fila.parar(self.tarefa["id"])
             self.aviso.emit("Interrompendo… Aguarde o encerramento do executor.")
             self.mudou.emit()
