@@ -175,7 +175,8 @@ begin
     Result := 'Esta é uma pasta Git. Use uma instalação do Unisul RPA.';
     exit;
   end;
-  if not FileExists(Raiz + '\unisul_rpa.py') and not DirExists(Raiz + '\unisul') then exit;
+  if not FileExists(Raiz + '\unisul_rpa.py') and not FileExists(Raiz + '\unisul\motor\executar.py') and
+     not FileExists(Raiz + '\unisul\__init__.py') and not FileExists(Raiz + '\iniciar.bat') then exit;
   if not FileExists(Raiz + '\unins000.exe') or
      not FileExists(Raiz + '\iniciar.bat') or not VersaoCompativel(Raiz) then
   begin

@@ -273,6 +273,7 @@ class Extensoes:
                 self.entrada.tecla(tecla)
 
     def extensao(self, p, row, locais, prefixo, c):
+        from unisul.dados.tabelas import PLANILHAS, TABELAS, transformar, planilha
         t = p["tipo"]
 
         def expandir(k):
@@ -377,6 +378,16 @@ class Extensoes:
             finally:
                 self.em_janela = False
                 self.foco = anterior
+        elif t in TABELAS:
+            args = {k: expandir(k) for k in ("criterio", "linha_json", "coluna") if k in p}
+            resultado = yield from executar_async(
+                self.pool, transformar, t, c.get(p["tabela"]), {**p, **args}, c.get(p.get("segunda"))
+            )
+        elif t in PLANILHAS:
+            args = {k: expandir(k) for k in ("caminho", "aba", "intervalo", "inicio", "modelo_xlsx") if k in p}
+            resultado = yield from executar_async(
+                self.pool, planilha, self.pasta, {**p, **args}, c.get(p.get("tabela"))
+            )
         elif t in ARQUIVOS:
             args = {
                 k: expandir(k)

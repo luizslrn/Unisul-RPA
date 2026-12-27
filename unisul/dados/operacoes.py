@@ -8,6 +8,7 @@ from urllib.request import build_opener, HTTPRedirectHandler
 from defusedxml import ElementTree
 
 ARQUIVOS = {
+    "read_range", "write_range", "new_book",
     "file_exists",
     "list_files",
     "move_file",

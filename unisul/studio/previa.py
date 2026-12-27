@@ -26,6 +26,11 @@ from unisul.motor.logica import ROTULOS, iterar
 from unisul.sistema.inteligente import PERFIS, perfil_atual
 
 TITULOS = dict(
+    tabela="Variável da tabela", coluna="Coluna", segunda="Segunda tabela",
+    aba="Aba (vazio usa a ativa)", intervalo="Intervalo com cabeçalho",
+    inicio="Célula inicial", cabecalho="Incluir cabeçalho", modelo_xlsx="Modelo XLSX (opcional)",
+    posicao="Linha (a partir de 1)", linha_json="Linha em JSON", comparacao="Condição",
+    criterio="Valor de comparação", numerico="Ordenar por número", decrescente="Decrescente",
     escopo="Escopo",
     nivel="Nível",
     privado="Ocultar conteúdo no histórico",
@@ -141,6 +146,8 @@ class Previa:
                 continue
             nome = {
                 ("declare", "nome"): "Nome da variável",
+                ("merge_rows", "coluna"): "Chave (vazio empilha linhas)",
+                ("unique_rows", "coluna"): "Coluna (vazio compara todas)",
                 ("declare", "formula"): "Valor inicial (expressão)",
                 ("message", "nome"): "Salvar botão em (opcional)",
                 ("message", "titulo"): "Título da janela",

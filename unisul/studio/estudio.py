@@ -31,6 +31,9 @@ GRUPOS = (
         ("app", "window", "wait_element", "until", "exists", "smart", "scroll"),
     ),
     ("Lógica", ("group", "if", "try", "each", "continue", "break", "nfe", "set")),
+    ("Tabelas", ("filter_rows", "find_row", "sort_rows", "row_count", "add_row",
+                 "remove_row", "unique_rows", "merge_rows")),
+    ("Excel", ("read_range", "write_range", "new_book")),
     ("Células", ("read_cell", "write_cell")),
     ("Entrada e tempo", ("fill", "key", "select", "wait")),
     (
