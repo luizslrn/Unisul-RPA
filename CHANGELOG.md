@@ -36,6 +36,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 26/12/2026 | [Unisul RPA 0.21](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.21) | Versão estável com atualização na pasta atual e backups | [Comparar com a prévia](https://github.com/luizslrn/Unisul-RPA/compare/v0.21-preview.1...v0.21) |
 | 26/12/2026 | [Unisul RPA 0.22](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.22) | Instalação automática de Web e PDF | [Comparar com a 0.21](https://github.com/luizslrn/Unisul-RPA/compare/v0.21...v0.22) |
 | 27/12/2026 | [Unisul RPA 0.23 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.23-preview.1) | Gerenciador de elementos e seletores | [Comparar com a 0.22](https://github.com/luizslrn/Unisul-RPA/compare/v0.22...v0.23-preview.1) |
+| 27/12/2026 | [Unisul RPA 0.24 prévia 3](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.3) | Unisul Robot, fila e agendamentos | [Comparar com a prévia 0.23](https://github.com/luizslrn/Unisul-RPA/compare/v0.23-preview.1...v0.24-preview.3) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 
@@ -278,3 +279,10 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - Renomeação com atualização dos vínculos diretos, proteção ao excluir e ajuste de nomes nas cópias.
 - Destaque sem clique no Inspetor Web. O exemplo Input Forms inclui grupos de elementos e preserva a planilha original.
 - A 0.22 permanece estável.
+
+## Unisul RPA 0.24 prévia 3 — Unisul Robot
+
+- Executor independente com validação do JSON e suporte a fluxos em segundo plano.
+- Painel com cadastros, fila, histórico, interrupção e integração com a bandeja.
+- Execução única, diária, em dias úteis, semanal, mensal, por intervalo ou ao iniciar sessão.
+- Revisão de tarefas interrompidas e de horários perdidos. [Guia de teste](docs/robot-024.md).

@@ -1,6 +1,7 @@
 """Recursos compartilhados pelas instâncias do mesmo usuário."""
 
 from PySide6.QtCore import QLockFile
+
 from unisul.dados.registros import caminho
 
 

@@ -4,7 +4,7 @@ Studio de automação em português para Windows e Linux X11. Monte fluxos visua
 
 [**Baixar o Unisul RPA 0.22 para Windows e Linux**](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.22/Unisul-RPA-0.22.zip) · [Atualizar uma instalação existente](docs/atualizar.md) · [Histórico](CHANGELOG.md)
 
-[**Testar a 0.23 prévia 1**](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.23-preview.1/Unisul-RPA-0.23-pre.1.zip) · [Guia de elementos e seletores](docs/elementos-023.md)
+[**Testar a 0.24 prévia 3**](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.24-preview.3/Unisul-RPA-0.24-pre.3.zip) · [Unisul Robot e agendamento](docs/robot-024.md) · [Guia de elementos e seletores](docs/elementos-023.md)
 
 ![O Studio compacta os passos de um cadastro e expande o campo selecionado](docs/imagens/studio.gif)
 

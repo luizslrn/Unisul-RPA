@@ -1,8 +1,8 @@
 """Para agendamentos de tela, falha de verificação exige revisão humana."""
 
-import sys
 import os
 import subprocess
+import sys
 
 
 def desbloqueada():

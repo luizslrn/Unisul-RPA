@@ -1,0 +1,27 @@
+{
+  "nome": "Conferência de pedidos",
+  "versao": 3,
+  "teste": false,
+  "todos": true,
+  "planilha": "pedidos.csv",
+  "passos": [
+    {
+      "tipo": "wait",
+      "texto": "",
+      "ponto": null,
+      "area": null,
+      "tecla": "Tab",
+      "modo": 0,
+      "substituir": true,
+      "segundos": 1,
+      "dx": 0,
+      "dy": 0
+    },
+    {
+      "tipo": "log",
+      "nivel": "Info",
+      "texto": "Pedido {{Pedido}} • {{Status}}",
+      "privado": false
+    }
+  ]
+}

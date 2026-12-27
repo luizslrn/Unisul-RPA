@@ -65,11 +65,13 @@ class Tratamento:
         if not regra:
             return (yield from fn(*args))
         try:
-            origem = janela()
+            origem = None if self.sem_tela else janela()
         except Exception:
             origem = None
 
         def proteger_janela():
+            if self.sem_tela:
+                return
             self.verificar_foco()
             try:
                 mesma = origem is not None and janela() == origem

@@ -1,15 +1,16 @@
 """Lê o mesmo JSON do Studio e identifica os recursos de cada ramo ativo."""
 
+import json
 from dataclasses import dataclass
 from hashlib import sha256
-import json
 from pathlib import Path
+
 from unisul.dados.celulas import Tabela, conferir_colunas
 from unisul.dados.notas import Lote
 from unisul.dados.operacoes import ARQUIVOS
 from unisul.motor.contrato import desserializar
-from unisul.motor.fluxo import validar, ler, ativos
-from unisul.motor.logica import iterar, por_linha, RAMOS, CELULAS
+from unisul.motor.fluxo import ativos, ler, validar
+from unisul.motor.logica import CELULAS, RAMOS, iterar, por_linha
 from unisul.studio.edicao import aplicar_preferencias
 
 LOCAIS = {

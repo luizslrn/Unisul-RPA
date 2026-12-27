@@ -6,12 +6,14 @@ import os
 import re
 import signal
 import sys
+
 from PySide6.QtCore import QCoreApplication, QTimer
+
 from unisul.caminhos import RAIZ
+from unisul.dados.registros import ArquivoLogs
+from unisul.motor.executar import Execucao
 from unisul.robot.local import bloquear, diretorio
 from unisul.robot.plano import carregar
-from unisul.motor.executar import Execucao
-from unisul.dados.registros import ArquivoLogs
 
 
 def emitir(evento, mensagem, **extra):
@@ -53,10 +55,12 @@ def executar(args, plano):
             raise ValueError(
                 "Revise o fluxo com validar e use --confirmar para executar."
             )
-        if args.agendado and plano.tela:
+        if args.agendado and (plano.tela or args.visivel):
             from unisul.robot.sessao import conferir
 
             conferir(plano)
+            # Além da validação inicial, recuse entrada se a sessão for bloqueada.
+            job.guarda_studio = lambda ponto: conferir(plano)
 
         def concluir(ok, texto):
             chave = None
@@ -134,7 +138,7 @@ def main():
         parser.error("Indique o caminho do fluxo JSON.")
     try:
         plano = carregar(args.fluxo, args.planilha, args.pasta, args.assinatura)
-        if args.agendado and plano.tela:
+        if args.agendado and (plano.tela or args.visivel):
             from unisul.robot.sessao import conferir
 
             conferir(plano)
