@@ -30,7 +30,15 @@ def testar():
     assert e.nome.text() == "Cadastro de contatos"
     QTest.keyClick(e, Qt.Key_F11)
     assert e.navegacao.isHidden() and e.direita.isHidden()
-    e.foco_fluxo.click()
+    assert e.reabrir_acoes.isVisible() and e.reabrir_propriedades.isVisible()
+    e.reabrir_acoes.click()
+    assert e.navegacao.isVisible() and e.direita.isHidden()
+    e.reabrir_propriedades.click()
+    e.recolher_acoes.click()
+    assert e.navegacao.isHidden() and e.direita.isVisible()
+    e.recolher_propriedades.click()
+    assert e.direita.isHidden()
+    QTest.keyClick(e, Qt.Key_F11)
     assert e.navegacao.isVisible() and e.direita.isVisible()
     with TemporaryDirectory() as d:
         a, b = Path(d) / "ação.json", Path(d) / "outro.json"

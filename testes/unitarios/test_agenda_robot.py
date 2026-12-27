@@ -121,3 +121,43 @@ class Agendamento(TestCase):
             'Exec="/Área do usuário/10%%" "--robot-login"',
             entrada(["/Área do usuário/10%", "--robot-login"]),
         )
+
+    def test_dois_anos_de_agenda(self):
+        i = self.cadastro(tipo=DIARIA)
+        for dias in range(731):
+            horario = self.agora + timedelta(days=dias)
+            self.assertTrue(self.f.vencer(horario))
+            self.assertFalse(self.f.vencer(horario))
+            t = self.f.retirar()
+            self.assertEqual(t["fluxo"], i)
+            self.f.finalizar(t, OK, "Fim")
+        self.assertEqual(
+            self.f.db.execute("SELECT COUNT(*) FROM tarefas").fetchone()[0], 731
+        )
+        self.assertEqual(len(self.f.tarefas(True)), 250)
+
+    def test_pausa_e_revisao_apos_salvar(self):
+        from unisul.robot.local import precisa_revisao
+        from contextlib import closing
+
+        with tempfile.TemporaryDirectory() as raiz:
+            d = Path(raiz)
+            (d / "Robot").mkdir()
+            db = d / "Robot" / "central.sqlite3"
+            with closing(Fila(db).db) as banco:
+                self.assertFalse(banco.execute("SELECT * FROM preferencias").fetchone())
+            f = Fila(db)
+            f.pausar(True)
+            fluxo = d / "ação.json"
+            f.salvar(dict(nome="A", arquivo=str(fluxo.resolve()), assinatura="0102"))
+            f.db.close()
+            with patch(
+                "unisul.robot.local.caminho", return_value=d / "Historico" / "x"
+            ):
+                self.assertFalse(precisa_revisao(fluxo, bytes.fromhex("0102")))
+                self.assertTrue(precisa_revisao(fluxo, bytes.fromhex("0203")))
+            f = Fila(db)
+            self.assertTrue(f.pausada())
+            f.pausar(False)
+            self.assertFalse(f.pausada())
+            f.db.close()

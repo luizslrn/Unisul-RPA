@@ -26,6 +26,7 @@ class Fila:
         self.db = db = sqlite3.connect(path, timeout=3)
         db.row_factory = sqlite3.Row
         db.executescript("""
+        CREATE TABLE IF NOT EXISTS preferencias(chave TEXT PRIMARY KEY,valor INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS fluxos(
             id INTEGER PRIMARY KEY AUTOINCREMENT,nome TEXT NOT NULL COLLATE NOCASE UNIQUE,
             config TEXT NOT NULL, ativo INTEGER NOT NULL, proxima TEXT, bloqueado INTEGER NOT NULL DEFAULT 0);
@@ -37,6 +38,18 @@ class Fila:
         CREATE INDEX IF NOT EXISTS por_estado ON tarefas(estado,id);
         CREATE UNIQUE INDEX IF NOT EXISTS pendente_unica ON tarefas(fluxo) WHERE estado='Pendente';
         """)
+
+    def pausada(self):
+        item = self.db.execute(
+            "SELECT valor FROM preferencias WHERE chave='pausa'"
+        ).fetchone()
+        return bool(item and item[0])
+
+    def pausar(self, ativo):
+        with self.db:
+            self.db.execute(
+                "INSERT OR REPLACE INTO preferencias VALUES('pausa',?)", (bool(ativo),)
+            )
 
     def fluxos(self):
         return self.db.execute("""SELECT f.*,

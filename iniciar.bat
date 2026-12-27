@@ -16,6 +16,14 @@ echo Extraia o pacote em uma pasta nova para criar um ambiente compativel.
 goto erro
 
 :escolher
+if exist "%LocalAppData%\Programs\Python\Python312\python.exe" (
+  "%LocalAppData%\Programs\Python\Python312\python.exe" -c "%CHECK%" >nul 2>nul
+  if not errorlevel 1 (
+    "%LocalAppData%\Programs\Python\Python312\python.exe" -m venv "%VENV%"
+    if errorlevel 1 goto erro
+    goto deps
+  )
+)
 where py >nul 2>nul
 if errorlevel 1 goto usarpython
 py -3 -c "%CHECK%" >nul 2>&1
@@ -50,6 +58,7 @@ if errorlevel 1 goto erro
 copy /y requirements.txt "%VENV%\instalado.txt" >nul
 
 :abrir
+if /i "%~1"=="--preparar" exit /b 0
 if /i "%~1"=="--robot" (
   "%PY%" -E -B -m unisul.robot
 ) else (

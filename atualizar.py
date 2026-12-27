@@ -126,7 +126,7 @@ def conferir_sessoes(raiz):
         trava = QLockFile(str(arquivo))
         trava.setStaleLockTime(0)
         if not trava.tryLock(0):
-            raise RuntimeError("Feche as outras janelas do Studio desta pasta.")
+            raise RuntimeError("Finalize as execuções e feche as outras janelas do Studio. No Robot desta pasta, use Sair, inclusive se estiver na bandeja.")
         trava.unlock()
 
 

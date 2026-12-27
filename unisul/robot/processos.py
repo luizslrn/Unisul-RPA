@@ -21,7 +21,7 @@ class Despacho(QObject):
         self.fila = fila
         self.tarefa = None
         self.processo = None
-        self.pausado = False
+        self.pausado = fila.pausada()
         self.sinal = None
 
     def iniciar(self):

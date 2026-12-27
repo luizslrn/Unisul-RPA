@@ -236,11 +236,19 @@ class Estudio:
         self.alterado()
         self.atualizar()
 
+    def seta_painel(self, icone, dica, direita=False):
+        def alternar():
+            self.alternar_lateral(self.direita if direita else self.navegacao)
+
+        seta = ferramenta(icone, dica, alternar)
+        seta.setFixedSize(22, 24)
+        return seta
+
     def montar_navegacao(self, rolagem):
         self.navegacao, l = box(False, (0, 0, 0, 0), 0, "side")
         self.navegacao.setMinimumWidth(217)
         self.navegacao.setMaximumWidth(440)
-        abas, a = box(True, (14, 14, 14, 5), 3)
+        abas, a = box(True, (8, 10, 6, 5), 2)
         self.abas_navegacao = QButtonGroup(self)
         for i, t in enumerate(("Ações", "Estrutura", "Projeto")):
             b = botao(t, None, None, "nav")
@@ -248,6 +256,8 @@ class Estudio:
             self.abas_navegacao.addButton(b, i)
             b.setChecked(i == 0)
             a.addWidget(b, 1)
+        self.recolher_acoes = self.seta_painel("left", "Recolher navegação")
+        a.addWidget(self.recolher_acoes)
         l.addWidget(abas)
         self.paginas = QStackedWidget()
         l.addWidget(self.paginas, 1)

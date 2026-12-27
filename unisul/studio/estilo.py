@@ -211,6 +211,7 @@ CSS = CSS.replace("UPICON", chr(34) + LOGO.with_name("subir.svg").as_posix() + c
 PATHS.update(
     {
         "right": "M9 6l6 6-6 6",
+        "left": "M15 6l-6 6 6 6",
         "undo": "M8 5l-5 5 5 5M3 10h10c5 0 8 3 8 9",
         "redo": "M16 5l5 5-5 5M21 10H11c-5 0-8 3-8 9",
         "panels": "M3 4h18v16H3z M8 4v16M16 4v16",
@@ -232,7 +233,7 @@ QPushButton#cat, QPushButton#fold {border:none;padding:6px 2px;text-align:left;b
 QPushButton#cat:hover,QPushButton#fold:hover {color:#C11321;background:#F7F7F8}
 QPushButton#item {padding:4px 4px 4px 23px;color:#414249}
 QPushButton#nav,QPushButton#tab {background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 8px;color:#585961;font-size:13px;font-weight:550}
-QPushButton#nav {font-size:14px;border-bottom:2px solid #EBECEF}
+QPushButton#nav {padding:8px 4px;font-size:13px;border-bottom:2px solid #EBECEF}
 QPushButton#nav:checked,QPushButton#tab:checked {color:#C21523;border-bottom:2px solid #D71928;font-weight:700}
 QPushButton#nav:hover,QPushButton#tab:hover {background:#F8F8F9}
 QPushButton#tab {padding:11px 10px}

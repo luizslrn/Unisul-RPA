@@ -61,7 +61,7 @@ def identificar(nome, soma=""):
     return Versao(nome, m[1], int(m[2] or 0), soma)
 
 
-ATUAL = identificar("Unisul-RPA-0.24-pre.4.zip")
+ATUAL = identificar("Unisul-RPA-0.24-pre.5.zip")
 
 
 def catalogo(texto):

@@ -46,6 +46,7 @@ if [[ $reparado == 1 ]] || ! cmp -s requirements.txt .venv/instalado.txt; then
   "$py" -I -m pip install -r requirements.txt
   cp requirements.txt .venv/instalado.txt
 fi
+if [[ "${1:-}" == --preparar ]]; then exit 0; fi
 if [[ "${1:-}" == --robot ]]; then
   exec "$py" -E -B -m unisul.robot
 fi

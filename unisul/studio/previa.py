@@ -374,8 +374,12 @@ class Previa:
             "QTabBar::tab { padding: 6px 10px; border:0; background:#ededee; color:#535458 } QTabBar::tab:selected { background:white; color:#19191c; border-top:2px solid #c91d2d }"
         )
         self.abas.addTab("Fluxo")
+        self.reabrir_acoes = self.seta_painel("right", "Mostrar navegação")
+        self.reabrir_propriedades = self.seta_painel("left", "Mostrar propriedades", True)
+        l.addWidget(self.reabrir_acoes)
         l.addWidget(self.abas, 1)
         l.addWidget(botao("+", None, self.nova_aba, "flat", "Nova aba"))
+        l.addWidget(self.reabrir_propriedades)
         self.abas.currentChanged.connect(self.trocar_aba)
         self.abas.tabCloseRequested.connect(self.fechar_aba)
         self.meio.addWidget(area)

@@ -395,6 +395,9 @@ class Painel(QMainWindow):
         self.estado.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         h.addWidget(self.estado, 1)
         self.pausa = botao("Pausar fila", None, self.pausar, "flat")
+        if self.motor.pausado:
+            self.pausa.setText("Retomar fila")
+            self.status("Fila pausada. Use Retomar fila para liberar as execuções.")
         h.addWidget(self.pausa)
         h.addWidget(botao("Sair", None, self.sair, "flat"))
         self.bandeja = None
@@ -502,6 +505,11 @@ class Painel(QMainWindow):
         d.deleteLater()
 
     def pausar(self):
+        try:
+            self.fila.pausar(not self.motor.pausado)
+        except sqlite3.Error as exc:
+            perguntar(self, "Não foi possível alterar a pausa", exc)
+            return
         self.motor.pausado = not self.motor.pausado
         self.pausa.setText("Retomar fila" if self.motor.pausado else "Pausar fila")
         self.status(

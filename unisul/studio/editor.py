@@ -434,14 +434,6 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
         barra.addSpacing(6)
         barra.addWidget(divisoria(True))
         self.configurar_edicao(barra)
-        self.foco_fluxo = botao(
-            "Só fluxo",
-            None,
-            self.alternar_paineis,
-            "flat",
-            "Ocultar ou restaurar painéis laterais (F11)",
-        )
-        barra.addWidget(self.foco_fluxo)
         QShortcut("F11", self, activated=self.alternar_paineis).setAutoRepeat(False)
         barra.addStretch()
         self.demo = Alternador("Usar formulário de teste")
@@ -548,8 +540,8 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
         self.fechar_aba(self.indice_doc)
 
     def sincronizar_paineis(self):
-        ocultos = self.navegacao.isHidden() and self.direita.isHidden()
-        self.foco_fluxo.setText("Mostrar painéis" if ocultos else "Só fluxo")
+        self.reabrir_acoes.setVisible(self.navegacao.isHidden())
+        self.reabrir_propriedades.setVisible(self.direita.isHidden())
 
     def alternar_lateral(self, painel):
         painel.setVisible(painel.isHidden())
@@ -738,7 +730,12 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
             self.rotulo_aba()
             self.historico_edicao.grupo = None
             self.setWindowModified(False)
-            self.estado.setText("Fluxo salvo")
+            from unisul.robot.local import precisa_revisao
+
+            if precisa_revisao(path, self.resumo_fluxo):
+                self.estado.setText("Salvo • Revise em Robot → Editar → Salvar")
+            else:
+                self.estado.setText("Fluxo salvo")
         except Exception as exc:
             self.aviso(exc)
 
@@ -1227,6 +1224,8 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
     def propriedades(self):
         painel, l = box(False, (18, 14, 18, 18), 9, "right")
         cabecalho, barra = box(True, gap=6)
+        self.recolher_propriedades = self.seta_painel("right", "Recolher propriedades", True)
+        barra.addWidget(self.recolher_propriedades)
         barra.addWidget(label("PROPRIEDADES", "section"))
         barra.addStretch()
         l.addWidget(cabecalho)

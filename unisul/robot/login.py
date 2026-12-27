@@ -10,6 +10,8 @@ from unisul.caminhos import RAIZ
 
 
 def comando():
+    if sys.platform.startswith("linux") and (RAIZ / ".instalacao-deb").exists():
+        return ["/usr/bin/unisul-rpa", "--robot-login"]
     exe = Path(sys.executable).absolute()
     if sys.platform == "win32" and exe.with_name("pythonw.exe").is_file():
         exe = exe.with_name("pythonw.exe")

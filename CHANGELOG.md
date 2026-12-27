@@ -38,6 +38,7 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 | 27/12/2026 | [Unisul RPA 0.23 prévia 1](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.23-preview.1) | Gerenciador de elementos e seletores | [Comparar com a 0.22](https://github.com/luizslrn/Unisul-RPA/compare/v0.22...v0.23-preview.1) |
 | 27/12/2026 | [Unisul RPA 0.24 prévia 3](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.3) | Unisul Robot, fila e agendamentos | [Comparar com a prévia 0.23](https://github.com/luizslrn/Unisul-RPA/compare/v0.23-preview.1...v0.24-preview.3) |
 | 27/12/2026 | [Unisul RPA 0.24 prévia 4](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.4) | Menu Arquivo, modo Só fluxo e contraste do Robot | [Comparar com a prévia 3](https://github.com/luizslrn/Unisul-RPA/compare/v0.24-preview.3...v0.24-preview.4) |
+| 27/12/2026 | [Unisul RPA 0.24 prévia 5](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.24-preview.5) | Setas laterais, pausa persistente e instalação experimental | [Comparar com a prévia 4](https://github.com/luizslrn/Unisul-RPA/compare/v0.24-preview.4...v0.24-preview.5) |
 
 ## Trilha 0.1 — Editor visual, cliques e OCR local
 
@@ -294,3 +295,9 @@ A tag de cada versão reproduz o conteúdo do ZIP na raiz do repositório. Para 
 - **Arquivo** reúne Novo, Abrir, Salvar, Salvar como, Exemplos e Fechar. Ctrl+W fecha a aba atual e mantém o Studio aberto.
 - Ctrl+S salva o JSON da aba atual. Ctrl+Shift+S permite trocar o destino. Se o conteúdo no disco mudou desde a abertura ou o último salvamento, o Studio pede confirmação.
 - O Robot usa a paleta clara do Studio. Os campos de data e hora têm fundo branco. As caixas marcadas exibem um sinal branco sobre vermelho.
+
+## Unisul RPA 0.24 prévia 5 — Painéis e instalação
+
+- Setas nos painéis laterais e F11 para alternar os dois. O botão Só fluxo saiu da barra superior.
+- O Studio avisa quando um JSON alterado precisa de revisão no Robot. A pausa da fila persiste entre sessões.
+- [Instaladores experimentais](docs/instaladores.md) para Windows e Linux, com atalhos separados para Studio e Robot.

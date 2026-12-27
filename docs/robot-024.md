@@ -1,4 +1,4 @@
-# Unisul Robot · 0.24 prévia 4
+# Unisul Robot · 0.24 prévia 5
 
 O Robot roda fluxos JSON salvos no Studio. Você pode fechar o editor depois de abrir o painel. Cada execução usa um processo separado.
 
@@ -6,12 +6,12 @@ O Robot roda fluxos JSON salvos no Studio. Você pode fechar o editor depois de 
 
 ## Primeiro teste em dois minutos
 
-1. Em **Procurar atualizações**, escolha **0.24 prévia 4**. Outra opção é [baixar o pacote completo](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.24-preview.4/Unisul-RPA-0.24-pre.4.zip) e extraí-lo em uma pasta separada.
+1. Em **Procurar atualizações**, escolha **0.24 prévia 5**. Outra opção é [baixar o pacote completo](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.24-preview.5/Unisul-RPA-0.24-pre.5.zip) e extraí-lo em uma pasta separada.
 2. Abra **Robot** no rodapé do Studio. Para iniciar o painel diretamente, use `iniciar.bat --robot` no Windows ou `bash iniciar.sh --robot` no Linux X11, na pasta do programa.
 3. Clique em **Nova automação** e localize [exemplos/robot024/conferencia.json](../exemplos/robot024/conferencia.json). Deixe [pedidos.csv](../exemplos/robot024/pedidos.csv) na mesma pasta. O exemplo apenas lê o arquivo e registra três mensagens.
 4. Marque **Guardar os eventos no Histórico local do Studio**. Clique em **Verificar fluxo** e confira os três registros. Salve e clique em **Executar**. Em **Histórico → Ver resultado**, procure P001, P002 e P003.
 5. Em **Automações → Editar → Agendamento**, selecione **Uma vez**. Escolha uma hora dois minutos à frente, marque **Ativar agendamento**, salve e confirme. Feche o Studio, deixe o Robot aberto e confira se aparece um segundo resultado com origem **Agenda**. O agendamento único termina aí.
-6. Para testar a fila, use **Pausar fila**. Coloque a conferência e [Soma de três valores](../exemplos/previa016/soma.json) na fila. Ao retomar, o segundo fluxo aguarda o primeiro. **Cancelar pendente** retira uma tarefa antes do início. **Parar** pede a interrupção do processo atual. Uma operação já enviada pode levar algum tempo para terminar.
+6. Para testar a fila, use **Pausar fila**. A pausa continua após reabrir o Robot. Coloque a conferência e [Soma de três valores](../exemplos/previa016/soma.json) na fila. Ao retomar, o segundo fluxo aguarda o primeiro. **Cancelar pendente** retira uma tarefa antes do início. **Parar** pede a interrupção do processo atual. Uma operação já enviada pode levar algum tempo para terminar.
 
 ## Horários e continuidade
 
