@@ -1649,9 +1649,17 @@ class Editor(Oficina, Previa, Estudio, Arvore, Propriedades, PainelInteligente, 
         dados = self.dados if self.todos or por_linha(origem) else self.dados[:1]
         dados = dados or [{}]
         plano = list(iterar(origem))
+        from unisul.motor.expressoes import usa_arquivo
+        try:
+            verificar_disco = any(usa_arquivo(x) for x in plano)
+        except ValueError as exc:
+            self.aviso(exc)
+            return
         especiais = [
             p for p in plano if p["tipo"] in (*ARQUIVOS, "browser", "http", "scope")
         ]
+        if verificar_disco:
+            especiais.append(dict(tipo="file_exists", caminho="Caminhos relativos usados em expressões"))
         if especiais and self.demo.isChecked():
             self.aviso(
                 "Desmarque o formulário de teste para acessar arquivos, janelas ou a rede."

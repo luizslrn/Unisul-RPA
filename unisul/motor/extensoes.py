@@ -299,7 +299,7 @@ class Extensoes:
             raise ValueError("Nome em uso no laço.")
         resultado = None
         if t in ("declare", "expression"):
-            resultado = avaliar(p["formula"], c, p["formato"])
+            resultado = avaliar(p["formula"], c, p["formato"], self.pasta)
             if t == "declare":
                 self.tipos[p["nome"]] = p["formato"]
             elif p["nome"] in self.tipos:
@@ -308,7 +308,7 @@ class Extensoes:
 
             def fim():
                 return avaliar(
-                    p["formula"], {**row, **self.variaveis, **locais}, "Booleano"
+                    p["formula"], {**row, **self.variaveis, **locais}, "Booleano", self.pasta
                 ) == (t == "do_until")
 
             for i in range(p["maximo"]):

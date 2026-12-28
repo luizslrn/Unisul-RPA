@@ -139,6 +139,9 @@ def carregar(arquivo, planilha=None, pasta=None, assinatura=None):
         raise ValueError("O fluxo mudou. Revise o JSON e salve o cadastro novamente.")
     passos = validar(passos)
     tipos = {p["tipo"] for p in iterar(passos)}
+    from unisul.motor.expressoes import usa_arquivo
+    if any(usa_arquivo(p) for p in iterar(passos)):
+        tipos.add("file_exists")
     tela = usa_tela(passos)
     if d["teste"] and (tela or tipos & {"http", "browser", *ARQUIVOS}):
         raise ValueError(

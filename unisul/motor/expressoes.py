@@ -76,7 +76,46 @@ def converter(v, tipo):
     raise ValueError(f"Valor incompatível com {tipo}.")
 
 
+def formatar(valor, mascara="dd/MM/yyyy"):
+    if not isinstance(mascara, str) or len(mascara) > 80 or "%" in mascara:
+        raise ValueError("Confira a máscara de data.")
+    d = data(valor)
+    partes = {"dd": d.day, "MM": d.month, "yyyy": d.year, "HH": getattr(d, "hour", 0),
+              "mm": getattr(d, "minute", 0), "ss": getattr(d, "second", 0)}
+    return re.sub("dd|MM|yyyy|HH|mm|ss", lambda m: str(partes[m[0]]).zfill(len(m[0])), mascara)
+
+
+def juntar(itens, separador=", "):
+    if not isinstance(itens, list) or not isinstance(separador, str):
+        raise ValueError("Informe uma lista e um separador.")
+    valores = []
+    n = 0
+    for item in itens:
+        texto = str(item)
+        n += len(texto) + len(separador)
+        if n > 65536:
+            limitado()
+        valores.append(texto)
+    return separador.join(valores)
+
+
+def item(valor, chave):
+    if type(valor) not in (dict, list, str) or type(chave) not in (int, str):
+        raise ValueError("Use uma chave ou posição válida.")
+    return valor[chave]
+
+
 FUNCOES = {
+    "Agora": datetime.now,
+    "Formatar": formatar,
+    "EstaVazio": lambda valor: valor is None or (not valor.strip() if isinstance(valor, str)
+                                                else valor in ([], {})),
+    "ParaDecimal": numero,
+    "ParaInteiro": lambda v: converter(v, "Inteiro"),
+    "Somar": lambda itens: sum((numero(v) for v in itens), Decimal(0)) if isinstance(itens, list) else limitado(),
+    "Juntar": juntar,
+    "Unicos": lambda itens: list(dict.fromkeys(itens)) if isinstance(itens, list) else limitado(),
+    "Trecho": lambda s, inicio, tamanho: str(s)[inicio:inicio+tamanho],
     "Contem": lambda valor, parte: str(parte) in str(valor),
     "ComecaCom": lambda valor, inicio: str(valor).startswith(str(inicio)),
     "TerminaCom": lambda valor, fim: str(valor).endswith(str(fim)),
@@ -97,7 +136,7 @@ FUNCOES = {
     "FormatarData": lambda d: data(d).strftime("%d/%m/%Y"),
     "Moeda": lambda n: f"{numero(n):.2f}".replace(".", ","),
     "Arredondar": lambda n: round(numero(n), 2),
-    "Item": operator.getitem,
+    "Item": item,
     "Concatenar": lambda *xs: "".join(map(str, xs)),
 }
 OPS = {
@@ -118,6 +157,24 @@ def limitado():
     raise ValueError("Expressão ou resultado grande demais.")
 
 
+METODOS = {"Formatar", "EstaVazio", "ParaDecimal", "ParaInteiro", "Maiusculas", "Minusculas",
+           "Limpar", "Contem", "ComecaCom", "TerminaCom", "Separar", "Quantidade",
+           "Juntar", "Unicos", "Somar", "Trecho", "Trocar", "Arredondar", "Moeda"}
+
+
+def arquivo_existe(no):
+    return (isinstance(no, ast.Call) and isinstance(no.func, ast.Attribute)
+            and no.func.attr == "Existe" and isinstance(no.func.value, ast.Name)
+            and no.func.value.id == "Arquivo")
+
+
+def usa_arquivo(p):
+    if "formula" not in p:
+        return False
+    texto = re.sub(r"{{([^{}]+)}}", "_campo", p["formula"].strip())
+    return any(arquivo_existe(n) for n in ast.walk(analisar(texto)))
+
+
 def analisar(texto):
     """Rejeitar nós não autorizados mesmo em trechos que o curto-circuito pularia."""
     if len(texto) > 4096:
@@ -126,7 +183,9 @@ def analisar(texto):
         raiz = ast.parse(texto, mode="eval")
     except (SyntaxError, RecursionError) as exc:
         raise ValueError("Confira a sintaxe da expressão.") from exc
-    permitidos = (ast.Expression, ast.Name, ast.Load, ast.Constant, ast.UnaryOp,
+    # Somente a sintaxe de chamada é aceita. Nenhum atributo Python é consultado.
+    chamadas = {n.func for n in ast.walk(raiz) if isinstance(n, ast.Call)}
+    permitidos = (ast.Subscript, ast.Attribute, ast.Expression, ast.Name, ast.Load, ast.Constant, ast.UnaryOp,
                   ast.USub, ast.Not, ast.BoolOp, ast.And, ast.Or, ast.Compare,
                   ast.BinOp, ast.Call, *OPS)
     for i, no in enumerate(ast.walk(raiz)):
@@ -134,14 +193,18 @@ def analisar(texto):
             limitado()
         if not isinstance(no, permitidos) or (
             isinstance(no, ast.Call) and (
-                not isinstance(no.func, ast.Name) or no.func.id not in FUNCOES or no.keywords
+                no.keywords or not (
+                    isinstance(no.func, ast.Name) and no.func.id in FUNCOES
+                    or isinstance(no.func, ast.Attribute) and no.func.attr in METODOS
+                    or arquivo_existe(no) and len(no.args) == 1
+                )
             )
-        ) or (isinstance(no, ast.Compare) and len(no.ops) != 1):
+        ) or (isinstance(no, ast.Attribute) and no not in chamadas) or (isinstance(no, ast.Compare) and len(no.ops) != 1):
             raise ValueError("Use apenas funções e operadores do Studio.")
     return raiz
 
 
-def avaliar(fonte, contexto, tipo="Automático"):
+def avaliar(fonte, contexto, tipo="Automático", pasta=None):
     if len(fonte) > 4096:
         limitado()
     nomes = {}
@@ -162,6 +225,16 @@ def avaliar(fonte, contexto, tipo="Automático"):
         return v
 
     def visitar(n):
+        if isinstance(n, ast.Subscript):
+            return item(calcular(n.value), calcular(n.slice))
+        if arquivo_existe(n):
+            from unisul.dados.operacoes import resolver
+            nome = calcular(n.args[0])
+            if not isinstance(nome, str):
+                raise ValueError("Informe um caminho relativo.")
+            return resolver(pasta, nome).is_file()
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute):
+            return FUNCOES[n.func.attr](calcular(n.func.value), *(calcular(x) for x in n.args))
         if isinstance(n, ast.Name):
             k = nomes.get(n.id, n.id)
             if k not in contexto:
@@ -230,7 +303,8 @@ def dependencias(fonte):
         raiz = analisar(re.sub(r"{{([^{}]+)}}", token, fonte.strip()))
     except (SyntaxError, RecursionError) as exc:
         raise ValueError("Confira a sintaxe da expressão.") from exc
+    reservados = {no.func.value for no in ast.walk(raiz) if arquivo_existe(no)}
     for no in ast.walk(raiz):
-        if isinstance(no, ast.Name) and no.id not in FUNCOES and no.id != "_campo":
+        if no not in reservados and isinstance(no, ast.Name) and no.id not in FUNCOES and no.id != "_campo":
             campos.add(no.id)
     return campos

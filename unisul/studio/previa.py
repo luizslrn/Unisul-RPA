@@ -295,6 +295,14 @@ class Previa:
                     except Exception as exc:
                         self.aviso(exc)
 
+                def expandida(_, campo=w, dados=valores, opcoes=nomes):
+                    from unisul.studio.formulas import Formula
+                    editor = Formula(self, campo.text(), dados, opcoes, p.get("formato", "Booleano"))
+                    if editor.exec():
+                        campo.setText(editor.texto())
+                    editor.deleteLater()
+
+                l.addWidget(botao("Editar expressão…", None, expandida))
                 l.addWidget(botao("Testar expressão", None, prever))
         if t == "element":
             if p["origem"] == "Desktop":
