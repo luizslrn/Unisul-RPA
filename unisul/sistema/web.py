@@ -103,7 +103,7 @@ class Navegador:
             else:
                 try:
                     item = self.localizar(alvo, False)
-                except SemCorrespondencia:
+                except Ausente:
                     item = None
                 if tipo == "web_ready":
                     estado = p["estado_web"]

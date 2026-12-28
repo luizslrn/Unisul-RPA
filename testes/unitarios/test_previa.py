@@ -58,12 +58,13 @@ class Previa(unittest.TestCase):
         self.assertEqual(avaliar('Item(it, "id")', {"it": {"id": 7}}), 7)
 
     def test_expressoes_limitadas(self):
+        self.assertEqual(avaliar("[1,2]", {}), [1, 2])
         for x in (
             "abc.atributo",
             "open('arquivo')",
             "10**100",
             "1/0",
-            "[1,2]",
+            "[" + "1," * 100 + "]",
             "1+" * 150 + "2",
         ):
             with self.assertRaises(ValueError):
