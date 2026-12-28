@@ -205,7 +205,7 @@ class Faixa(Destino, QPushButton):
         self.setAccessibleName(titulo)
         self.setCursor(Qt.PointingHandCursor)
         self.setToolTip("Solte aqui ou use + para inserir uma ação.")
-        self.setFixedHeight(46 if not trilhos else 34)
+        self.setFixedHeight(round((46 if not trilhos else 34) * editor.zoom))
         self.ativo = bloco is editor.bloco and editor.i < 0
         self.preparar_destino(editor, bloco)
         self.clicked.connect(lambda: editor.escolher(-1, bloco))
@@ -222,7 +222,7 @@ class Faixa(Destino, QPushButton):
         x, fim = base(p, self, self.trilhos, self.trilhos[-1] if self.trilhos else 0)
         cor = QColor("#BD1320" if destaque else "#444953")
         fonte = p.font()
-        fonte.setPixelSize(12)
+        fonte.setPixelSize(round(12*self.editor.zoom))
         fonte.setWeight(fonte.Weight.DemiBold)
         p.setFont(fonte)
         if self.trilhos:
@@ -579,7 +579,7 @@ class Arvore(Selecao):
         self.depurar.setText("Depurar" + (f" ({qtd_paradas})" if qtd_paradas else ""))
         area, coluna = box(False, (0, 15, 0, 18), 0, "diagrama")
         quadro, l = box(False, (0, 0, 0, 0), 0, "trilha")
-        quadro.setMaximumWidth(LARGURA_ACAO + 2 * RECUO * altura(self.passos) + 86)
+        quadro.setMaximumWidth(round(self.zoom * (LARGURA_ACAO + 2 * RECUO * altura(self.passos))) + 86)
         faixa_central, centro = box(True, gap=0)
         centro.addStretch()
         centro.addWidget(quadro, 1000)
@@ -606,6 +606,7 @@ class Arvore(Selecao):
                 card = self.tipo_cartao(
                     p, numero, ativo, lambda i=i: self.escolher(i, bloco)
                 )
+                card.setFixedHeight(max(30 if card.compacto else 53, round(card.height()*self.zoom)))
                 card.selecionado = id(p) in self.selecao
                 card.origem = (bloco, i)
                 card.trilhos = trilhos
@@ -654,6 +655,7 @@ class Arvore(Selecao):
             l.addSpacing(52)
         faixa(self.passos, "Fluxo principal", [])
         self.substituir_lista(area)
+        self.mostrar_trajeto()
         self.atualizar_estrutura()
         self.propriedades()
         if hasattr(self, "repetir") and self.arquivo:

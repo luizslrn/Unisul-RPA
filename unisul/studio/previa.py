@@ -442,7 +442,8 @@ class Previa:
             )
 
     def guardar_aba(self):
-        campos = "passos bloco i arquivo caminho_fluxo resumo_fluxo fonte_nao_carregada dados todos sujo logs eventos resultados situacoes historico_edicao".split()
+        self.gravar_copia()
+        campos = "rascunho passos bloco i arquivo caminho_fluxo resumo_fluxo fonte_nao_carregada dados todos sujo logs eventos resultados situacoes historico_edicao".split()
         self.docs[self.indice_doc] = (
             self.nome.text(),
             self.demo.isChecked(),
@@ -462,6 +463,7 @@ class Previa:
         self.indice_doc = i
         doc = self.docs[i]
         if not doc:
+            self.rascunho = None
             self.definir("Meu fluxo", [])
             return
         nome, demo, campos = doc
@@ -483,6 +485,8 @@ class Previa:
         self.abas.setCurrentIndex(i)
         if not self.continuar():
             return
+        self.descartar_copias(False)
+        self.sujo = False
         if len(self.docs) == 1:
             self.definir("Meu fluxo", [])
             return

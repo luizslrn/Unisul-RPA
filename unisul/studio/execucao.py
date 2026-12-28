@@ -16,6 +16,11 @@ class ControlesExecucao:
         self.passo = None
         self.cancelado = False
         self.bloqueados = []
+        from PySide6.QtWidgets import QLabel
+        self.etapa = QLabel()
+        self.etapa.setStyleSheet("font-weight:600;color:#B7101E;padding:0 6px")
+        self.etapa.hide()
+        barra.addWidget(self.etapa)
         self.parar = botao("Parar", None, None, "parar", "Interromper o fluxo")
         self.parar.setEnabled(False)
         self.parar.pressed.connect(self.interromper)
@@ -78,6 +83,11 @@ class ControlesExecucao:
     def progresso(self, texto, numero=None):
         e = self.editor
         e.estado.setText(texto)
+        if self.job and self.manter.isChecked():
+            atual = numero or self.job.passo_atual
+            self.etapa.setText(f"Passo {atual} / {len(self.job.numeros)}")
+            self.etapa.setToolTip(texto)
+            self.etapa.show()
         if e.indicar_resultados and self.manter.isChecked():
             anterior = self.passo
             self.passo = numero or self.job.passo_atual
@@ -111,6 +121,7 @@ class ControlesExecucao:
             self.job.solicitar_parada()
 
     def liberar(self):
+        self.etapa.hide()
         self.job = None
         self.passo = None
         self.atualizar.show()

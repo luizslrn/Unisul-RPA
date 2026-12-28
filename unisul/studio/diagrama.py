@@ -13,13 +13,14 @@ LARGURA_ACAO = 328
 RECUO = 34
 
 
-def limites(largura, trilhos, altura=0):
+def limites(largura, trilhos, altura=0, zoom=1.0):
     """O espaço extra de cada contêiner depende do seu ramo mais profundo."""
     profundidade = trilhos[0] if trilhos else altura
-    margem = min(40, max(22, (largura - LARGURA_ACAO) // 2))
+    alvo = round(LARGURA_ACAO * zoom)
+    margem = min(40, max(22, (largura - alvo) // 2))
     disponivel = largura - 2 * margem
-    recuo = min(RECUO, max(3, (disponivel - 210) // (2 * max(1, profundidade))))
-    simples = min(LARGURA_ACAO, disponivel - 2 * recuo * profundidade)
+    recuo = min(round(RECUO*zoom), max(3, (disponivel - 210) // (2 * max(1, profundidade))))
+    simples = min(alvo, disponivel - 2 * recuo * profundidade)
     x = (largura - max(1, simples + 2 * recuo * altura)) // 2
     return x, largura - x
 
@@ -28,12 +29,12 @@ def base(p, widget, trilhos, altura=0):
     w, h = widget.width(), widget.height()
     p.fillRect(widget.rect(), FUNDO)
     for nivel in trilhos:
-        x, fim = limites(w, trilhos, nivel)
+        x, fim = limites(w, trilhos, nivel, widget.editor.zoom)
         p.fillRect(x, 0, fim - x, h, Qt.white)
         p.setPen(BORDA)
         p.drawLine(x, 0, x, h)
         p.drawLine(fim, 0, fim, h)
-    return limites(w, trilhos, altura)
+    return limites(w, trilhos, altura, widget.editor.zoom)
 
 
 def mais(p, centro, ativo=False):

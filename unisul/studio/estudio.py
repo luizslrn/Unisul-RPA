@@ -269,7 +269,7 @@ class Estudio:
         self.paginas.addWidget(self.esquerda)
         painel, col = box(False, (12, 8, 12, 10), 9)
         self.procurar = QLineEdit()
-        self.procurar.setPlaceholderText("Localizar passo")
+        self.procurar.setPlaceholderText("Buscar ação, variável ou texto")
         self.procurar.setAccessibleName("Localizar passo")
         self.procurar.setClearButtonEnabled(True)
         self.procurar.addAction(icone("search"), QLineEdit.LeadingPosition)
@@ -332,6 +332,7 @@ class Estudio:
             return
         self.arvore.clear()
         self.destinos_busca = []
+        from unisul.studio.oficina import indice
         termo = normal(self.procurar.text().strip())
 
         def montar(bloco, pai):
@@ -339,7 +340,7 @@ class Estudio:
                 num = self.posicoes[id(p)] + 1
                 descricao = f"{num:02}   {titulo(p)}"
                 legenda = f"{descricao} · {self.detalhe(p)}"
-                if termo and termo not in normal(legenda + " " + NOMES[p["tipo"]]):
+                if termo and termo not in normal(legenda + " " + NOMES[p["tipo"]] + " " + indice(p)):
                     item = pai
                 else:
                     item = QTreeWidgetItem(pai, [descricao])
@@ -539,6 +540,7 @@ class Estudio:
     def marcar_edicao(self):
         self.situacoes = {}
         self.sujo = True
+        self.pendencia.start(1800)
         self.rotulo_aba()
         self.setWindowModified(True)
         self.estado.setStyleSheet("")

@@ -220,8 +220,8 @@ class Cartao(Origem, Destino, QFrame):
             super().keyPressEvent(event)
 
     def posicionar_seta(self):
-        _, fim = limites(self.width(), self.trilhos, self.altura)
-        self.seta.move(fim - 27, 5 if self.compacto else 2)
+        _, fim = limites(self.width(), self.trilhos, self.altura, self.editor.zoom)
+        self.seta.move(fim - 27, (self.height()-26)//2 if self.compacto else max(0,round(14*self.editor.zoom)-13))
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -237,7 +237,8 @@ class Cartao(Origem, Destino, QFrame):
         numero = int(self.numero)
         ativo = controles.passo == numero if executando else self.selecionado
         realce = self.underMouse() or self.hasFocus()
-        cab = h - 2 if self.compacto else 28
+        z = self.editor.zoom
+        cab = h - 2 if self.compacto else max(25, round(28*z))
         cor = "#FFF1F2" if ativo else "#E9EDF1" if realce else "#F4F5F7"
         p.fillRect(inicio, 0, fim - inicio, h, Qt.white)
         p.fillRect(inicio + 1, 1, fim - inicio - 1, cab, QColor(cor))
@@ -258,7 +259,7 @@ class Cartao(Origem, Destino, QFrame):
         x = inicio + 33
         livre = max(0, fim - x - (56 if self.underMouse() else 32))
         fonte = p.font()
-        fonte.setPixelSize(13)
+        fonte.setPixelSize(round(13*z))
         fonte.setWeight(fonte.Weight.DemiBold)
         p.setFont(fonte)
         p.setPen(QColor("#20242B"))
@@ -275,7 +276,7 @@ class Cartao(Origem, Destino, QFrame):
             )
         titulo = p.fontMetrics().elidedText(self.titulo, Qt.ElideRight, largura)
         p.drawText(x, 1, largura + 1, cab, alinhamento, titulo)
-        fonte.setPixelSize(12 if self.compacto else 13)
+        fonte.setPixelSize(round((12 if self.compacto else 13)*z))
         fonte.setWeight(fonte.Weight.Normal)
         p.setFont(fonte)
         if self.compacto:
@@ -285,8 +286,8 @@ class Cartao(Origem, Destino, QFrame):
             alinhamento = Qt.AlignRight | Qt.AlignVCenter
         else:
             p.setPen(QColor("#CDD3D9"))
-            p.drawRect(inicio + 13, 34, fim - inicio - 26, 23)
-            self.valor_rect = QRectF(inicio + 20, 34, max(0, fim - inicio - 40), 24)
+            p.drawRect(inicio + 13, cab+4, fim - inicio - 26, h-cab-10)
+            self.valor_rect = QRectF(inicio + 20, cab+4, max(0, fim - inicio - 40), h-cab-9)
         detalhe = p.fontMetrics().elidedText(
             resumo,
             Qt.ElideRight,
@@ -371,7 +372,10 @@ from unisul.motor.catalogo import ACOES as EXTRAS, OPCIONAIS
 from unisul.dados.operacoes import ARQUIVOS
 
 
-class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
+from unisul.studio.oficina import Oficina
+
+
+class Editor(Oficina, Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWindow):
     tipo_cartao = Cartao
 
     def substituir_lista(self, area):
@@ -429,7 +433,6 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
         ]:
             exemplos.addAction(texto, fn)
         opcoes.addSeparator()
-        opcoes.addAction("Fechar\tCtrl+W", self.fechar_atual)
         QShortcut("Ctrl+W", self, activated=self.fechar_atual).setAutoRepeat(False)
         barra.addSpacing(6)
         barra.addWidget(divisoria(True))
@@ -520,6 +523,8 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
         linha.addWidget(self.layout_menu)
         self.montar_abas()
         self.meio.addWidget(titulo)
+        self.instalar_oficina(opcoes, linha)
+        opcoes.addAction("Fechar\tCtrl+W", self.fechar_atual)
         self.meio.addWidget(divisoria())
         self.lista = rolagem()
         self.meio.addWidget(self.lista, 1)
@@ -617,10 +622,12 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
             ):
                 e.ignore()
                 return
+            self.descartar_copias()
             QApplication.quit()
 
     def definir(self, nome, passos, demo=False, arquivo=None, todos=True):
         dados = ler(arquivo) if arquivo else []
+        self.descartar_copias(False)
         self.caminho_fluxo = self.resumo_fluxo = None
         self.fonte_nao_carregada = None
         self.situacoes = {}
@@ -724,6 +731,7 @@ class Editor(Previa, Estudio, Arvore, Propriedades, PainelInteligente, QMainWind
                 raise OSError(destino.errorString())
             if destino.write(conteudo) != len(conteudo) or not destino.commit():
                 raise OSError(destino.errorString())
+            self.descartar_copias(False)
             self.caminho_fluxo = path
             self.resumo_fluxo = sha256(conteudo).digest()
             self.sujo = False
