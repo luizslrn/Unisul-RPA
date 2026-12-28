@@ -15,7 +15,7 @@ def testar():
         e.show()
         e.definir("Projeto", [dict(novo("subflow"), passos=[novo("log")])])
         e.escolher(0, e.passos[0]["passos"])
-        assert "Rotina" in e.trajeto.toolTip()
+        assert "Subfluxo" in e.trajeto.toolTip()
         e.escala.setCurrentText("130%")
         assert e.marcado.height() > 65
         e.escala.setCurrentText("100%")
