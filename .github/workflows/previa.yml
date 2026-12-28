@@ -16,7 +16,7 @@ jobs:
       - name: Conferir a origem do ZIP
         run: |
           set -eu
-          git checkout --detach d687e39b32b1669a57201d03e9cb6172aff4bf34
+          git checkout --detach f059992b72ce9ad1265ba04d79014f0ebded6009
           python3 - <<'PYTHON'
           from zipfile import ZipFile, ZipInfo
           import subprocess
@@ -103,7 +103,7 @@ jobs:
           XDG_CONFIG_HOME: ${{ runner.temp }}/config
         run: |
           set -eu
-          git checkout --detach d687e39b32b1669a57201d03e9cb6172aff4bf34
+          git checkout --detach f059992b72ce9ad1265ba04d79014f0ebded6009
           sudo apt-get update -qq
           sudo apt-get install -y -qq libegl1 libgl1 libxkbcommon0 libdbus-1-3 libasound2t64 libnss3 libatk-bridge2.0-0 libxcomposite1 libxdamage1 libxrandr2 libgbm1 libcups2t64
           python3 -m venv .venv
