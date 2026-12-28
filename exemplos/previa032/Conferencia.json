@@ -1,0 +1,69 @@
+{
+  "nome": "Conferência de pedido",
+  "versao": 2,
+  "passos": [
+    {
+      "tipo": "declare",
+      "nome": "linha",
+      "formato": "Dicionário",
+      "formula": "'{\"ID\": \"102\", \"Total\": \"1.234,50\", \"Registro\": \"\"}'",
+      "escopo": "Fluxo"
+    },
+    {
+      "tipo": "expression",
+      "nome": "pendente",
+      "formula": "linha[\"Registro\"].EstaVazio() and linha[\"Total\"].ParaDecimal() > 1000",
+      "formato": "Booleano"
+    },
+    {
+      "tipo": "if",
+      "texto": "{{pendente}}",
+      "operador": "Igual a",
+      "valor": "True",
+      "entao": [
+        {
+          "tipo": "expression",
+          "nome": "total",
+          "formula": "linha[\"Total\"].ParaDecimal().Moeda()",
+          "formato": "Automático"
+        },
+        {
+          "tipo": "log",
+          "nivel": "Info",
+          "texto": "Total pendente • {{total}}",
+          "privado": false
+        }
+      ],
+      "senao": [
+        {
+          "tipo": "log",
+          "nivel": "Info",
+          "texto": "Sem pendência",
+          "privado": false
+        }
+      ]
+    }
+  ],
+  "teste": false,
+  "todos": false,
+  "planilha": null,
+  "editor": {
+    "1": {
+      "nome": "Ler pedido de exemplo",
+      "fechado": false
+    },
+    "2": {
+      "anotacao": "Acima de R$ 1.000 e sem registro",
+      "nome": "Conferir registro e valor",
+      "fechado": false
+    },
+    "3": {
+      "nome": "Pedido pendente",
+      "fechado": false
+    },
+    "4": {
+      "nome": "Formatar valor",
+      "fechado": false
+    }
+  }
+}

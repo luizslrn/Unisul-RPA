@@ -135,6 +135,20 @@ class PainelWeb(QDialog):
         r.addWidget(self.abrir)
         self.indicar = botao("Indicar na página", None, self.indicacao, "primary")
         r.addWidget(self.indicar)
+        self.explorar = botao("Explorar árvore", None, self.abrir_arvore)
+        r.addWidget(self.explorar)
+        self.campos_contexto = {}
+        r = linha()
+        for chave, dica in [("quadros", "Iframes CSS separados por |"),
+                            ("recipiente", "Contêiner CSS, ex. tr"),
+                            ("rotulos", "Textos exatos, ex. 102 | SC")]:
+            campo = QLineEdit(p.get(chave, ""))
+            campo.setPlaceholderText(dica)
+            campo.setAccessibleName(dica)
+            campo.setToolTip(dica)
+            self.campos_contexto[chave] = campo
+            campo.textChanged.connect(self.invalidar_contexto)
+            r.addWidget(campo, 1)
         self.aviso = label(
             "Abra a página, navegue até o formulário e clique em Indicar na página. Esc cancela a indicação.",
             "hint",
@@ -189,6 +203,9 @@ class PainelWeb(QDialog):
         r = linha()
         self.foto = label("")
         r.addWidget(self.foto)
+        self.reparar = botao("Recuperar seletor", None, self.recuperar)
+        self.reparar.setToolTip("Conservar apenas alternativas confirmadas e retirar seletores ausentes após testar.")
+        r.addWidget(self.reparar)
         self.visual = QCheckBox(
             "Salvar recorte no JSON e usar como último recurso em Clique"
         )
@@ -266,15 +283,55 @@ class PainelWeb(QDialog):
             if self.linhas[ordem.logicalIndex(i)][0].isChecked()
         ]
 
+    def recuperar(self):
+        validos = [x for x in self.selecionados() if x[3].text() in ("Único","Reencontrado")]
+        if not validos:
+            self.aviso.setText("Nenhuma alternativa confirmada. Indique novamente ou explore a árvore.")
+            return
+        for x in self.linhas:
+            if x not in validos:
+                x[0].setChecked(False)
+        self.aviso.setText("Alternativas não confirmadas desmarcadas. Confira com Destacar antes de aplicar.")
+
+    def contexto_web(self):
+        return {k: campo.text().strip() for k, campo in self.campos_contexto.items()}
+
+    def invalidar_contexto(self):
+        for linha in self.linhas:
+            linha[3].setText("A testar")
+        self.controles()
+
+    def abrir_arvore(self):
+        from unisul.studio.explorador import Explorador
+        def mostrar(itens):
+            janela = Explorador(self, itens)
+            if janela.exec() and janela.selecionado:
+                item = janela.selecionado
+                self.web.indicado = None
+                for k, campo in self.campos_contexto.items():
+                    campo.setText(item["quadros"] if k == "quadros" else "")
+                self.preencher([dict(origem="CSS", seletor=item["css"], motivo="Estrutura")], None, False)
+                if not self.nome.text():
+                    self.nome.setText("alvo_" + str(len(self.nomes) + 1))
+                self.aviso.setText("Confira o caminho com Testar sem clicar antes de aplicar.")
+            janela.deleteLater()
+        self.tarefa(self.web.explorar, mostrar)
+
     def controles(self, *_):
         livre = self.futuro is None and not self.capturando
         self.url.setEnabled(livre and not self.conectado)
         self.abrir.setEnabled(livre and not self.conectado)
         self.indicar.setEnabled(livre and self.conectado)
+        self.explorar.setEnabled(livre and self.conectado)
+        for campo in self.campos_contexto.values():
+            campo.setEnabled(livre)
         self.tabela.setEnabled(livre)
         self.visual.setEnabled(livre)
         self.nome.setEnabled(livre)
         marcadas = self.selecionados()
+        self.reparar.setEnabled(livre and self.conectado and
+            any(x[3].text() in ("Único","Reencontrado") for x in marcadas)
+            and any(x[3].text() not in ("Único","Reencontrado","A testar") for x in marcadas))
         for b in [self.testar, self.recarregar, self.destacar]:
             b.setEnabled(livre and self.conectado and bool(marcadas))
         nome = self.nome.text().strip()
@@ -386,6 +443,8 @@ class PainelWeb(QDialog):
                 nome = f"{base}_{n}"
                 n += 1
             self.nome.setText(nome)
+        for campo in self.campos_contexto.values():
+            campo.clear()
         if dados["itens"]:
             self.preencher(dados["itens"], dados["imagem"])
         else:
@@ -414,7 +473,7 @@ class PainelWeb(QDialog):
                 f"Alvo destacado no navegador pelo seletor {indice}. Nenhum clique enviado."
             )
 
-        self.tarefa(self.web.destacar, feito, itens)
+        self.tarefa(self.web.destacar, feito, [dict(x, **self.contexto_web()) for x in itens])
 
     def teste(self, recarregar=False):
         if (
@@ -443,7 +502,7 @@ class PainelWeb(QDialog):
         if recarregar:
             for linha in self.linhas:
                 linha[3].setText("A testar")
-        self.tarefa(self.web.testar, pronto, itens, recarregar)
+        self.tarefa(self.web.testar, pronto, [dict(x, **self.contexto_web()) for x in itens], recarregar)
 
     def salvar(self, mais=False):
         if self.linhas:
@@ -456,6 +515,7 @@ class PainelWeb(QDialog):
                 nome=self.nome.text().strip(),
                 **itens[0],
                 alternativas=itens[1:],
+                **self.contexto_web(),
                 imagem=self.imagem if self.visual.isChecked() else None,
             )
             self.resultados.append(el)

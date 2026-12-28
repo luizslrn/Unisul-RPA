@@ -9,6 +9,8 @@ COMPARACOES = ["Igual a", "Diferente de", "Contém", "Não contém", "Começa co
                "Termina com", "Maior que", "Menor que", "Maior ou igual",
                "Menor ou igual", "Está vazio", "Não está vazio"]
 ACOES = {
+    "web_scroll": ("Rolar componente", dict(ref="lista", deslocamento=["Para baixo", "Para cima", "Até o início", "Até o fim"], pixels=360)),
+    "web_cell": ("Ler célula web", dict(ref="grade", posicao=1, coluna="Total", nome="valor")),
     "web_tab": ("Selecionar aba ou pop-up", dict(buscar_aba=["Título", "URL"], texto="Relatório", limite=10000)),
     "web_back": ("Voltar à aba inicial", dict(fechar=False)),
     "web_upload": ("Enviar arquivo", dict(ref="arquivo", caminho="entrada.pdf", limite=10000)),
@@ -79,6 +81,7 @@ ACOES = {
 BLOCOS = {k: ("passos",) for k in ("scope", "browser", "subflow", "while", "do_until")}
 BLOCOS["switch"] = ("primeiro", "segundo", "padrao")
 OPCIONAIS = {
+    "element": dict(quadros="", recipiente="", rotulos="", ajustar_escala=False, segunda_ancora="", segundo_lado=["À esquerda","À direita","Acima","Abaixo"]),
     "subflow": dict(entradas="", saidas="", externo=False),
     "message": dict(
         titulo="Unisul RPA",
@@ -105,7 +108,7 @@ OPCIONAIS = {
         limite=5000,
         tentativas=0,
     ),
-    "smart": dict(ref=""),
+    "smart": dict(ref="", ajustar_escala=False, segunda_ancora="", segundo_lado=["À esquerda","À direita","Acima","Abaixo"]),
 }
 for _t in ("smart", "ocr", "click", "fill"):
     OPCIONAIS.setdefault(_t, {}).update(

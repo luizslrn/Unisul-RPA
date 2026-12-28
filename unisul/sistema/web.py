@@ -1,6 +1,7 @@
 """Uma sessão isolada por bloco. Todos os comandos rodam na mesma thread."""
 
 from urllib.parse import urlsplit
+from unisul.sistema.estrutura_web import localizar_em, GRADE, opcao_customizada
 from unisul.sistema.tela import Ausente
 
 
@@ -48,6 +49,24 @@ class Navegador:
         from unisul.dados.operacoes import resolver
 
         tipo = p["tipo"]
+        if tipo == "web_cell":
+            tabela = self.executar(alvo, "table")
+            if not 1 <= p["posicao"] <= len(tabela) or p["coluna"] not in tabela[0]:
+                raise ValueError("Confira a posição e o cabeçalho da tabela web.")
+            return tabela[p["posicao"]-1][p["coluna"]]
+        if tipo == "web_scroll":
+            item = self.localizar(alvo)
+            sentido = p["deslocamento"]
+            delta = p["pixels"] * (-1 if sentido == "Para cima" else 1)
+            mudou = item.evaluate("""(e, [modo, delta]) => {
+                if (e.scrollHeight <= e.clientHeight) return false;
+                e.scrollTo({top:modo==="Até o início"?0:modo==="Até o fim"?e.scrollHeight:e.scrollTop+delta,
+                            behavior:"instant"});
+                return true;
+            }""", [sentido, delta])
+            if not mudou:
+                raise ValueError("O componente não tem rolagem vertical.")
+            return
         if tipo == "web_back":
             if self.inicial.is_closed():
                 raise ValueError("A aba inicial foi fechada.")
@@ -132,15 +151,24 @@ class Navegador:
                 self.api.stop()
 
     def localizar(self, p, visivel=True):
-        for item in (p, *p.get("alternativas", [])):
-            alvo = self.page.locator(item["origem"].lower() + "=" + item["seletor"])
+        reserva = None
+        for indice, item in enumerate((p, *p.get("alternativas", []))):
+            alvo = localizar_em(self.page, item, p)
             n = alvo.count()
             if n > 1:
                 raise ValueError("Seletor web ambíguo. Revise o elemento no inspetor.")
             if n == 1:
                 if visivel and not alvo.is_visible():
                     raise Ausente("Elemento web oculto.")
-                return alvo
+                if indice == 0:
+                    return alvo
+                if reserva is not None and not alvo.evaluate(
+                    "(el, outro) => el === outro", reserva.element_handle(timeout=1500), timeout=1500
+                ):
+                    raise ValueError("Seletores de reserva indicam controles diferentes.")
+                reserva = alvo
+        if reserva is not None:
+            return reserva
         raise SemCorrespondencia("Elemento web ausente.")
 
     def clique_visual(self, p, modo):
@@ -179,13 +207,14 @@ class Navegador:
         try:
             a = self.localizar(p)
         except SemCorrespondencia:
-            if acao == "smart" and "alternativas" in p and p.get("imagem"):
+            if acao == "smart" and "alternativas" in p and p.get("imagem") and not any(p.get(k) for k in ("quadros", "recipiente", "rotulos")):
                 return self.clique_visual(p, valor)
             raise
         if acao == "presente":
             return a.bounding_box()
         if acao == "senha":
-            protegido = a.and_(self.page.locator('input[type="password"]'))
+            from unisul.sistema.estrutura_web import contexto
+            protegido = a.and_(contexto(self.page, p).locator('input[type="password"]'))
             if protegido.count() != 1:
                 raise ValueError("Campo de senha esperado.")
             protegido.fill(valor)
@@ -200,7 +229,12 @@ class Navegador:
         elif acao == "drag":
             a.drag_to(self.localizar(extra))
         elif acao == "choose":
-            a.select_option(label=valor)
+            if a.evaluate("e => e.matches('select')"):
+                a.select_option(label=valor)
+                if not a.evaluate("(e,t)=>[...e.selectedOptions].some(o=>o.label===t)", valor):
+                    raise ValueError("Opção não confirmada no campo.")
+            else:
+                opcao_customizada(self.page, a, valor, p)
         elif acao == "attribute":
             if valor.lower() in ("value", "valor"):
                 return self.executar(p, "ler", "Valor")
@@ -229,9 +263,7 @@ class Navegador:
         elif acao == "final":
             a.press(valor)
         elif acao == "table":
-            linhas = a.evaluate(
-                "e => Array.from(e.rows, r => Array.from(r.cells,c => c.innerText.trim()))"
-            )
+            linhas = a.evaluate(GRADE)
             if (
                 not linhas
                 or not all(linhas[0])

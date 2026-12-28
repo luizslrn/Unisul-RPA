@@ -1,6 +1,6 @@
 # Unisul RPA
 
-**Prévia 0.29** · [Relatório e primeiros testes](docs/relatorio-029.md) · [Pacotes para avaliação](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.29-preview.1)
+**Prévia 0.32** · [Relatório e primeiros testes](docs/relatorio-032.md) · [Pacotes para avaliação](https://github.com/luizslrn/Unisul-RPA/releases/tag/v0.32-preview.1)
 
 Studio de automação em português para Windows e Linux X11. Monte fluxos visuais para preencher formulários, ler planilhas, localizar elementos na tela e automatizar o navegador.
 

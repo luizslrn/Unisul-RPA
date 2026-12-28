@@ -26,6 +26,9 @@ from unisul.motor.logica import ROTULOS, iterar
 from unisul.sistema.inteligente import PERFIS, perfil_atual
 
 TITULOS = dict(
+    quadros="Caminho de iframes (CSS separados por |)",
+    recipiente="Contêiner ou linha (CSS)", rotulos="Âncoras exatas da linha (separe com |)",
+    deslocamento="Direção", pixels="Distância em pixels",
     buscar_aba="Localizar aba por", estado_web="Esperar até",
     entradas="Entradas (interna=externa)", saidas="Saídas (interna=externa)", externo="Externo",
     tabela="Variável da tabela", coluna="Coluna", segunda="Segunda tabela",
@@ -116,6 +119,10 @@ class Previa:
             )
         base = l
         for k, esquema in campos(t).items():
+            if k in ("ajustar_escala", "segunda_ancora", "segundo_lado"):
+                continue
+            if k in ("quadros", "recipiente", "rotulos") and p.get("origem") not in ("CSS", "XPath"):
+                continue
             if t == "subflow" and k in ("entradas", "saidas", "externo"):
                 continue
             if t == "element" and k == "nome":
@@ -265,7 +272,7 @@ class Previa:
                 "texto",
                 "opcoes",
                 "esperado",
-                "criterio", "aba", "intervalo", "inicio", "modelo_xlsx",
+                "rotulos", "criterio", "aba", "intervalo", "inicio", "modelo_xlsx",
                 "formula",
                 "destino",
                 "caminho",

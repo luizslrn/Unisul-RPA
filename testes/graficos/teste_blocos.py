@@ -55,6 +55,9 @@ def teste():
 
     p = e.passos[0]
     src = next(w for w in e.esquerda.findChildren(Acao) if w.origem == "fill")
+    # A paleta pode ultrapassar a altura do painel quando há mais categorias.
+    e.esquerda.ensureWidgetVisible(src)
+    QTest.qWait(120)
     arrastar(src, faixa(p["entao"]))
     assert len(p["entao"]) == 1, p
     e.atualizar_campo("texto", "Olá")

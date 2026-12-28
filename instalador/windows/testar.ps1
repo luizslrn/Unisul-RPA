@@ -53,7 +53,7 @@ try {
     }
     foreach ($tentativa in 1,2) {
         Invoke-TestSetup $setup $param
-        if (!(Select-String '0.29-pre.1.zip' 'unisul\sistema\versoes.py' -SimpleMatch)) { throw 'Old version' }
+        if (!(Select-String '0.32-pre.1.zip' 'unisul\sistema\versoes.py' -SimpleMatch)) { throw 'Old version' }
         if (Test-Path "$env:LOCALAPPDATA\Programs\Unisul RPA\Aplicativo") { throw 'Duplicate installation' }
         if (Test-Path '.atualizacoes\troca.lock') { throw 'Lock not released' }
         cmd.exe /d /c 'iniciar.bat --preparar <nul'
@@ -104,6 +104,8 @@ else:
     if ($LASTEXITCODE) { throw 'Unit tests' }
     & $python -B -m unisul.robot executar exemplos/projeto029/Principal.json --confirmar --sem-log
     if ($LASTEXITCODE) { throw 'Project execution' }
+    & $python -B -m unisul.robot executar exemplos/previa032/Conferencia.json --confirmar --sem-log
+    if ($LASTEXITCODE) { throw "Preview project execution" }
     & $python -B -m unittest testes.unitarios.test_travas
     if ($LASTEXITCODE) { throw 'Update locks' }
     $env:UNISUL_TESTE_ISOLADO = '1'

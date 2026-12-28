@@ -44,7 +44,9 @@ def novo_alvo():
 
 def resolver_variaveis(p, contexto):
     alvo = p.copy()
-    for k in ("texto", "ancora"):
+    for k in ("texto", "ancora", "segunda_ancora"):
+        if k not in p:
+            continue
         valor = substituir_vars(p[k], contexto)
         if p[k].strip() and not valor.strip():
             raise ValueError("O texto do alvo ou da âncora ficou vazio.")
@@ -303,10 +305,45 @@ def parecido(a, b):
     return SequenceMatcher(None, a, b, autojunk=False).ratio() >= 0.88
 
 
-def escolher(caixas, ancoras, lado):
+def imagens_escaladas(img, dados):
+    """Alternativa optativa para uma sessão remota redimensionada."""
+    import cv2
+    import numpy as np
+    w, h, pixels = decodificar(dados)
+    if min(w, h) < 12:
+        raise ValueError("Use um recorte maior para tolerar mudança de escala.")
+    tela = np.frombuffer(rgb(img), np.uint8).reshape(img.height(), img.width(), 4)[:, :, :3]
+    rec = np.frombuffer(pixels, np.uint8).reshape(h, w, 4)[:, :, :3]
+    if rec.std(axis=(0, 1)).max() < 12:
+        raise ValueError("Use um recorte com mais contraste.")
+    candidatos = []
+    for escala in (1, 0.75, 0.8, 0.9, 1.1, 1.2, 1.25, 1.5):
+        x, y = round(w*escala), round(h*escala)
+        if x > img.width() or y > img.height():
+            continue
+        parte = cv2.resize(rec, (x, y), interpolation=cv2.INTER_LINEAR)
+        pontos = cv2.matchTemplate(tela, parte, cv2.TM_CCOEFF_NORMED)
+        for _ in range(12):
+            _, nota, _, (a, b) = cv2.minMaxLoc(pontos)
+            if nota < 0.965:
+                break
+            candidatos.append((nota, QRect(a,b,x,y)))
+            pontos[max(0,b-y//3):b+y//3+1, max(0,a-x//3):a+x//3+1] = 0
+        else:
+            raise ValueError("Recorte muito repetido. Restrinja a área.")
+    saida = []
+    for _, caixa in sorted(candidatos, key=lambda x: -x[0]):
+        if not any((caixa.center()-outra.center()).manhattanLength() <= 4 for outra in saida):
+            saida.append(caixa)
+    return saida
+
+
+def escolher(caixas, ancoras, lado, segunda=None, segundo_lado=LADOS[0]):
     caixas = list(dict.fromkeys(r.getRect() for r in caixas))
     caixas = [QRect(*r) for r in caixas]
-    if ancoras is not None:
+    for ancoras, lado in ((ancoras, lado), (segunda, segundo_lado)):
+        if ancoras is None:
+            continue
         unicas = {r.getRect() for r in ancoras}
         if not unicas:
             raise Ausente("Âncora não encontrada.")
@@ -363,7 +400,9 @@ def por_estrutura(dados, p, area, info=None):
         if p["ancora"]
         else None
     )
-    ret = escolher([QRect(*i["caixa"]) for i in exatos], ancoras, p["lado"])
+    segunda = ([QRect(*i["caixa"]) for i in itens if mesmo_texto(i["texto"], p["segunda_ancora"])]
+               if p.get("segunda_ancora") else None)
+    ret = escolher([QRect(*i["caixa"]) for i in exatos], ancoras, p["lado"], segunda, p.get("segundo_lado", LADOS[0]))
     if any(not i["ativo"] and QRect(*i["caixa"]) == ret for i in exatos):
         raise ValueError("O controle está desabilitado.")
     if info:
@@ -423,14 +462,18 @@ def localizar(p, img, area, info):
                 raise
     achados = imagens(img, p["imagem"]) if p["imagem"] else []
     metodo = "Imagem"
+    if not achados and p.get("ajustar_escala") and p["imagem"]:
+        achados = imagens_escaladas(img, p["imagem"])
+        metodo = "Imagem ajustada"
     grupos = []
-    if p["ancora"] or (not achados and p["texto"]):
+    if p["ancora"] or p.get("segunda_ancora") or (not achados and p["texto"]):
         grupos = reconhecer(img, img.height() < 90 and img.width() < 900)
     if not achados and p["texto"]:
         achados = palavras(grupos, p["texto"])
         metodo = "OCR"
     ancoras = palavras(grupos, p["ancora"]) if p["ancora"] else None
-    ret = escolher(achados, ancoras, p["lado"])
+    segunda = palavras(grupos, p["segunda_ancora"]) if p.get("segunda_ancora") else None
+    ret = escolher(achados, ancoras, p["lado"], segunda, p.get("segundo_lado", LADOS[0]))
     return ret.translated(area.topLeft()), metodo
 
 

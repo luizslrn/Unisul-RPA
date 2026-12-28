@@ -46,6 +46,11 @@ class Extensoes:
         p = self.elementos[ref]
         if bool(self.web) != (p["origem"] in ("CSS", "XPath")):
             raise ValueError("Elemento de outro ambiente • " + ref)
+        if p.get("rotulos") and p["origem"] in ("CSS", "XPath"):
+            textos = [substituir_vars(x, c).strip() for x in p["rotulos"].split("|")]
+            if any(not s or "|" in s for s in textos):
+                raise ValueError("Confira as âncoras da linha.")
+            return dict(p, rotulos="|".join(textos))
         return resolver_variaveis(p, c) if p["origem"] == "Desktop" else p
 
     def consultar_alvo(self, p, acao, valor="", extra=None):
@@ -413,8 +418,8 @@ class Extensoes:
             if not self.web:
                 raise ValueError("Abra o navegador antes desta ação.")
             alvo = self.alvo(p["ref"], c) if p.get("ref") else None
-            args = {k: expandir(k) for k in ("texto", "caminho") if k in p}
-            yield from executar_async(
+            args = {k: expandir(k) for k in ("texto", "caminho", "coluna") if k in p}
+            resultado = yield from executar_async(
                 self.pool, self.web.acao_web, {**p, **args}, alvo, self.pasta
             )
         elif t in TABELAS:

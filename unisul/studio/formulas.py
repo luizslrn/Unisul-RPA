@@ -4,7 +4,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QSyntaxHighlighter, QColor, QTextCursor, QShortcut
 from PySide6.QtWidgets import (
     QDialog, QDialogButtonBox, QHBoxLayout, QVBoxLayout, QListWidget,
-    QPlainTextEdit, QLabel, QLineEdit, QCompleter, QFileDialog, QPushButton,
+    QPlainTextEdit, QLabel, QLineEdit, QCompleter, QFileDialog,
 )
 from unisul.motor.expressoes import FUNCOES, METODOS, avaliar, dependencias, usa_arquivo
 from unisul.studio.estilo import label
@@ -72,6 +72,7 @@ class Formula(QDialog):
         direita.addWidget(self.lista)
         self.ajuda = label("", "hint", True)
         self.ajuda.setTextFormat(Qt.PlainText)
+        self.ajuda.setMinimumHeight(42)
         direita.addWidget(self.ajuda)
         self.opcoes = sorted(self.nomes | set(GUIA), key=str.casefold)
         def filtrar(termo):

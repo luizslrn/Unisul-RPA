@@ -6,6 +6,7 @@ import unicodedata
 
 from PySide6.QtGui import QImage
 from unisul.sistema.inteligente import recorte
+from unisul.sistema.estrutura_web import localizar_em, arvore
 from unisul.sistema.web import Navegador, SemCorrespondencia
 
 INICIAR = Path(__file__).with_suffix(".js").read_text(encoding="utf-8")
@@ -31,6 +32,13 @@ LER = r"""(e, atributos) => {
  const campo = e.matches('input,textarea,select') || e.isContentEditable;
  const botao = e.matches('input[type=submit],input[type=button],input[type=reset]');
  return {
+   pai:(()=>{for(let a=e.parentElement;a;a=a.parentElement) {
+       for(const k of ['data-testid','data-qa','id','name']) {
+         const v=a.getAttribute(k);
+         if(v && v.length<90 && !/\d{4}|[a-f0-9]{8}-/i.test(v))
+           return [a.localName,k,v];
+       }
+     } return null;})(),
    tag, attrs:Object.fromEntries(atributos.map(k=>[k,e.getAttribute(k)])),
    ancora:texto(rotulo), vinculo:!!(rotulo && rotulo.htmlFor && rotulo.control===e),
    texto:campo?'':texto(e), botao:botao?e.getAttribute('value'):'',
@@ -102,6 +110,10 @@ def sugerir(info):
             "//" + tag + "[normalize-space(.)=" + literal(info["texto"]) + "]",
             "Texto visível",
         )
+    if info.get("pai"):
+        ancestral, chave, valor = info["pai"]
+        if re.fullmatch("[a-z][a-z0-9-]*", ancestral) and chave in ATRIBUTOS:
+            incluir("CSS", f"{ancestral}[{chave}={css(valor)}] {tag}", "Hierarquia • contêiner")
     if saida and saida[0]["origem"] == "CSS":
         k = saida[0]["motivo"].removeprefix("Atributo ")
         if k in ATRIBUTOS:
@@ -127,7 +139,7 @@ def conferir(page, itens, indicado=None):
     referencia = indicado
     for p in itens:
         try:
-            alvo = page.locator(p["origem"].lower() + "=" + p["seletor"])
+            alvo = localizar_em(page, p)
             n = alvo.count()
             if n != 1:
                 estado = "Ausente" if n == 0 else f"{n} alvos"
@@ -148,6 +160,9 @@ def conferir(page, itens, indicado=None):
 
 
 class Inspetor(Navegador):
+    def explorar(self):
+        return arvore(self.page)
+
     def iniciar(self):
         self.page.bring_to_front()
         self.page.evaluate(INICIAR)
@@ -213,9 +228,7 @@ class Inspetor(Navegador):
             self.page.reload(wait_until="domcontentloaded")
             for p in itens:
                 try:
-                    self.page.locator(
-                        p["origem"].lower() + "=" + p["seletor"]
-                    ).first.wait_for(timeout=3500)
+                    localizar_em(self.page, p).first.wait_for(timeout=3500)
                     break
                 except Exception:
                     continue

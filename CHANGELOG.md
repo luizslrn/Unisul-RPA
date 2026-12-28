@@ -1,5 +1,7 @@
 # Histórico do Unisul RPA
 
+**0.32 prévia 1** · [Editor, expressões e exploração de elementos](docs/relatorio-032.md).
+
 **0.29 prévia 1** · [Etapas 0.24.1 a 0.29 e validação](docs/relatorio-029.md). A versão estável continua sendo a 0.24.
 
 O projeto começou como **Trilha** e passou a se chamar **Unisul RPA** na versão 0.5. As versões estão em ordem de criação. As datas dos pacotes estão em UTC. Até a versão 0.7.1, o histórico Git foi reconstruído a partir dos arquivos originais.

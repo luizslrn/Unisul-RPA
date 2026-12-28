@@ -22,7 +22,8 @@
   }
   state.cancelar = () => finish("cancelado");
   function target(e) {
-    const item=document.elementsFromPoint(e.clientX,e.clientY).find(n=>n!==shield && n!==tip && n!==frame);
+    let item=document.elementsFromPoint(e.clientX,e.clientY).find(n=>n!==shield && n!==tip && n!==frame);
+    while (item?.shadowRoot) { const interno=item.shadowRoot.elementFromPoint(e.clientX,e.clientY); if(!interno || interno===item) break; item=interno; }
     if (!(item instanceof Element)) return null;
     const label=item.closest("label");
     if (label && label.control && !item.closest("button,a")) return label.control;

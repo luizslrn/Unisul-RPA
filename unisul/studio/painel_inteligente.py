@@ -100,7 +100,7 @@ class PainelInteligente:
     def configurar_inteligente(self, l, p, combo):
         def campo(nome, k, dica):
             l.addWidget(label(nome, "title"))
-            w = QLineEdit(p[k])
+            w = QLineEdit(p.get(k, ""))
             w.setAccessibleName(nome)
             w.setPlaceholderText(dica)
             w.setMaxLength(512)
@@ -121,6 +121,7 @@ class PainelInteligente:
         l.addWidget(botao("Testar sem clicar", None, self.testar_inteligente, "accent"))
         if i != 2:
             l.addWidget(botao("Indicar controle na tela", None, self.indicar_controle))
+            l.addWidget(botao("Explorar janela", None, self.explorar_janela))
         self.valor = campo("Nome ou texto do alvo", "texto", "Ex. Editar")
         self.inserir_variavel(l, self.valor)
         if i != 2:
@@ -139,6 +140,11 @@ class PainelInteligente:
             l.addWidget(c)
             l = base
         if i != 0:
+            ajustar = QCheckBox("Tolerar mudança de escala do recorte")
+            ajustar.setToolTip("Tenta escalas de 75% a 150% se o recorte exato estiver ausente. Teste na sessão remota.")
+            ajustar.setChecked(p.get("ajustar_escala", False))
+            ajustar.clicked.connect(lambda v: self.atualizar_campo("ajustar_escala", v))
+            l.addWidget(ajustar)
             l.addWidget(
                 botao("Indicar texto na tela", None, lambda: self.selecionar("texto"))
             )
@@ -191,6 +197,10 @@ class PainelInteligente:
             lambda i: self.atualizar_campo("lado", LADOS[i]),
             layout=l,
         )
+        segunda = campo("Segunda âncora", "segunda_ancora", "Opcional, ex. título da coluna")
+        self.inserir_variavel(l, segunda)
+        combo("Segunda âncora em relação ao alvo", LADOS, LADOS.index(p.get("segundo_lado", LADOS[0])),
+              lambda i: self.atualizar_campo("segundo_lado", LADOS[i]), layout=l)
         l.addWidget(
             botao("Delimitar área de busca", None, lambda: self.selecionar("area"))
         )
@@ -206,6 +216,26 @@ class PainelInteligente:
             w.valueChanged.connect(lambda v, k=k: self.atualizar_campo(k, v))
             r.addWidget(w)
         l.addWidget(f)
+
+    def explorar_janela(self):
+        from unisul.studio.explorador import Explorador
+        def abrir(dados):
+            dlg = Explorador(self, dados["itens"], True)
+            if dlg.exec() and dlg.selecionado:
+                item = dlg.selecionado
+                campos = {k: item[k] for k in ("texto", "papel", "identificador")}
+                campos["aplicativo"] = dados["aplicativo"]
+                if any(len(v) > 512 for v in campos.values()):
+                    self.aviso("O nome deste controle é longo demais.")
+                    return
+                self.atualizar_campo("imagem", None)
+                for k, v in campos.items():
+                    self.atualizar_campo(k, v)
+                self.propriedades()
+            dlg.deleteLater()
+        def iniciar(_):
+            self.aguardar(OCR.submit(estrutura, janela()), abrir)
+        self.preparar(iniciar)
 
     def indicar_controle(self):
         p = self.bloco[self.i]
