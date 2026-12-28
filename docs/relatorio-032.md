@@ -53,7 +53,7 @@ python -m testes.graficos.teste_032
 python -m unisul.robot executar exemplos/previa032/Conferencia.json --confirmar --sem-log
 ```
 
-No Linux, a referência 0.24 passou em 249 testes e a prévia anterior em 260. A nova suíte passou em 265 testes locais. Os testes gráficos cobriram recuperação de uma cópia, arraste no X11 e a conferência do pedido. Chromium e Firefox usaram uma página temporária com dois pedidos de mesmo ID em estados diferentes. O teste exige a linha de SC e recusa o ID sozinho. A leitura da célula 45 alimentou uma expressão com resultado 90.
+No Linux, a referência 0.24 passou em 249 testes e a prévia anterior em 260. A nova suíte passou em 265 testes locais. Os testes gráficos cobriram recuperação de uma cópia, arraste no X11 e a conferência do pedido. Chromium e Firefox usaram uma página temporária com dois pedidos de mesmo ID em estados diferentes. O teste exige a linha de SC e recusa o ID sozinho. A âncora SC também foi testada como variável no executor, com confirmação de que o botão passou a mostrar OK. A leitura da célula 45 alimentou uma expressão com resultado 90.
 
 Os testes de imagem usaram recortes sintéticos. Não houve acesso ao Sankhya de produção, a sessões RDP reais ou a dados fiscais. Faça um ensaio com cópias em ambiente de homologação antes de usar uma automação real.
 

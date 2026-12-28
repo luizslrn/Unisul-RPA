@@ -37,6 +37,10 @@ def exercitar(motor, url):
     try:
         w.abrir(motor, url, 30000)
         w.page.wait_for_load_state("load")
+        w.acao_web(
+            dict(novo("web_ready"), estado_web="Oculto ou ausente"),
+            dict(origem="CSS", seletor="button", quadros="#ausente"),
+        )
         arvore = w.explorar()
         assert any(x["quadros"] and x["nome"] == "Editar" for x in arvore)
         el = next(x for x in arvore if x["tag"] == "button" and x["nome"] == "Enviar")
@@ -94,6 +98,24 @@ def testar():
             for motor in ("Chromium", "Firefox"):
                 arvore = exercitar(motor, url)
             passos = [
+                acao("expression", nome="estado", formula="'SC'"),
+                acao(
+                    "element",
+                    nome="editar",
+                    origem="CSS",
+                    seletor="button",
+                    quadros="#compras",
+                    recipiente="#pedidos tr",
+                    rotulos="12 | {{estado}}",
+                ),
+                acao(
+                    "smart",
+                    ref="editar",
+                    depois="Valor igual",
+                    verificar_ref="editar",
+                    esperado="OK",
+                    prazo=3000,
+                ),
                 acao(
                     "element",
                     nome="grade",
@@ -106,6 +128,8 @@ def testar():
             ]
             job = rodar([acao("browser", url=url, passos=passos)], raiz)
             assert job.variaveis["total"] == 90
+            assert any("Resultado conferido" in x for x in job.historico)
+            print("OK • âncora por variável e confirmação do clique no executor")
         finally:
             servidor.shutdown()
             servidor.server_close()

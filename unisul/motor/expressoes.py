@@ -185,7 +185,7 @@ def analisar(texto):
         raise ValueError("Confira a sintaxe da expressão.") from exc
     # Somente a sintaxe de chamada é aceita. Nenhum atributo Python é consultado.
     chamadas = {n.func for n in ast.walk(raiz) if isinstance(n, ast.Call)}
-    permitidos = (ast.Subscript, ast.Attribute, ast.Expression, ast.Name, ast.Load, ast.Constant, ast.UnaryOp,
+    permitidos = (ast.List, ast.Subscript, ast.Attribute, ast.Expression, ast.Name, ast.Load, ast.Constant, ast.UnaryOp,
                   ast.USub, ast.Not, ast.BoolOp, ast.And, ast.Or, ast.Compare,
                   ast.BinOp, ast.Call, *OPS)
     for i, no in enumerate(ast.walk(raiz)):
@@ -225,6 +225,8 @@ def avaliar(fonte, contexto, tipo="Automático", pasta=None):
         return v
 
     def visitar(n):
+        if isinstance(n, ast.List):
+            return [calcular(x) for x in n.elts]
         if isinstance(n, ast.Subscript):
             return item(calcular(n.value), calcular(n.slice))
         if arquivo_existe(n):
