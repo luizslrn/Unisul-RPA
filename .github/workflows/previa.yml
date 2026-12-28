@@ -1,0 +1,122 @@
+name: Validar a distribuição da prévia 0.32
+on:
+  push:
+    branches: [distribuicao/validar-032]
+permissions:
+  contents: read
+jobs:
+  preparar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Conferir a origem do ZIP
+        run: |
+          set -eu
+          git checkout --detach d687e39b32b1669a57201d03e9cb6172aff4bf34
+          python3 - <<'PYTHON'
+          from zipfile import ZipFile, ZipInfo
+          import subprocess
+          from pathlib import Path
+          with ZipFile('Unisul-RPA-0.32-pre.1.zip','w') as z:
+           for nome in subprocess.check_output(['git','ls-files','-z']).decode().split(chr(0))[:-1]:
+            if nome.startswith('.github/'): continue
+            assert not nome.endswith(('.log','.zip','.pyc','.jsonl','.lock'))
+            info=ZipInfo('Unisul-RPA/'+nome,(2026,12,28,0,0,0))
+            info.external_attr=(0o100755 if nome.endswith('.sh') else 0o100644)<<16
+            z.writestr(info,Path(nome).read_bytes())
+          PYTHON
+          sha256sum *.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pacote
+          path: Unisul-RPA-0.32-pre.1.zip
+          retention-days: 2
+  linux:
+    needs: preparar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pacote
+      - name: Instalar e remover o pacote Debian
+        run: |
+          set -euo pipefail
+          unzip -q *.zip
+          python3 Unisul-RPA/instalador/linux/deb.py *.zip
+          curl -fsSL --retry 3 -o anterior.deb https://github.com/luizslrn/Unisul-RPA/releases/download/v0.24-preview.8/Unisul-RPA-0.24-pre.8-amd64.deb
+          bash Unisul-RPA/instalador/linux/testar.sh Unisul-RPA-0.32-pre.1-amd64.deb 0.32-pre.1 anterior.deb
+          sha256sum *.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb
+          path: 'Unisul-RPA-0.32-pre.1-amd64.deb'
+          retention-days: 2
+  windows:
+    needs: preparar
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pacote
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.15.2'
+          architecture: x64
+      - name: Compilar e testar o instalador Inno Setup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          Expand-Archive -Path 'Unisul-RPA-0.32-pre.1.zip' -DestinationPath '.'
+          $env:UNISUL_FONTE=(Resolve-Path 'Unisul-RPA').Path
+          $env:UNISUL_VERSAO='0.32-pre.1'
+          & '.\Unisul-RPA\instalador\windows\compilar.ps1'
+          $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          & $compiler "/O$pwd" 'Unisul-RPA\instalador\windows\unisul.iss'
+          if ($LASTEXITCODE) { throw 'Falha no compilador' }
+          Invoke-WebRequest 'https://github.com/luizslrn/Unisul-RPA/releases/download/v0.24-preview.8/Unisul-RPA-0.24-pre.8-Windows-x64.exe' -OutFile anterior.exe
+          & '.\Unisul-RPA\instalador\windows\testar.ps1' 'Unisul-RPA-0.32-pre.1-Windows-x64.exe' 'anterior.exe'
+          Get-FileHash *.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exe
+          path: 'Unisul-RPA-0.32-pre.1-Windows-x64.exe'
+          retention-days: 2
+  unidade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Instalar e testar em perfil isolado
+        env:
+          UNISUL_TESTE_ISOLADO: "1"
+          QT_QPA_PLATFORM: offscreen
+          XDG_DATA_HOME: ${{ runner.temp }}/dados
+          XDG_CONFIG_HOME: ${{ runner.temp }}/config
+        run: |
+          set -eu
+          git checkout --detach d687e39b32b1669a57201d03e9cb6172aff4bf34
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libxkbcommon0 libdbus-1-3 libasound2t64 libnss3 libatk-bridge2.0-0 libxcomposite1 libxdamage1 libxrandr2 libgbm1 libcups2t64
+          python3 -m venv .venv
+          source .venv/bin/activate
+          pip install -q -r requirements.txt -r instalador/web-pdf.txt
+          python -m unittest discover -s testes/unitarios
+          python -m unisul.robot executar exemplos/projeto029/Principal.json --confirmar --sem-log
+          python -m testes.graficos.teste_arquivo
+          python -m testes.graficos.teste_robot
+          if test -f testes/graficos/teste_029.py; then
+            python -m playwright install --with-deps chromium firefox
+            python -m testes.graficos.teste_029
+          fi
+          python -m testes.graficos.teste_030
+          python -m testes.graficos.teste_032
+          python -m unisul.robot executar exemplos/previa032/Conferencia.json --confirmar --sem-log
