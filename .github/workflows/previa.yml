@@ -1,122 +1,70 @@
-name: Validar a distribuição da prévia 0.32
+name: Publicar a 0.32 prévia 1 após testes dos instaladores
 on:
   push:
     branches: [distribuicao/validar-032]
 permissions:
-  contents: read
+  actions: read
+  contents: write
 jobs:
-  preparar:
+  entregar:
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Conferir a origem do ZIP
-        run: |
-          set -eu
-          git checkout --detach f059992b72ce9ad1265ba04d79014f0ebded6009
-          python3 - <<'PYTHON'
-          from zipfile import ZipFile, ZipInfo
-          import subprocess
-          from pathlib import Path
-          with ZipFile('Unisul-RPA-0.32-pre.1.zip','w') as z:
-           for nome in subprocess.check_output(['git','ls-files','-z']).decode().split(chr(0))[:-1]:
-            if nome.startswith('.github/'): continue
-            assert not nome.endswith(('.log','.zip','.pyc','.jsonl','.lock'))
-            info=ZipInfo('Unisul-RPA/'+nome,(2026,12,28,0,0,0))
-            info.external_attr=(0o100755 if nome.endswith('.sh') else 0o100644)<<16
-            z.writestr(info,Path(nome).read_bytes())
-          PYTHON
-          sha256sum *.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: pacote
-          path: Unisul-RPA-0.32-pre.1.zip
-          retention-days: 2
-  linux:
-    needs: preparar
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
       - uses: actions/download-artifact@v4
         with:
-          name: pacote
-      - name: Instalar e remover o pacote Debian
+          run-id: 52228745431
+          github-token: ${{ github.token }}
+          merge-multiple: true
+      - name: Conferir os pacotes testados e criar a prévia
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          unzip -q *.zip
-          python3 Unisul-RPA/instalador/linux/deb.py *.zip
-          curl -fsSL --retry 3 -o anterior.deb https://github.com/luizslrn/Unisul-RPA/releases/download/v0.24-preview.8/Unisul-RPA-0.24-pre.8-amd64.deb
-          bash Unisul-RPA/instalador/linux/testar.sh Unisul-RPA-0.32-pre.1-amd64.deb 0.32-pre.1 anterior.deb
-          sha256sum *.deb
-      - uses: actions/upload-artifact@v4
-        with:
-          name: deb
-          path: 'Unisul-RPA-0.32-pre.1-amd64.deb'
-          retention-days: 2
-  windows:
-    needs: preparar
-    runs-on: windows-2025
-    timeout-minutes: 15
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: pacote
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.15.2'
-          architecture: x64
-      - name: Compilar e testar o instalador Inno Setup
-        shell: pwsh
-        run: |
-          $ErrorActionPreference='Stop'
-          Expand-Archive -Path 'Unisul-RPA-0.32-pre.1.zip' -DestinationPath '.'
-          $env:UNISUL_FONTE=(Resolve-Path 'Unisul-RPA').Path
-          $env:UNISUL_VERSAO='0.32-pre.1'
-          & '.\Unisul-RPA\instalador\windows\compilar.ps1'
-          $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
-          & $compiler "/O$pwd" 'Unisul-RPA\instalador\windows\unisul.iss'
-          if ($LASTEXITCODE) { throw 'Falha no compilador' }
-          Invoke-WebRequest 'https://github.com/luizslrn/Unisul-RPA/releases/download/v0.24-preview.8/Unisul-RPA-0.24-pre.8-Windows-x64.exe' -OutFile anterior.exe
-          & '.\Unisul-RPA\instalador\windows\testar.ps1' 'Unisul-RPA-0.32-pre.1-Windows-x64.exe' 'anterior.exe'
-          Get-FileHash *.exe
-      - uses: actions/upload-artifact@v4
-        with:
-          name: exe
-          path: 'Unisul-RPA-0.32-pre.1-Windows-x64.exe'
-          retention-days: 2
-  unidade:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Instalar e testar em perfil isolado
-        env:
-          UNISUL_TESTE_ISOLADO: "1"
-          QT_QPA_PLATFORM: offscreen
-          XDG_DATA_HOME: ${{ runner.temp }}/dados
-          XDG_CONFIG_HOME: ${{ runner.temp }}/config
-        run: |
-          set -eu
-          git checkout --detach f059992b72ce9ad1265ba04d79014f0ebded6009
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq libegl1 libgl1 libxkbcommon0 libdbus-1-3 libasound2t64 libnss3 libatk-bridge2.0-0 libxcomposite1 libxdamage1 libxrandr2 libgbm1 libcups2t64
-          python3 -m venv .venv
-          source .venv/bin/activate
-          pip install -q -r requirements.txt -r instalador/web-pdf.txt
-          python -m unittest discover -s testes/unitarios
-          python -m unisul.robot executar exemplos/projeto029/Principal.json --confirmar --sem-log
-          python -m testes.graficos.teste_arquivo
-          python -m testes.graficos.teste_robot
-          if test -f testes/graficos/teste_029.py; then
-            python -m playwright install --with-deps chromium firefox
-            python -m testes.graficos.teste_029
-          fi
-          python -m testes.graficos.teste_030
-          python -m testes.graficos.teste_032
-          python -m unisul.robot executar exemplos/previa032/Conferencia.json --confirmar --sem-log
+          repo=luizslrn/Unisul-RPA
+          tag=v0.32-preview.1
+          test "$(gh api repos/$repo/actions/runs/52228745431 --jq .conclusion)" = success
+          test "$(gh api repos/$repo/actions/runs/52228745431 --jq .head_sha)" = b5fc9023bf02cafd1c0c58eabfd2a2d7fc6eae5d
+          test "$(gh api repos/$repo/branches/previa%2F0.32 --jq .commit.sha)" = f059992b72ce9ad1265ba04d79014f0ebded6009
+          zip=Unisul-RPA-0.32-pre.1.zip
+          exe=Unisul-RPA-0.32-pre.1-Windows-x64.exe
+          deb=Unisul-RPA-0.32-pre.1-amd64.deb
+          echo "0a3fe2eebe6a5b9821d0fd449ea958e4543249e9f0e935ab3ed18518a9b8d620  $zip" | sha256sum -c -
+          test "$(gh release view -R "$repo" --json tagName -q .tagName)" = v0.24
+          unzip -p "$zip" Unisul-RPA/docs/relatorio-032.md > relatorio-032.md
+          sed -i 's|(imagens/|(https://raw.githubusercontent.com/luizslrn/Unisul-RPA/v0.32-preview.1/docs/imagens/|g;s|(../exemplos/|(https://github.com/luizslrn/Unisul-RPA/blob/v0.32-preview.1/exemplos/|g' relatorio-032.md
+          cat >> relatorio-032.md <<'EOF'
+
+          ## Resultado da revisão empacotada
+
+          [Validação dos pacotes](https://github.com/luizslrn/Unisul-RPA/actions/runs/52228745431) · revisão f059992b72ce9ad1265ba04d79014f0ebded6009.
+
+          No Linux, os 265 testes unitários passaram. No Windows com Python 3.15.2, 264 passaram e um teste exclusivo de Unix sem root foi ignorado. O cenário de permissão negada no Windows passou. Os dois instaladores passaram pelas verificações de abertura do Studio e do Robot, atalhos, desinstalação e preservação de dados. No Linux, o teste web passou em Chromium e Firefox. Ensaios locais adicionais verificaram atalhos em conflito, sugestão de método, recuperação assistida e o pedido já registrado.
+
+          Os testes de instaladores incluíram atualização a partir da 0.24 prévia 8 em máquinas temporárias. Esse ensaio não substitui a validação no computador do usuário.
+          EOF
+          sha256sum "$zip" "$exe" "$deb" relatorio-032.md | tee somas
+          cat > notas.md <<'EOF'
+          ## Prévia para avaliação
+
+          - [Instalador Windows x64](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.32-preview.1/Unisul-RPA-0.32-pre.1-Windows-x64.exe)
+          - [Ubuntu e Lubuntu x64](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.32-preview.1/Unisul-RPA-0.32-pre.1-amd64.deb)
+          - [ZIP portátil](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.32-preview.1/Unisul-RPA-0.32-pre.1.zip)
+
+          **A 0.24 continua estável.** Esta prévia reúne três etapas.
+
+          - **0.30** · Zoom, navegação por blocos, pesquisa no fluxo, atalhos e recuperação de rascunhos.
+          - **0.31** · Editor de expressões com sugestões, validação e prévia de valores.
+          - **0.32** · Exploração de elementos, reparo assistido, âncoras combinadas, iframes, Shadow DOM aberto, células web e rolagem em componentes.
+
+          Para experimentar separadamente, extraia o ZIP em outra pasta. Abra **exemplos/previa032/Conferencia.json** no Studio e procure **Total pendente • 1234,50** no histórico. Para atualizar uma instalação existente, salve os projetos, saia do Robot e use a conta normal do Windows.
+
+          Os rascunhos locais ficam ativos por padrão e incluem textos, caminhos e imagens do projeto em claro. Evite guardar segredos. Pacotes sem assinatura de produção. Os testes usaram dados fictícios e páginas locais. RDP e ERP reais ainda precisam de homologação.
+
+          [Relatório com os resultados](https://github.com/luizslrn/Unisul-RPA/releases/download/v0.32-preview.1/relatorio-032.md) · [Guia e limitações](https://github.com/luizslrn/Unisul-RPA/blob/v0.32-preview.1/docs/relatorio-032.md) · [Testes dos pacotes](https://github.com/luizslrn/Unisul-RPA/actions/runs/52228745431)
+          EOF
+          gh release create "$tag" -R "$repo" --target f059992b72ce9ad1265ba04d79014f0ebded6009 --prerelease --latest=false --title 'Unisul RPA 0.32 prévia 1 • Studio, expressões e elementos' --notes-file notas.md "$zip" "$exe" "$deb" relatorio-032.md
+          gh release download "$tag" -R "$repo" --dir verificar
+          (cd verificar && sha256sum -c ../somas)
+          test "$(gh release view "$tag" -R "$repo" --json isPrerelease -q .isPrerelease)" = true
+          gh release view "$tag" -R "$repo" --json tagName,url
+          test "$(gh release view -R "$repo" --json tagName -q .tagName)" = v0.24
